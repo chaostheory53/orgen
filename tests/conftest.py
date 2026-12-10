@@ -45,3 +45,27 @@ def tiny_png(tmp_path: Path, size: tuple[int, int] = (64, 64), big: bool = False
     out = tmp_path / (name or f"tiny_{size[0]}x{size[1]}{'_big' if big else ''}.png")
     img.save(out)
     return out
+
+
+def make_step(tmp_path: Path, *, total: float | None = 0.5, takes: int = 1, ceiling: float | None = None,
+              step_id: str = "s01", **req_kw):
+    """A small video Step whose first frame is a real local file under tmp_path."""
+    from orgen.model import VideoRequest
+    from orgen.plan import Step, Take, refresh_inputs_sha
+    from orgen.pricing.quote import Quote, QuoteLine
+    if "first_frame" not in req_kw and not req_kw.get("videos") and not req_kw.get("images"):
+        req_kw["first_frame"] = tiny_png(tmp_path, name=f"{step_id}.png").name
+    req = VideoRequest(**{"id": step_id, "model": "t/m", "prompt": "slow push in", **req_kw})
+    quote = (Quote(lines=[QuoteLine(label="output", usd=total)], total=total, confidence="exact") if total is not None
+             else Quote(lines=[], total=None, confidence="unknown", note="?"))
+    step = Step(id=step_id, request=req, res=req.resolution, takes=[Take(n=i + 1, seed=100 + i) for i in range(takes)],
+                refs=[], checks=[], warnings=[], quote=quote, inputs_sha={}, ceiling_usd=ceiling)
+    step.inputs_sha = refresh_inputs_sha(step, tmp_path)
+    return step
+
+
+def make_plan(tmp_path: Path, steps=None, **step_kw):
+    from datetime import datetime, timezone
+    from orgen.plan import Plan, new_plan_id
+    return Plan(id=new_plan_id("test"), workflow=None, steps=steps or [make_step(tmp_path, **step_kw)],
+                created=datetime.now(timezone.utc))
