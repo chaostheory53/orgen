@@ -1,0 +1,65 @@
+"""Video model capabilities from /videos/models entries."""
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+
+class VideoCaps(BaseModel):
+    id: str
+    name: str
+    durations: list[int] = []
+    resolutions: list[str] = []
+    aspects: list[str] = []
+    sizes: list[tuple[int, int]] = []
+    frame_types: list[str] = []
+    inputs: set[str] = set()
+    tasks: list[str] = []
+    seed: bool = False
+    audio: bool = False
+    qualities: list[str] = []
+    skus: dict[str, float] = {}
+    passthrough: list[str] = []
+
+
+def _size(s: str) -> tuple[int, int] | None:
+    try:
+        w, h = s.lower().split("x")
+        return int(w), int(h)
+    except (ValueError, AttributeError):
+        return None
+
+
+def _skus(raw: dict | None) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for k, v in (raw or {}).items():
+        try:
+            out[k] = float(v)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def video_caps(raw: dict) -> VideoCaps:
+    return VideoCaps(
+        id=raw["id"],
+        name=raw.get("name") or raw["id"],
+        durations=[int(d) for d in raw.get("supported_durations") or []],
+        resolutions=list(raw.get("supported_resolutions") or []),
+        aspects=list(raw.get("supported_aspect_ratios") or []),
+        sizes=[s for s in (_size(x) for x in raw.get("supported_sizes") or []) if s],
+        frame_types=list(raw.get("supported_frame_images") or []),
+        inputs={i["type"] for i in raw.get("input_modalities") or [] if isinstance(i, dict) and "type" in i},
+        tasks=list(raw.get("supported_tasks") or []),
+        seed=bool(raw.get("seed")),
+        audio=bool(raw.get("generate_audio")),
+        qualities=list(raw.get("supported_qualities") or []),
+        skus=_skus(raw.get("pricing_skus")),
+        passthrough=list(raw.get("allowed_passthrough_parameters") or []),
+    )
+
+
+def find_video_caps(models: list[dict], model_id: str) -> VideoCaps:
+    for m in models:
+        if m.get("id") == model_id:
+            return video_caps(m)
+    raise KeyError(f"unknown video model {model_id!r}: run `orgen models --kind video` to list them")

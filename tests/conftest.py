@@ -11,3 +11,14 @@ def orgen_home(tmp_path, monkeypatch):
     for k in _CLEAR:
         monkeypatch.delenv(k, raising=False)
     return home
+
+
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def video_catalog() -> list[dict]:
+    return json.loads((FIXTURES / "catalog" / "videos_models.json").read_text())

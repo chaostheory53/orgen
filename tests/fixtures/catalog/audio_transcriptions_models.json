@@ -1,0 +1,2928 @@
+[
+ {
+  "id": "cohere/transcribe-2-nano",
+  "name": "Cohere: Transcribe 2 Nano",
+  "description": "Transcribe 2 Nano is a small, fast speech-to-text model from Cohere. It transcribes audio in FLAC, MP3, OGG, and WAV into text, with word-level timestamps, automatic language detection, and a...",
+  "created": 1796708108,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Cohere",
+    "provider_slug": "cohere",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "cohere/transcribe-2",
+  "name": "Cohere: Transcribe 2",
+  "description": "Transcribe 2 is a speech-to-text model from Cohere with about 2B parameters. It transcribes audio in FLAC, MP3, OGG, and WAV into text, with word-level timestamps, automatic language detection, and...",
+  "created": 1796708106,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Cohere",
+    "provider_slug": "cohere",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "qwen/qwen-audio-3.1-asr-flash-filetrans",
+  "name": "Qwen: Qwen-Audio-3.1-ASR Flash Filetrans",
+  "description": "Qwen-Audio-3.1-ASR Flash Filetrans is the file transcription variant of Alibaba's Qwen-Audio-3.1-ASR Flash. It runs as an asynchronous provider job suited to longer recordings, and OpenRouter returns the finished transcript in...",
+  "created": 1796672508,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Alibaba Cloud Int.",
+    "provider_slug": "alibaba",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "qwen/qwen-audio-3.1-asr-flash",
+  "name": "Qwen: Qwen-Audio-3.1-ASR Flash",
+  "description": "Qwen-Audio-3.1-ASR Flash is a fast, low-cost speech recognition model from Alibaba's Qwen team. It transcribes a complete audio file in a single request, with optional language and context hints to...",
+  "created": 1796672506,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Alibaba Cloud Int.",
+    "provider_slug": "alibaba",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "microsoft/mai-transcribe-2.5",
+  "name": "Microsoft AI: MAI-Transcribe 2.5",
+  "description": "MAI-Transcribe 2.5 is a multilingual speech-to-text model from Microsoft AI and the successor to MAI-Transcribe 2. It supports 60 languages with automatic language identification, code switching for mixed-language speech, speaker...",
+  "created": 1796310768,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "diarize": {
+      "type": "boolean"
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Azure",
+    "provider_slug": "azure",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "diarize": {
+        "type": "boolean"
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "microsoft/azure-llm-speech",
+  "name": "Microsoft: Azure LLM Speech",
+  "description": "Microsoft Azure LLM Speech is a multimodal fast transcription model supporting 100+ languages with segment and word-level timestamps, speaker diarization, and custom phrase lists.",
+  "created": 1796172954,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "diarize": {
+      "type": "boolean"
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Azure",
+    "provider_slug": "azure",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "diarize": {
+        "type": "boolean"
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "x-ai/grok-stt-2.0",
+  "name": "SpaceXSI: Grok STT 2.0",
+  "description": "Grok STT 2.0 is a speech-to-text model from SpaceXSI and the successor to Grok STT 1.0. It is suited for transcription workloads that need word-level timestamps, optional speaker diarization, and...",
+  "created": 1794329167,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "SpaceXAI",
+    "provider_slug": "xai",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "moondream/parakeet-ultra",
+  "name": "Moondream: Parakeet Ultra",
+  "description": "Parakeet Ultra is Moondream's post-trained version of NVIDIA's Parakeet TDT 0.6B v3 speech-to-text model, with the same architecture, tokenizer, and 0.6B parameters. It lowers word error rate on the Open...",
+  "created": 1793729150,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Prime Intellect",
+    "provider_slug": "primeintellect/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nvidia/nemotron-3.5-transcribe",
+  "name": "NVIDIA: Nemotron 3.5 Transcribe",
+  "description": "Nemotron 3.5 Transcribe is an open-weight speech recognition model from NVIDIA, a 30B mixture-of-experts with about 4B active parameters. It transcribes recordings of up to one hour in 40 languages,...",
+  "created": 1793235111,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "diarize": {
+      "type": "boolean"
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Morph",
+    "provider_slug": "morph/nvfp4",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "diarize": {
+        "type": "boolean"
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Prime Intellect",
+    "provider_slug": "primeintellect/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "DeepInfra",
+    "provider_slug": "deepinfra/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mistralai/voxtral-small-transcribe-3-0",
+  "name": "Mistral: Voxtral Small Transcribe 3",
+  "description": "Voxtral Small Transcribe 3 is Mistral's flagship speech-to-text model. It takes audio input and returns a transcript with timestamps and speaker diarization, and supports context biasing for domain-specific vocabulary. Suited...",
+  "created": 1792512812,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Mistral",
+    "provider_slug": "mistral/us",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Mistral",
+    "provider_slug": "mistral/zdr",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Mistral",
+    "provider_slug": "mistral/eu",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mistralai/voxtral-mini-transcribe-3-0",
+  "name": "Mistral: Voxtral Mini Transcribe 3",
+  "description": "Voxtral Mini Transcribe 3 is Mistral's compact speech-to-text model. It takes audio input and returns a transcript with timestamps and speaker diarization. It also supports context biasing for domain terms....",
+  "created": 1792512796,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Mistral",
+    "provider_slug": "mistral/us",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Mistral",
+    "provider_slug": "mistral/zdr",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Mistral",
+    "provider_slug": "mistral/eu",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "assemblyai/universal-3-6-pro",
+  "name": "AssemblyAI: Universal-3.6 Pro",
+  "description": "Universal-3.6 Pro is AssemblyAI's speech-to-text model and the successor to Universal-3.5 Pro, served here through AssemblyAI's Sync API. Compared with Universal-3.5 Pro, AssemblyAI reports 30% fewer errors on short conversational...",
+  "created": 1792013919,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 100
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "AssemblyAI",
+    "provider_slug": "assemblyai",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 100
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "elevenlabs/scribe-v2",
+  "name": "ElevenLabs: Scribe v2",
+  "description": "ElevenLabs Scribe v2 is a speech-to-text model that transcribes audio in 90+ languages with word-level timestamps, optional speaker diarization, and audio-event tagging.",
+  "created": 1791386190,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "diarize": {
+      "type": "boolean"
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "ElevenLabs",
+    "provider_slug": "elevenlabs",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "diarize": {
+        "type": "boolean"
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "elevenlabs/scribe-v2-medical",
+  "name": "ElevenLabs: Scribe v2 Medical",
+  "description": "ElevenLabs Scribe v2 Medical is a speech-to-text model tuned for clinical and medical terminology, with word-level timestamps, optional speaker diarization, and audio-event tagging.",
+  "created": 1791385619,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "diarize": {
+      "type": "boolean"
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "ElevenLabs",
+    "provider_slug": "elevenlabs",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "diarize": {
+        "type": "boolean"
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "google/gemini-3.5-transcribe",
+  "name": "Google: Gemini 3.5 Transcribe",
+  "description": "Gemini 3.5 Transcribe is a speech-to-text model from Google. It is suited for synchronous transcription that needs word-level timestamps or speaker diarization, with support for up to eight speakers. Audio...",
+  "created": 1790295820,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Google AI Studio",
+    "provider_slug": "google-ai-studio",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "fish-audio/transcribe-1-pro",
+  "name": "Fish Audio: Transcribe 1 Pro",
+  "description": "Transcribe 1 Pro is a speech-to-text model from Fish Audio tuned for interviews, meetings, and podcasts. It labels speakers with inline `speaker` markers, preserves emotion and vocal-event cues such as...",
+  "created": 1790278301,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Fish Audio",
+    "provider_slug": "fish-audio",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "assemblyai/universal-3-5-pro",
+  "name": "AssemblyAI: Universal-3.5 Pro",
+  "description": "Universal-3.5 Pro is AssemblyAI's speech-to-text model served through its Sync API, returning a complete transcript with word-level timestamps in a single synchronous response for audio up to 20 minutes. It...",
+  "created": 1790090022,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 100
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "AssemblyAI",
+    "provider_slug": "assemblyai",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 100
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "meta/muse-voice-transcribe-1.0",
+  "name": "Meta: Muse Voice Transcribe 1.0",
+  "description": "Muse Voice Transcribe 1.0 is a synchronous speech-to-text model from Meta. It is suited for push-to-talk, endpointing, and speaker-aware transcription, with keyword biasing for domain terms and language biasing through...",
+  "created": 1789146931,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Meta",
+    "provider_slug": "meta",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "microsoft/mai-transcribe-2",
+  "name": "Microsoft AI: MAI-Transcribe 2",
+  "description": "MAI-Transcribe 2 is a multilingual speech-to-text model from Microsoft AI, ranked #1 on the FLEURS multilingual benchmark. It supports 60 languages with automatic language identification, code switching for mixed-language speech,...",
+  "created": 1788396586,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "diarize": {
+      "type": "boolean"
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Azure",
+    "provider_slug": "azure",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "diarize": {
+        "type": "boolean"
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nvidia/nemotron-3.5-asr-streaming-multilingual-0.6b",
+  "name": "NVIDIA: Nemotron 3.5 ASR Streaming Multilingual 0.6B",
+  "description": "Nemotron 3.5 ASR Streaming Multilingual 0.6B is a speech recognition model from NVIDIA. Its prompt-conditioned, cache-aware FastConformer-RNNT design targets low-latency transcription across more than 40 languages for real-time captioning, voice...",
+  "created": 1786654371,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Morph",
+    "provider_slug": "morph/fp32",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "DeepInfra",
+    "provider_slug": "deepinfra/us",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mistralai/voxtral-small-24b-2507-stt",
+  "name": "Mistral: Voxtral Small 24B 2507 STT",
+  "description": "Voxtral Small 24B 2507 STT is a speech transcription model from Mistral AI. It is suited for transcription, translation, and audio understanding workloads that benefit from its larger model capacity.",
+  "created": 1786654002,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "DeepInfra",
+    "provider_slug": "deepinfra/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mistralai/voxtral-mini-3b-2507",
+  "name": "Mistral: Voxtral Mini 3B 2507",
+  "description": "Voxtral Mini 3B 2507 is a speech and audio understanding model from Mistral AI. It is suited for transcription, translation, and compact audio processing workloads.",
+  "created": 1786653980,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "DeepInfra",
+    "provider_slug": "deepinfra/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "qwen/qwen3-asr-1.7b",
+  "name": "Qwen: Qwen3 ASR 1.7B",
+  "description": "Qwen3 ASR 1.7B is an automatic speech recognition model from Qwen. It supports multilingual language identification and transcription across 30 languages and 22 Chinese dialects, with streaming and offline inference...",
+  "created": 1786592646,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Prime Intellect",
+    "provider_slug": "primeintellect/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "DeepInfra",
+    "provider_slug": "deepinfra/us",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "qwen/qwen3-asr-0.6b",
+  "name": "Qwen: Qwen3 ASR 0.6B",
+  "description": "Qwen3 ASR 0.6B is a compact automatic speech recognition model from Qwen. It supports multilingual language identification and transcription across 30 languages and 22 Chinese dialects, with streaming and offline...",
+  "created": 1786591833,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Prime Intellect",
+    "provider_slug": "primeintellect/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "DeepInfra",
+    "provider_slug": "deepinfra/us",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "openai/gpt-transcribe",
+  "name": "OpenAI: GPT Transcribe",
+  "description": "GPT Transcribe is a high-accuracy speech-to-text model from OpenAI. It is suited for recorded audio, streamed file transcription, and committed Realtime turns, with free-form context, keyword hints, and multiple language...",
+  "created": 1785973897,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "OpenAI",
+    "provider_slug": "openai",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "fish-audio/transcribe-1",
+  "name": "Fish Audio: Transcribe 1",
+  "description": "Transcribe 1 is a speech-to-text model from Fish Audio. It is suited for audio transcription with automatic language detection and can return timestamped word-level segments when alignment details are requested.",
+  "created": 1785353735,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Fish Audio",
+    "provider_slug": "fish-audio",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "deepgram/nova-3",
+  "name": "Deepgram: Nova-3",
+  "description": "Deepgram Nova-3 general-purpose speech-to-text model with monolingual and multilingual transcription support.",
+  "created": 1784075761,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "diarize": {
+      "type": "boolean"
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Deepgram",
+    "provider_slug": "deepgram",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "diarize": {
+        "type": "boolean"
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "microsoft/mai-transcribe-1.5",
+  "name": "Microsoft AI: MAI-Transcribe 1.5",
+  "description": "MAI-Transcribe 1.5 is a multilingual speech-to-text model from Microsoft AI. It is suited for captions, call transcription, subtitling, accessibility, and other voice-enabled applications, with reliable transcription across 43 languages, diverse...",
+  "created": 1780425095,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Azure",
+    "provider_slug": "azure",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nvidia/parakeet-tdt-0.6b-v3",
+  "name": "NVIDIA: Parakeet TDT 0.6B v3",
+  "description": "Parakeet TDT 0.6B v3 is NVIDIA's 600M-parameter multilingual speech-to-text model built on the FastConformer-TDT architecture. Trained on the Granary dataset (670,000+ hours of audio), it supports automatic language detection across...",
+  "created": 1779848335,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Prime Intellect",
+    "provider_slug": "primeintellect/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Together",
+    "provider_slug": "together",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mistralai/voxtral-mini-transcribe",
+  "name": "Mistral: Voxtral Mini Transcribe",
+  "description": "Voxtral Mini Transcribe is Mistral's speech-to-text model, derived from the Voxtral Mini family. It accepts audio input and returns transcribed text via the standard transcription API. Suited for transcribing meetings,...",
+  "created": 1778877024,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Mistral",
+    "provider_slug": "mistral/eu",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Mistral",
+    "provider_slug": "mistral",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "google/chirp-3",
+  "name": "Google: Chirp 3",
+  "description": "Chirp 3 is Google's latest multilingual speech-to-text model. It offers enhanced transcription accuracy across 24 GA languages and 77+ preview languages, with support for automatic language detection, automatic punctuation, and...",
+  "created": 1777997783,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Google Vertex",
+    "provider_slug": "google-vertex",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "openai/gpt-4o-mini-transcribe",
+  "name": "OpenAI: GPT-4o Mini Transcribe",
+  "description": "GPT-4o Mini Transcribe is OpenAI's smaller, cost-efficient speech-to-text model built on GPT-4o Mini audio capabilities. It's priced per token (input and output), making it suitable for high-volume transcription workflows that...",
+  "created": 1777658151,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "OpenAI",
+    "provider_slug": "openai",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "openai/whisper-large-v3-turbo",
+  "name": "OpenAI: Whisper Large V3 Turbo",
+  "description": "Whisper Large V3 Turbo is an optimized version of OpenAI's Whisper Large V3 speech recognition model, designed for speed and cost efficiency. It supports transcription across 99+ languages with a...",
+  "created": 1777642266,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "Prime Intellect",
+    "provider_slug": "primeintellect/bf16",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "DeepInfra",
+    "provider_slug": "deepinfra/us",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Groq",
+    "provider_slug": "groq",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "openai/whisper-large-v3",
+  "name": "OpenAI: Whisper Large V3",
+  "description": "Whisper Large V3 is OpenAI's open-source automatic speech recognition model offering both audio transcription and translation. It supports 99+ languages and accepts common audio formats including mp3, mp4, wav, webm,...",
+  "created": 1777642266,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "DeepInfra",
+    "provider_slug": "deepinfra/us",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Together",
+    "provider_slug": "together",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "provider_name": "Groq",
+    "provider_slug": "groq",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "openai/whisper-1",
+  "name": "OpenAI: Whisper 1",
+  "description": "Whisper is OpenAI's open-source automatic speech recognition model, available via API as `whisper-1`. It supports transcription and translation across 50+ languages from audio files up to 25 MB. Accepts formats...",
+  "created": 1777332905,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json",
+       "verbose_json"
+      ]
+     },
+     "timestamp_granularities": {
+      "type": "array",
+      "items": {
+       "type": "enum",
+       "values": [
+        "word",
+        "segment"
+       ]
+      }
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "OpenAI",
+    "provider_slug": "openai",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json",
+         "verbose_json"
+        ]
+       },
+       "timestamp_granularities": {
+        "type": "array",
+        "items": {
+         "type": "enum",
+         "values": [
+          "word",
+          "segment"
+         ]
+        }
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "openai/gpt-4o-transcribe",
+  "name": "OpenAI: GPT-4o Transcribe",
+  "description": "GPT-4o Transcribe is OpenAI's high-quality speech-to-text model built on GPT-4o audio capabilities. It's priced per token (input and output), making it suitable for workflows that benefit from token-level billing transparency.",
+  "created": 1777332895,
+  "input_modalities": [
+   {
+    "type": "audio"
+   }
+  ],
+  "output_modalities": [
+   {
+    "type": "transcription",
+    "supported_parameters": {
+     "response_format": {
+      "type": "enum",
+      "values": [
+       "json"
+      ]
+     },
+     "keyterms": {
+      "type": "array",
+      "max_items": 1000
+     }
+    }
+   }
+  ],
+  "endpoints": [
+   {
+    "provider_name": "OpenAI",
+    "provider_slug": "openai",
+    "input_modalities": [
+     {
+      "type": "audio"
+     }
+    ],
+    "output_modalities": [
+     {
+      "type": "transcription",
+      "supported_parameters": {
+       "response_format": {
+        "type": "enum",
+        "values": [
+         "json"
+        ]
+       },
+       "keyterms": {
+        "type": "array",
+        "max_items": 1000
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+]
