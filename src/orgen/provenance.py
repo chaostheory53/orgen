@@ -1,0 +1,66 @@
+"""Provenance: one gen.json per generation, and an output-hash index to trace any file back."""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from .config import load_settings
+from .project import Project
+from .redact import redact_json, scrub
+
+
+class Generation(BaseModel):
+    id: str
+    plan_id: str
+    step_id: str
+    take: int
+    request: dict
+    inputs: dict[str, str]
+    parents: list[str]
+    model: str
+    provider: str | None
+    seed: int | None
+    job_id: str | None
+    cost_estimate: float | None
+    cost_actual: float | None
+    outputs: dict[str, str]
+    output_sha: dict[str, str]
+    qa: dict = {}
+    status: str
+    picked: bool = False
+    created: datetime
+
+
+def _secrets(project: Project) -> list[str]:
+    s = load_settings(project.dir)
+    return [x.get_secret_value() for x in (s.openrouter_key, s.holder_token) if x is not None]
+
+
+def write_generation(project: Project, gen: Generation) -> Path:
+    d = project.gens_dir / gen.id
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / "gen.json"
+    path.write_text(scrub(redact_json(gen.model_dump(mode="json")), _secrets(project)) + "\n")
+    with open(project.gens_dir / "index.jsonl", "a") as f:
+        for sha in gen.output_sha.values():
+            f.write(json.dumps({"sha": sha, "gen_id": gen.id}) + "\n")
+    return path
+
+
+def find_by_output_hash(project: Project, sha: str) -> Generation | None:
+    idx = project.gens_dir / "index.jsonl"
+    if not idx.exists():
+        return None
+    for line in reversed(idx.read_text().splitlines()):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("sha") == sha:
+            g = project.gens_dir / e["gen_id"] / "gen.json"
+            if g.exists():
+                return Generation.model_validate_json(g.read_text())
+    return None
