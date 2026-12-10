@@ -12,7 +12,7 @@ from typing import Literal, TextIO
 
 from pydantic import BaseModel
 
-from .paths import approval_key_path
+from .paths import approval_key_path, used_approvals_path
 from .plan import Plan
 
 Channel = Literal["tty", "elicitation", "local_page"]
@@ -69,6 +69,23 @@ def verify(approval: Approval, plan: Plan, key: bytes, now: datetime) -> list[st
     if plan.status == "approved" and now - approval.at > EXPIRES_AFTER:
         reasons.append("expired")
     return reasons
+
+
+def is_used(approval: Approval) -> bool:
+    p = used_approvals_path()
+    return p.exists() and approval.sig in p.read_text().split()
+
+
+def mark_used(approval: Approval) -> None:
+    """An approval pays for one run of its plan, never a replay."""
+    p = used_approvals_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a") as f:
+        f.write(approval.sig + "\n")
+
+
+def approval_valid_until(approval: Approval) -> datetime:
+    return approval.at + EXPIRES_AFTER
 
 
 def approval_path(plans_dir: Path, plan_id: str) -> Path:

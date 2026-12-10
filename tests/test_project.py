@@ -51,10 +51,16 @@ def test_root_relative_resolution(tmp_path):
 
 
 def test_held_plans(tmp_path):
+    from datetime import datetime, timezone
+    from orgen.approval import save_approval, sign
     p = Project.init(tmp_path / "d", "d", None)
-    statuses = ["draft", "approved", "running", "done"]
-    for s in statuses:
+    for s in ["draft", "approved", "running", "done"]:
         plan = make_plan(tmp_path)
         plan.status = s
         plan.save(p.plans_dir)
+        if s == "approved":  # an approved plan holds budget while its approval can still run
+            save_approval(sign(plan, "tty", b"k" * 32, datetime.now(timezone.utc)), p.plans_dir)
+    unsigned = make_plan(tmp_path)
+    unsigned.status = "approved"
+    unsigned.save(p.plans_dir)
     assert sorted(x.status for x in p.held_plans()) == ["approved", "running"]

@@ -211,7 +211,8 @@ def cmd_run(a, ctx: Ctx) -> int:
 
 def cmd_resume(a, ctx: Ctx) -> int:
     plan = _need_plan(ctx, a.plan)
-    done = resume_plan(ctx.project, plan, backend=ctx.backend(), on_status=ctx.say)
+    done = resume_plan(ctx.project, plan, backend=ctx.backend(), host=pick_host(ctx.settings, ctx.client),
+                       on_status=ctx.say)
     ctx.say(f"{'✓' if done.status == 'done' else '✗'} plan {done.id}: {done.status}")
     return 0 if done.status == "done" else 1
 
@@ -284,6 +285,8 @@ def cmd_budget(a, ctx: Ctx) -> int:
             f"key limit left   {_fmt(room.key_left):>9}",
             f"account balance  {_fmt(room.balance):>9}",
             f"room for the next plan: {_fmt(room.limit)}")
+    for p in ctx.project.held_plans():
+        ctx.say(f"held by plan {p.id} ({p.status}): up to {_fmt(p.max_usd)}")
     return 0
 
 
@@ -387,6 +390,9 @@ def main(argv: list[str] | None = None, *, backend_factory: Callable[[Settings],
         ctx = Ctx(settings, client, stdin or sys.stdin, sys.stdout, backend_factory)
         try:
             return a.f(a, ctx)
+        except KeyboardInterrupt:
+            ctx.say("✗ interrupted: `orgen status` shows each take; `orgen resume PLAN` collects what was sent")
+            return 1
         except (Refused, RunError, HostError, CatalogUnavailable, FileNotFoundError, FileExistsError, KeyError,
                 BackendError, ValueError, TimeoutError) as e:
             msg = e.args[0] if isinstance(e, KeyError) and e.args else str(e)

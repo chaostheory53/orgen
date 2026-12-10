@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -91,5 +92,19 @@ class Project:
                 continue
         return out
 
-    def held_plans(self) -> list[Plan]:
-        return [p for p in self.plans() if p.status in ("approved", "running")]
+    def held_plans(self, now: datetime | None = None) -> list[Plan]:
+        """Plans that still reserve budget: running ones, and approved ones whose approval can still run."""
+        now = now or datetime.now(timezone.utc)
+        held = []
+        for p in self.plans():
+            if p.status == "running":
+                held.append(p)
+            elif p.status == "approved":
+                f = self.plans_dir / f"{p.id}.approval.json"
+                try:
+                    at = datetime.fromisoformat(json.loads(f.read_text())["at"])
+                except (OSError, ValueError, KeyError):
+                    continue
+                if now - at <= timedelta(hours=24):
+                    held.append(p)
+        return held

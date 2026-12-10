@@ -1,14 +1,21 @@
 """Run an approved plan. Fixed order: verify the approval, re-hash inputs, check the budget, host,
-submit (saving each job id before anything else), wait, collect, record provenance and ledgers."""
+submit (saving each take's state before and after every POST), wait, collect, record provenance and
+ledgers.
+
+A take moves pending → submitting → submitted (has a job id) → completed | failed | …, or ends as
+not_sent (no job can exist) or uncertain (a job may exist and may be billed). orgen never resends an
+uncertain take, and `resume` collects every take that has a job id."""
 from __future__ import annotations
 
 import json
+import os
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Callable
+from typing import Callable, Iterator
 
-from .approval import Approval, verify
-from .backends.base import DispatchUncertain, Job, VideoBackend
+from .approval import Approval, is_used, mark_used, verify
+from .backends.base import Job, NotSubmitted, VideoBackend
 from .budget import Ledger, Room, check_budget
 from .hosting.base import Host, HostError
 from .jobs import collect_take, wait_for
@@ -21,6 +28,8 @@ from .project import Project
 from .provenance import Generation, write_generation
 from .redact import redact_json
 
+ACTIVITY = "check openrouter.ai/activity before resubmitting"
+
 
 class RunError(Exception):
     pass
@@ -30,12 +39,35 @@ def _gen_id(plan: Plan, step: Step, take: Take) -> str:
     return f"{plan.id}-{step.id}-t{take.n}"
 
 
+def _take_est(step: Step) -> float | None:
+    """What one take may cost: its quote, or its share of the ceiling when the price is unknown."""
+    m = step.max_usd
+    return None if m is None else m / max(len(step.takes), 1)
+
+
 def _ledger(project: Project, plan: Plan, step: Step, take: Take, status: str, cost: float | None) -> None:
     e = {"t": datetime.now(timezone.utc).isoformat(), "project": project.config.name, "plan": plan.id,
-         "step": step.id, "take": take.n, "job": take.job_id, "model": step.request.model, "status": status,
-         "est": step.quote.total, "cost": cost}
+         "step": step.id, "take": take.n, "job": take.job_id or f"{plan.id}-{step.id}-t{take.n}",
+         "model": step.request.model, "status": status, "est": _take_est(step), "cost": cost}
     project.ledger.append(e)
     Ledger(global_ledger_path()).append(e)
+
+
+@contextmanager
+def _lock(project: Project, plan: Plan) -> Iterator[None]:
+    path = project.plans_dir / f"{plan.id}.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        raise RunError(f"plan {plan.id} is already running (lock file {path}); "
+                       "if no orgen run or resume is active, delete that file") from None
+    try:
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+        yield
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def _host_all(project: Project, plan: Plan, host: Host | None, uploaded: list[str]) -> dict[str, str]:
@@ -56,6 +88,26 @@ def _host_all(project: Project, plan: Plan, host: Host | None, uploaded: list[st
     return urls
 
 
+def _delete_hosted(plan: Plan, host: Host | None, urls: list[str]) -> None:
+    if host is None:
+        return
+    for url in list(urls):
+        try:
+            host.delete(url)
+        except Exception:  # noqa: BLE001 - cleanup is best effort; holder objects also expire
+            pass
+    plan.hosted = [u for u in plan.hosted if u not in urls]
+
+
+def _takes(plan: Plan) -> list[tuple[Step, Take]]:
+    return [(s, t) for s in plan.steps for t in s.takes]
+
+
+def _maybe_sent(plan: Plan) -> bool:
+    """True if any take has, or may have, a job at the provider."""
+    return any(t.job_id or t.status in ("submitting", "uncertain") for _, t in _takes(plan))
+
+
 def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: VideoBackend,
                  on_status: Callable[[str], None], sleep: Callable[[float], None] | None) -> None:
     def report(st):
@@ -74,7 +126,7 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
     rel = {k: str(v.relative_to(project.dir)) for k, v in outputs.items() if k != "job"}
     gen = Generation(id=gen_id, plan_id=plan.id, step_id=step.id, take=take.n, request=request,
                      inputs=step.inputs_sha, parents=[], model=step.request.model, provider=None, seed=take.seed,
-                     job_id=take.job_id, cost_estimate=step.quote.total, cost_actual=cost, outputs=rel,
+                     job_id=take.job_id, cost_estimate=_take_est(step), cost_actual=cost, outputs=rel,
                      output_sha={k: sha256_file(v) for k, v in outputs.items() if k != "job"}, status=st.status,
                      created=datetime.now(timezone.utc))
     write_generation(project, gen)
@@ -85,79 +137,121 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
 
 
 def _close(project: Project, plan: Plan) -> Plan:
-    takes = [t for s in plan.steps for t in s.takes]
-    plan.status = "failed" if all(t.status != "completed" for t in takes) else "done"
+    plan.status = "done" if any(t.status == "completed" for _, t in _takes(plan)) else "failed"
     plan.save(project.plans_dir)
     return plan
+
+
+def _submit_all(project: Project, plan: Plan, backend: VideoBackend, urls: dict[str, str],
+                on_status: Callable[[str], None]) -> None:
+    for step in plan.steps:
+        req = step.request
+        if step.caps is None:
+            raise RunError(f"step {step.id} has no model capabilities: plan it again")
+        for take in step.takes:
+            body = build_video_body(req, step.caps, root=project.root, res=step.res, seed=take.seed,
+                                    video_urls=[urls.get(v, v) for v in req.videos],
+                                    audio_urls=[urls.get(a, a) for a in req.audios])
+            outdir = project.gens_dir / _gen_id(plan, step, take)
+            outdir.mkdir(parents=True, exist_ok=True)
+            (outdir / "request.json").write_text(redact_json(body) + "\n")
+            take.status = "submitting"
+            plan.save(project.plans_dir)
+            try:
+                job = backend.submit_video(body)
+            except NotSubmitted as e:
+                take.status = "not_sent"
+                plan.save(project.plans_dir)
+                raise RunError(f"{step.id} take {take.n} not sent: {e}. Nothing is billed for it; "
+                               f"plan again to retry") from None
+            except BaseException as e:  # a job may exist: never resend it
+                take.status = "uncertain"
+                plan.save(project.plans_dir)
+                _ledger(project, plan, step, take, "uncertain", None)
+                if not isinstance(e, Exception):
+                    raise
+                raise RunError(f"{step.id} take {take.n} may have been submitted ({e}): {ACTIVITY}. "
+                               f"`orgen resume {plan.id}` collects the takes that were sent") from None
+            take.job_id, take.status = job.id, "submitted"
+            plan.save(project.plans_dir)
+            _ledger(project, plan, step, take, "submitted", None)
+            on_status(f"  {step.id} take {take.n}: job {job.id} seed={body.get('seed')}")
 
 
 def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: VideoBackend, host: Host | None,
              key: bytes, room: Room, now: datetime, on_status: Callable[[str], None] = print,
              sleep: Callable[[float], None] | None = None) -> Plan:
-    # 1. the approval
-    reasons = verify(approval, plan, key, now)
-    if reasons:
-        raise RunError("approval not valid: " + "; ".join(reasons))
-    if any(t.job_id for s in plan.steps for t in s.takes):
-        raise RunError("this plan already started: finish it with `orgen resume`")
-    # 2. inputs unchanged since approval
-    for step in plan.steps:
-        if refresh_inputs_sha(step, project.root) != step.inputs_sha:
-            raise RunError("inputs changed since approval, plan again")
-    # 3. budget
-    bad = [c.text for c in check_budget(plan, room) if c.status == "bad"]
-    if bad:
-        raise RunError("over budget: " + "; ".join(bad))
-    uploaded: list[str] = []
-    try:
-        # 4. host local references; any failure deletes what was uploaded (finally) and submits nothing
-        urls = _host_all(project, plan, host, uploaded)
-        # 5. submit every take, saving each job id before the next submit or any wait
-        plan.status = "running"
-        plan.save(project.plans_dir)
+    if plan.status != "approved":
+        raise RunError(f"plan {plan.id} is {plan.status}: only an approved plan runs "
+                       f"(a started plan is finished with `orgen resume {plan.id}`)")
+    with _lock(project, plan):
+        # 1. the approval: valid, and not used before
+        reasons = verify(approval, plan, key, now)
+        if reasons:
+            raise RunError("approval not valid: " + "; ".join(reasons))
+        if is_used(approval):
+            raise RunError("this approval was already used: plan again for another run")
+        if any(t.job_id or t.status != "pending" for _, t in _takes(plan)):
+            raise RunError(f"this plan already started: finish it with `orgen resume {plan.id}`")
+        # 2. inputs unchanged since approval
         for step in plan.steps:
-            req = step.request
-            if step.caps is None:
-                raise RunError(f"step {step.id} has no model capabilities: plan it again")
-            for take in step.takes:
-                body = build_video_body(req, step.caps, root=project.root, res=step.res, seed=take.seed,
-                                        video_urls=[urls.get(v, v) for v in req.videos],
-                                        audio_urls=[urls.get(a, a) for a in req.audios])
-                outdir = project.gens_dir / _gen_id(plan, step, take)
-                outdir.mkdir(parents=True, exist_ok=True)
-                (outdir / "request.json").write_text(redact_json(body) + "\n")
-                try:
-                    job = backend.submit_video(body)
-                except DispatchUncertain:
-                    take.status = "uncertain"
-                    plan.status = "failed"
-                    plan.save(project.plans_dir)
-                    _ledger(project, plan, step, take, "uncertain", None)
-                    raise RunError("503 after dispatch: check openrouter.ai/activity before resubmitting") from None
-                take.job_id, take.status = job.id, "submitted"
-                plan.save(project.plans_dir)
-                _ledger(project, plan, step, take, "submitted", None)
-                on_status(f"  {step.id} take {take.n}: job {job.id} seed={body.get('seed')}")
-        # 6–7. wait, collect, provenance, ledgers
-        for step in plan.steps:
-            for take in step.takes:
+            if refresh_inputs_sha(step, project.root) != step.inputs_sha:
+                raise RunError("inputs changed since approval, plan again")
+        # 3. budget
+        bad = [c.text for c in check_budget(plan, room) if c.status == "bad"]
+        if bad:
+            raise RunError("over budget: " + "; ".join(bad))
+        uploaded: list[str] = []
+        try:
+            # 4. host local references
+            urls = _host_all(project, plan, host, uploaded)
+            mark_used(approval)
+            plan.status, plan.hosted = "running", list(uploaded)
+            plan.save(project.plans_dir)
+            # 5. submit every take, saving its state before and after each POST
+            _submit_all(project, plan, backend, urls, on_status)
+            # 6–7. wait, collect, provenance, ledgers
+            for step, take in _takes(plan):
                 _finish_take(project, plan, step, take, backend, on_status, sleep)
-        # 8. status
+        except BaseException:
+            if not _maybe_sent(plan):  # nothing can be running at the provider: clean up now
+                _delete_hosted(plan, host, uploaded)
+                if plan.status == "running":
+                    plan.status = "failed"
+                plan.save(project.plans_dir)
+            # otherwise the hosted refs stay listed in the plan; resume deletes them when every take ends
+            raise
+        # 8. every take is terminal: refs can go
+        _delete_hosted(plan, host, uploaded)
         return _close(project, plan)
-    finally:
-        for url in uploaded:
-            try:
-                host.delete(url)
-            except Exception:  # noqa: BLE001 - cleanup is best effort; holder objects also expire
-                pass
 
 
-def resume_plan(project: Project, plan: Plan, *, backend: VideoBackend, on_status: Callable[[str], None] = print,
-                sleep: Callable[[float], None] | None = None) -> Plan:
-    takes = [(s, t) for s in plan.steps for t in s.takes]
-    if any(t.job_id is None for _, t in takes):
-        raise RunError("not started: use `orgen run`")
-    for step, take in takes:
-        if take.gen_id is None:
-            _finish_take(project, plan, step, take, backend, on_status, sleep)
-    return _close(project, plan)
+def resume_plan(project: Project, plan: Plan, *, backend: VideoBackend, host: Host | None = None,
+                on_status: Callable[[str], None] = print, sleep: Callable[[float], None] | None = None) -> Plan:
+    with _lock(project, plan):
+        for _, t in _takes(plan):
+            if t.status == "submitting":  # the process died mid-POST
+                t.status = "uncertain"
+        sent = [(s, t) for s, t in _takes(plan) if t.job_id]
+        if not sent:
+            unsure = [f"{s.id} take {t.n}" for s, t in _takes(plan) if t.status == "uncertain"]
+            if not unsure and not any(t.status == "not_sent" for _, t in _takes(plan)):
+                raise RunError("not started: use `orgen run`")
+            plan.status = "failed"
+            _delete_hosted(plan, host, list(plan.hosted))
+            plan.save(project.plans_dir)
+            if unsure:
+                raise RunError(f"nothing to collect: {', '.join(unsure)} may have been submitted; "
+                               f"{ACTIVITY}, then plan again")
+            raise RunError("nothing was sent: plan again")
+        plan.save(project.plans_dir)
+        for step, take in sent:
+            if take.gen_id is None:
+                _finish_take(project, plan, step, take, backend, on_status, sleep)
+        for step, take in _takes(plan):
+            if take.status == "uncertain":
+                on_status(f"  {step.id} take {take.n}: may have been submitted; {ACTIVITY}. orgen will not resend it")
+            elif take.status in ("pending", "not_sent"):
+                on_status(f"  {step.id} take {take.n}: never sent; plan again to make it")
+        _delete_hosted(plan, host, list(plan.hosted))
+        return _close(project, plan)

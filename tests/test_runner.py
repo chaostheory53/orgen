@@ -156,11 +156,11 @@ class Uncertain(FakeBackend):
 
 def test_dispatch_uncertain_saves_plan_and_explains(tmp_path, video_catalog):
     p, plan, appr, host = setup(tmp_path, video_catalog)
-    with pytest.raises(RunError, match="503 after dispatch: check openrouter.ai/activity before resubmitting"):
+    with pytest.raises(RunError, match="check openrouter.ai/activity before resubmitting"):
         run(p, plan, appr, Uncertain([], tiny_video(tmp_path, name="o.mp4")), host)
     saved = Plan.load(p.plans_dir / f"{plan.id}.json")
-    assert saved.steps[0].takes[0].status == "uncertain" and saved.status == "failed"
-    assert host.deleted  # hosted refs cleaned up
+    assert saved.steps[0].takes[0].status == "uncertain" and saved.status == "running"  # still holds its budget
+    assert host.deleted == [] and saved.hosted  # a job may be fetching the refs: resume cleans them up
 
 
 def test_failed_take_marks_plan_failed(tmp_path, video_catalog):

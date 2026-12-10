@@ -55,6 +55,7 @@ class Plan(BaseModel):
     steps: list[Step]
     created: datetime
     status: Literal["draft", "approved", "running", "paused_at_pick", "done", "failed"] = "draft"
+    hosted: list[str] = []  # reference URLs still to delete once every take is terminal (not hashed)
 
     @property
     def max_usd(self) -> float | None:

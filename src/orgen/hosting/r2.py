@@ -30,7 +30,12 @@ class R2Host:
                             "--content-type", content_type(p), "-q"], check=True)
         except (OSError, subprocess.CalledProcessError) as e:
             raise HostError(f"R2 upload failed: {e}") from None
-        return wait_reachable(self.client, f"{self.base}/{objkey}", self.sleep)
+        url = f"{self.base}/{objkey}"
+        try:
+            return wait_reachable(self.client, url, self.sleep)
+        except HostError:
+            self.delete(url)  # R2 has no TTL: an unreachable upload would stay public forever
+            raise
 
     def delete(self, url: str) -> None:
         if not url.startswith(self.base + "/"):

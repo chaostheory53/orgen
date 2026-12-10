@@ -143,3 +143,15 @@ def test_cli_lastframe_and_sheet(tmp_path, capsys):
 def test_cli_models_lists_video_models(proj, capsys):
     assert main(["models", "--kind", "video", "--all"]) == 0
     assert "bytedance/seedance-2.5" in capsys.readouterr().out
+
+
+def test_cli_interrupted_run_then_resume(proj, capsys):
+    from .test_runner import CrashOnFirstPoll
+    fb = CrashOnFirstPoll([json.loads((FIXTURES / "jobs" / "completed.json").read_text())], tiny_video(proj.dir, name="o.mp4"))
+    assert main(["run", "s01"], backend_factory=lambda s: fb, stdin=TTY("y\n")) == 1
+    out = capsys.readouterr().out
+    assert "✗ interrupted" in out and "Traceback" not in out
+    pid = plans(proj)[0].id
+    assert main(["run", pid], backend_factory=lambda s: fb) == 1  # never resubmits a started plan
+    assert main(["resume", pid], backend_factory=lambda s: fb) == 0
+    assert len(fb.submitted) == 1 and plans(proj)[0].status == "done"

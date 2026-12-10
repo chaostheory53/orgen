@@ -18,6 +18,10 @@ def global_ledger_path() -> Path:
     return orgen_home() / ".local" / "share" / "orgen" / "ledger.jsonl"
 
 
+def used_approvals_path() -> Path:
+    return orgen_home() / ".local" / "share" / "orgen" / "approvals-used.txt"
+
+
 def cache_dir() -> Path:
     return orgen_home() / ".cache" / "orgen"
 

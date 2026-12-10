@@ -36,7 +36,9 @@ orgen sheet clip.mp4 --guide previz.mp4   # QA contact sheet
 orgen lastframe clip.mp4 last.png         # seed the next shot
 ```
 
-There is no `--yes`: an agent can plan and quote, but only a person at a terminal approves a spend.
+There is no `--yes`: an agent can plan and quote, but approving a spend takes a person at a terminal.
+This gate stops mistakes, not a determined agent: one that fakes a terminal or reads your approval
+key and `.env` can get around it, so don't give an agent you don't trust access to your machine.
 Approvals are signed with a key in `~/.config/orgen/approval.key`, and any change to the inputs or the
 cost after approval voids them. Budgets: a per-project cap, and a rolling 24-hour cap across projects
 (default $3).

@@ -16,6 +16,8 @@ class HolderHost:
     max_bytes: int | None = 25 * 2**20
 
     def __init__(self, url: str, token: str, client: httpx.Client, sleep: Callable[[float], None] = time.sleep):
+        if not url.startswith("https://"):
+            raise HostError("ORGEN_HOLDER_URL must be https:// (the token would travel in clear)")
         self.base, self._token, self.client, self.sleep = url.rstrip("/"), token, client, sleep
 
     def _auth(self) -> dict[str, str]:
@@ -35,7 +37,11 @@ class HolderHost:
             url = r.json()["url"]
         except (ValueError, KeyError):
             raise HostError("holder upload answered without a url") from None
-        return wait_reachable(self.client, url, self.sleep)
+        try:
+            return wait_reachable(self.client, url, self.sleep)
+        except HostError:
+            self.delete(url)  # never leave an object behind that nobody will clean up
+            raise
 
     def delete(self, url: str) -> None:
         if not url.startswith(self.base + "/"):

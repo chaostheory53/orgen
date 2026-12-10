@@ -36,6 +36,7 @@ def test_holder_413_raises_hosterror(respx_mock, tmp_path):
 def test_holder_never_reachable_raises(respx_mock, tmp_path):
     respx_mock.put(f"{H}/u/g.mp4").respond(200, json={"url": f"{H}/f/x/g.mp4"})
     respx_mock.head(f"{H}/f/x/g.mp4").respond(404)
+    respx_mock.delete(f"{H}/f/x/g.mp4").respond(200)  # put removes its own unreachable upload
     with httpx.Client() as c, pytest.raises(HostError, match="not reachable"):
         HolderHost(H, "tok", c, sleep=lambda s: None).put(tiny_video(tmp_path, name="g.mp4"))
 

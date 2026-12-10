@@ -1,6 +1,7 @@
 """Waiting on a job, and collecting a finished take into its folder."""
 from __future__ import annotations
 
+import subprocess
 import time
 from pathlib import Path
 from typing import Callable
@@ -36,6 +37,12 @@ def collect_take(backend: VideoBackend, status: JobStatus, outdir: Path, *, guid
         return {}
     clip = outdir / "clip.mp4"
     backend.download_video(status, clip)
-    last = last_frame(clip, outdir / "last.png")
-    sheet = contact_sheet(clip, outdir / "sheet.jpg", guide=guide)
-    return {"job": job_json, "clip": clip, "last": last, "sheet": sheet}
+    out = {"job": job_json, "clip": clip}
+    # QA helpers never block recording a paid take
+    for name, make in (("last", lambda: last_frame(clip, outdir / "last.png")),
+                       ("sheet", lambda: contact_sheet(clip, outdir / "sheet.jpg", guide=guide))):
+        try:
+            out[name] = make()
+        except (subprocess.CalledProcessError, OSError, ValueError):
+            pass
+    return out
