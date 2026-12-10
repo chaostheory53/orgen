@@ -79,3 +79,25 @@ def test_save_is_atomic(tmp_path):
     p.save(d)
     assert Plan.load(d / f"{p.id}.json").id == p.id
     assert not list(d.glob("*.tmp"))
+
+
+def test_hash_covers_stored_caps(tmp_path):
+    from orgen.catalog.video import VideoCaps
+    p = make_plan(tmp_path)
+    p.steps[0].caps = VideoCaps(id="t/m", name="T", seed=True)
+    h = p.hash
+    p.steps[0].caps.seed = False
+    assert p.hash != h
+
+
+def test_hash_stable_across_processes(tmp_path):
+    import subprocess
+    import sys
+    from orgen.catalog.video import VideoCaps
+    p = make_plan(tmp_path)
+    p.steps[0].caps = VideoCaps(id="t/m", name="T", inputs={"text", "image", "video", "audio"})
+    path = p.save(tmp_path / "plans")
+    code = "import sys; from orgen.plan import Plan; print(Plan.load(sys.argv[1]).hash)"
+    hashes = {subprocess.run([sys.executable, "-c", code, str(path)], capture_output=True, text=True,
+                             env={"PYTHONHASHSEED": str(seed), "PATH": ""}).stdout.strip() for seed in range(6)}
+    assert hashes == {p.hash}

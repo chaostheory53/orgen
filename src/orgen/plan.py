@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from .catalog.video import VideoCaps
 from .media import sha256_file
 from .model import Check, VideoRequest
 from .preflight.video import RefLine, is_url, resolve
@@ -39,6 +40,7 @@ class Step(BaseModel):
     ceiling_usd: float | None = None
     depends_on: list[str] = []
     pick: bool = False
+    caps: VideoCaps | None = None  # what the model took at plan time; the body is built from these
 
     @property
     def max_usd(self) -> float | None:
@@ -90,6 +92,7 @@ def plan_hash(plan: Plan) -> str:
         "seeds": [t.seed for t in s.takes],
         "inputs_sha": s.inputs_sha,
         "ceiling_usd": s.ceiling_usd,
+        "caps": None if s.caps is None else s.caps.model_dump(mode="json"),
     } for s in plan.steps]
     m = plan.max_usd
     payload = {"steps": steps, "max_usd": None if m is None else round(m, 2)}

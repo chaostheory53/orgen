@@ -1,7 +1,7 @@
 """Video model capabilities from /videos/models entries."""
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_serializer
 
 
 class VideoCaps(BaseModel):
@@ -19,6 +19,10 @@ class VideoCaps(BaseModel):
     qualities: list[str] = []
     skus: dict[str, float] = {}
     passthrough: list[str] = []
+
+    @field_serializer("inputs")
+    def _sorted_inputs(self, v: set[str]) -> list[str]:  # stable order, so plan hashes are stable
+        return sorted(v)
 
 
 def _size(s: str) -> tuple[int, int] | None:
