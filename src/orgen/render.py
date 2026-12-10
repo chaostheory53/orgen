@@ -1,0 +1,99 @@
+"""Show a plan the way the legacy pre-flight did: what is sent, what the model can handle, the cost."""
+from __future__ import annotations
+
+from .budget import Room, check_budget
+from .plan import Plan, Step
+
+MARK = {"ok": "✓", "bad": "✗", "unknown": "?"}
+
+
+def _usd(v: float | None, confidence: str = "exact") -> str:
+    if v is None or confidence == "unknown":
+        return "?"
+    return ("≈" if confidence == "estimate" else "") + f"${v:.2f}"
+
+
+def _request_line(step: Step) -> str:
+    r = step.request
+    parts = [r.mode, f"{r.duration}s", step.res, r.aspect_ratio, f"audio {'on' if r.generate_audio else 'off'}"]
+    if r.task:
+        parts.append(f"task {r.task}")
+    if r.quality:
+        parts.append(f"quality {r.quality}")
+    parts.append(f"{len(step.takes)} take(s)")
+    return "  request   " + " · ".join(parts)
+
+
+def _step_text(step: Step) -> list[str]:
+    name = f"  ({step.caps.name})" if step.caps is not None else ""
+    out = [f"{step.id} → {step.request.model}{name}", _request_line(step), "  references sent"]
+    for ref in step.refs:
+        out.append(f"    {ref.label:<11} {ref.source}  " + (ref.detail if ref.detail == "MISSING" else f"({ref.detail})"))
+    if not step.refs:
+        out.append("    none (text only)")
+    out.append("  model can handle")
+    out += [f"    {MARK[c.status]} {c.text}" for c in step.checks]
+    out.append("  cost")
+    q, n = step.quote, len(step.takes)
+    if q.total is None or q.confidence == "unknown":
+        out.append(f"    ? {q.note or 'price unknown'}")
+        if step.ceiling_usd is not None:
+            out.append(f"    {'$' + format(step.ceiling_usd, '.2f'):>8}  ceiling you set with --max-usd (whole step)")
+    else:
+        for line in q.lines:
+            out.append(f"    {('$' + format(line.usd, '.2f')) if line.usd else '':>8}  {line.label}")
+        out.append(f"    {_usd(q.total, q.confidence):>8}  per take"
+                   + (f"   ·   {_usd(q.total * n, q.confidence)} for {n} takes" if n > 1 else ""))
+        if q.confidence == "estimate" and q.note:
+            out.append(f"    {'':>8}  ≈ estimate: {q.note}")
+        alts = [f"{a.label} ${a.usd:.2f}" for a in q.alternatives if a.usd is not None]
+        if alts:
+            out.append(f"    {'':>8}  same take at {' · '.join(alts)}")
+    return out
+
+
+def _problems(plan: Plan, room: Room | None) -> int:
+    n = sum(1 for s in plan.steps for c in s.checks if c.status == "bad")
+    if room is not None:
+        n += sum(1 for c in check_budget(plan, room) if c.status == "bad")
+    return n
+
+
+def render_plan_text(plan: Plan, room: Room | None) -> str:
+    out: list[str] = []
+    for step in plan.steps:
+        out += _step_text(step)
+        out += [f"  ! {w}" for w in step.warnings]
+        out.append("")
+    if room is not None:
+        out.append("  budget")
+        out += [f"    {MARK[c.status]} {c.text}" for c in check_budget(plan, room)]
+        out.append("")
+    n = _problems(plan, room)
+    status = f"✗ {n} problem(s): fix before running" if n else "✓ ready"
+    out.append(f"plan {plan.id} · max {_usd(plan.max_usd)} · {status}")
+    return "\n".join(out)
+
+
+def render_plan_markdown(plan: Plan, room: Room | None) -> str:
+    out: list[str] = [f"## plan `{plan.id}` · max {_usd(plan.max_usd)}", ""]
+    for step in plan.steps:
+        out += [f"### {step.id} → {step.request.model}", "", _request_line(step).strip(), "",
+                "| check | status |", "|---|---|"]
+        out += [f"| {c.text} | {MARK[c.status]} |" for c in step.checks]
+        out += ["", "| item | usd |", "|---|---|"]
+        q = step.quote
+        if q.total is None or q.confidence == "unknown":
+            out.append(f"| {q.note or 'price unknown'} | ? |")
+        else:
+            out += [f"| {line.label} | ${line.usd:.2f} |" for line in q.lines]
+            out.append(f"| per take × {len(step.takes)} | {_usd(q.total * len(step.takes), q.confidence)} |")
+        out += [f"> ! {w}" for w in step.warnings]
+        out.append("")
+    if room is not None:
+        out += ["| budget | status |", "|---|---|"]
+        out += [f"| {c.text} | {MARK[c.status]} |" for c in check_budget(plan, room)]
+        out.append("")
+    n = _problems(plan, room)
+    out.append(f"**{'✗ ' + str(n) + ' problem(s): fix before running' if n else '✓ ready'}**")
+    return "\n".join(out)

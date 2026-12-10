@@ -21,4 +21,24 @@ cp .env.example .env   # then fill in OPENROUTER_API_KEY
 
 Requires Python 3.11+ and `ffmpeg`/`ffprobe` on your PATH.
 
+## Use
+
+```bash
+orgen init --name myfilm            # makes orgen.json, shots/, plans/, gens/ …; asks for a project budget
+orgen models --kind video           # live models, what they take, and their prices (free)
+orgen plan s01                      # pre-flight and quote shots/s01.json; spends nothing
+orgen approve <plan-id>             # you, on your own terminal: signs the approval
+orgen run <plan-id>                 # runs only a signed, unchanged, in-budget plan
+orgen run s01 --takes 2             # or plan → approve → run in one go (still asks you)
+orgen resume <plan-id>              # after a crash: finishes submitted jobs, never resubmits
+orgen status | ledger | budget | doctor
+orgen sheet clip.mp4 --guide previz.mp4   # QA contact sheet
+orgen lastframe clip.mp4 last.png         # seed the next shot
+```
+
+There is no `--yes`: an agent can plan and quote, but only a person at a terminal approves a spend.
+Approvals are signed with a key in `~/.config/orgen/approval.key`, and any change to the inputs or the
+cost after approval voids them. Budgets: a per-project cap, and a rolling 24-hour cap across projects
+(default $3).
+
 See `docs/design.md` for the design.

@@ -57,12 +57,12 @@ def _host_all(project: Project, plan: Plan, host: Host | None, uploaded: list[st
 
 
 def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: VideoBackend,
-                 on_status: Callable[[str], None], sleep: Callable[[float], None]) -> None:
+                 on_status: Callable[[str], None], sleep: Callable[[float], None] | None) -> None:
     def report(st):
         extra = f" {st.progress:.0f}%" if st.progress is not None else ""
         on_status(f"  {step.id} take {take.n}: {st.status}{extra}")
 
-    st = wait_for(backend, Job(id=take.job_id), on_status=report, sleep=sleep)
+    st = wait_for(backend, Job(id=take.job_id), on_status=report, sleep=sleep or time.sleep)
     gen_id = _gen_id(plan, step, take)
     outdir = project.gens_dir / gen_id
     guide = next((project.resolve(v) for v in step.request.videos
@@ -93,7 +93,7 @@ def _close(project: Project, plan: Plan) -> Plan:
 
 def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: VideoBackend, host: Host | None,
              key: bytes, room: Room, now: datetime, on_status: Callable[[str], None] = print,
-             sleep: Callable[[float], None] = time.sleep) -> Plan:
+             sleep: Callable[[float], None] | None = None) -> Plan:
     # 1. the approval
     reasons = verify(approval, plan, key, now)
     if reasons:
@@ -153,7 +153,7 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Video
 
 
 def resume_plan(project: Project, plan: Plan, *, backend: VideoBackend, on_status: Callable[[str], None] = print,
-                sleep: Callable[[float], None] = time.sleep) -> Plan:
+                sleep: Callable[[float], None] | None = None) -> Plan:
     takes = [(s, t) for s in plan.steps for t in s.takes]
     if any(t.job_id is None for _, t in takes):
         raise RunError("not started: use `orgen run`")
