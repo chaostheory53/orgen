@@ -1,0 +1,90 @@
+"""Local media helpers around ffmpeg/ffprobe: probe, hashes, data URLs, last frame, contact sheet."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import mimetypes
+import subprocess
+import tempfile
+from pathlib import Path
+
+from pydantic import BaseModel
+
+SHEET_TW, SHEET_TH = 480, 270
+DATA_URL_JPEG_OVER = 2 * 2**20
+
+
+class MediaInfo(BaseModel):
+    w: int | None = None
+    h: int | None = None
+    fps: float | None = None
+    dur: float = 0.0
+    mb: float = 0.0
+
+
+def probe(path: Path) -> MediaInfo:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                          "stream=codec_type,width,height,r_frame_rate:format=duration", "-of", "json", str(path)],
+                         capture_output=True, text=True, check=True).stdout
+    j = json.loads(out)
+    v = next((s for s in j.get("streams", []) if s.get("codec_type") == "video"), None)
+    fps = None
+    if v and v.get("r_frame_rate") and "/" in v["r_frame_rate"]:
+        n, d = (int(x) for x in v["r_frame_rate"].split("/"))
+        fps = n / d if d else None
+    try:
+        dur = float(j.get("format", {}).get("duration"))
+    except (TypeError, ValueError):
+        dur = 0.0
+    return MediaInfo(w=v and v.get("width"), h=v and v.get("height"), fps=fps, dur=dur,
+                     mb=Path(path).stat().st_size / 2**20)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def data_url(path: Path) -> str:
+    p = Path(path)
+    mime = mimetypes.guess_type(p.name)[0] or "image/png"
+    data = p.read_bytes()
+    if len(data) > DATA_URL_JPEG_OVER and mime != "image/jpeg":  # big PNGs travel as a near-lossless JPEG
+        data = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-q:v", "2", "-f", "image2pipe",
+                               "-c:v", "mjpeg", "-"], capture_output=True, check=True).stdout
+        mime = "image/jpeg"
+    return f"data:{mime};base64," + base64.b64encode(data).decode()
+
+
+def last_frame(clip: Path, out: Path) -> Path:
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-sseof", "-0.1", "-i", str(clip), "-frames:v", "1",
+                    "-update", "1", str(out)], check=True)
+    return out
+
+
+def contact_sheet(clip: Path, out: Path, guide: Path | None = None, n: int = 6) -> Path:
+    """n frames of the clip, and the guide video's frames at the same moments under them, so geometry
+    drift is visible at a glance."""
+    tw, th = SHEET_TW, SHEET_TH
+    rows = [(clip, probe(clip).dur)] + ([(guide, probe(guide).dur)] if guide and Path(guide).exists() else [])
+    with tempfile.TemporaryDirectory(prefix="orgen-sheet-") as tmpd:
+        tmp = Path(tmpd)
+        tiles = []
+        for r, (src, dur) in enumerate(rows):
+            for i in range(n):
+                f = tmp / f"{r}_{i}.png"
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{dur * (i + 0.5) / n:.2f}", "-i", str(src),
+                                "-frames:v", "1", "-vf",
+                                f"scale={tw}:{th}:force_original_aspect_ratio=decrease,pad={tw}:{th}:-1:-1", str(f)],
+                               check=True)
+                tiles.append(f)
+        inputs = sum([["-i", str(t)] for t in tiles], [])
+        layout = "|".join(f"{(i % n) * tw}_{(i // n) * th}" for i in range(len(tiles)))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex",
+                        f"xstack=inputs={len(tiles)}:layout={layout}", "-frames:v", "1", "-update", "1", str(out)],
+                       check=True)
+    return out
