@@ -1,0 +1,178 @@
+"""Video pre-flight: the reference structure sent, what the model can handle, and the quote.
+A port of the legacy preflight() that returns data instead of printing."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from ..catalog.limits import ref_limits
+from ..catalog.video import VideoCaps
+from ..media import probe
+from ..model import Check, VideoRequest
+from ..pricing.quote import Quote
+from ..pricing.video import VideoPriceReq, price_video
+
+IMAGE_MAX_MB = 30
+
+
+class RefLine(BaseModel):
+    label: str
+    source: str
+    detail: str
+
+
+class VideoPreflight(BaseModel):
+    refs: list[RefLine]
+    checks: list[Check]
+    warnings: list[str]
+    price_req: VideoPriceReq
+    quote: Quote
+
+    @property
+    def errors(self) -> list[Check]:
+        return [c for c in self.checks if c.status == "bad"]
+
+
+def is_url(s: str) -> bool:
+    return str(s).startswith("https://")
+
+
+def resolve(root: Path, path: str) -> Path:
+    """Paths in requests are relative to the project root."""
+    p = Path(path)
+    return p if p.is_absolute() else root / p
+
+
+def _mb(p: Path) -> float:
+    return p.stat().st_size / 2**20
+
+
+def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, takes: int,
+                hosting: str | None, host_max_mb: float | None) -> VideoPreflight:
+    checks: list[Check] = []
+    warns: list[str] = []
+    refs: list[RefLine] = []
+
+    def ok(s): checks.append(Check(status="ok", text=s))
+    def bad(s): checks.append(Check(status="bad", text=s))
+    def unk(s): checks.append(Check(status="unknown", text=s))
+    def ok_if(cond, s): (ok if cond else bad)(s)
+
+    lim = ref_limits(caps.id)
+    frames = req.frames
+    nv, na, ni = len(req.videos), len(req.audios), len(req.images)
+
+    # references sent
+    video_s = 0.0
+    probes: dict[str, object] = {}
+    for kind in frames:
+        src = getattr(req, kind)
+        p = resolve(root, src)
+        refs.append(RefLine(label=kind, source=src, detail=f"{_mb(p):.1f} MB" if p.exists() else "MISSING"))
+    for i, v in enumerate(req.videos, 1):
+        if is_url(v):
+            video_s += req.duration
+            refs.append(RefLine(label=f"@Video{i}", source=v, detail=f"URL, length unknown: counted as {req.duration}s"))
+        elif resolve(root, v).exists():
+            d = probes.setdefault(v, probe(resolve(root, v)))
+            video_s += d.dur
+            refs.append(RefLine(label=f"@Video{i}", source=v,
+                                detail=f"{d.dur:.1f}s · {d.w}×{d.h} · {d.fps or 0:.0f} fps · {d.mb:.1f} MB → "
+                                       f"{hosting or 'no host'}"))
+        else:
+            refs.append(RefLine(label=f"@Video{i}", source=v, detail="MISSING"))
+    for i, f in enumerate(req.images, 1):
+        p = resolve(root, f)
+        refs.append(RefLine(label=f"@Image{i}", source=f, detail=f"{_mb(p):.1f} MB, inline" if p.exists() else "MISSING"))
+    for i, f in enumerate(req.audios, 1):
+        refs.append(RefLine(label=f"@Audio{i}", source=f, detail="URL" if is_url(f) else "local"))
+
+    # model can handle
+    durs, ress, ars = caps.durations, caps.resolutions, caps.aspects
+    ok_if(not durs or req.duration in durs,
+          f"duration {req.duration}s (supports {min(durs)}–{max(durs)}s)" if durs else "duration: not constrained")
+    ok_if(not ress or res in ress, f"resolution {res} (supports {', '.join(ress)})" if ress else "resolution: not selectable")
+    ok_if(not ars or req.aspect_ratio in ars,
+          f"aspect {req.aspect_ratio} (supports {', '.join(ars)})" if ars else "aspect: not selectable")
+    for kind in frames:
+        ok_if(kind in caps.frame_types, f"{kind} (supports {', '.join(caps.frame_types) or 'no frames'})")
+    if frames and (nv or ni or na):
+        bad("frames and references together: OpenRouter keeps the frames, silently drops the references, "
+            "and bills plain image-to-video. Use one mode per shot")
+    for kind, n in (("video", nv), ("image", ni), ("audio", na)):
+        if not n:
+            continue
+        if kind not in caps.inputs:
+            bad(f"{n} {kind} reference(s): {caps.id} takes no {kind} input")
+        else:
+            cap = getattr(lim, kind + "s") if lim else None
+            ok_if(cap is None or n <= cap, f"{n} {kind} reference(s)" + (f" (max {cap}, {lim.src})" if cap else ""))
+    if lim and lim.total and nv + ni + na:
+        ok_if(nv + ni + na <= lim.total, f"{nv + ni + na} references in all (max {lim.total}, {lim.src})")
+    elif nv + ni + na:
+        unk(f"reference count limit not published for {caps.id}")
+    if nv:
+        if lim and lim.video_s:
+            lo, hi = lim.video_s
+            for v in req.videos:
+                if is_url(v) or not resolve(root, v).exists():
+                    continue
+                d, p = probes[v], resolve(root, v)
+                ok_if(lo <= d.dur <= hi, f"{p.name}: {d.dur:.1f}s (each {lo}–{hi}s)")
+                if lim.fps:
+                    f0, f1 = lim.fps
+                    ok_if(d.fps is not None and f0 - 0.01 <= d.fps <= f1, f"{p.name}: {d.fps or 0:.2f} fps ({f0}–{f1})")
+                if lim.side and d.w and d.h:
+                    s0, s1 = lim.side
+                    ok_if(s0 <= min(d.w, d.h) and max(d.w, d.h) <= s1, f"{p.name}: {d.w}×{d.h} (sides {s0}–{s1})")
+                if lim.video_mb:
+                    ok_if(d.mb <= lim.video_mb, f"{p.name}: {d.mb:.0f} MB (max {lim.video_mb:g})")
+            if lim.video_total_s:
+                ok_if(video_s <= lim.video_total_s, f"guide videos total {video_s:.1f}s (max {lim.video_total_s:g}s)")
+        else:
+            unk(f"video reference limits (length, fps, size) not published for {caps.id}")
+        if req.duration > 0 and abs(video_s / max(nv, 1) - req.duration) > 0.6:
+            warns.append(f"guide lasts {video_s / nv:.1f}s but the clip is {req.duration}s: the move gets stretched or cut")
+        local = [v for v in req.videos if not is_url(v)]
+        if local:
+            if hosting:
+                ok(f"local references hosted on {hosting}")
+            else:
+                bad("local guide video needs hosting: set ORGEN_HOLDER_URL + ORGEN_HOLDER_TOKEN (or R2) in .env, "
+                    "or give an https URL")
+            big = [v for v in local if resolve(root, v).exists() and hosting and host_max_mb is not None
+                   and _mb(resolve(root, v)) > host_max_mb]
+            if big:
+                bad(f"{len(big)} file(s) over the host's {host_max_mb:g} MB limit: shorten or re-encode the guide")
+    for f in [getattr(req, k) for k in frames] + req.images:
+        p = resolve(root, f)
+        if not p.exists():
+            bad(f"missing file {f}")
+        elif _mb(p) > IMAGE_MAX_MB:
+            bad(f"{f} is {_mb(p):.0f} MB (max {IMAGE_MAX_MB})")
+    if req.task:
+        ok_if(req.task in caps.tasks, f"task {req.task} (supports {', '.join(caps.tasks) or 'none'})")
+    if req.seed is not None or takes > 1:
+        (ok if caps.seed else unk)("seed" if caps.seed else "seed not supported: it will not be sent, takes are random")
+    if req.generate_audio and not caps.audio:
+        unk("audio generation not offered: the clip will be silent")
+    if req.quality and req.quality not in caps.qualities:
+        bad(f"quality {req.quality} (supports {caps.qualities or 'none'})")
+    for m in re.findall(r"@Image\s?(\d+)", req.prompt):
+        if int(m) > ni:
+            bad(f"prompt names @Image{m} but {ni} image(s) are sent")
+    for m in re.findall(r"@Video\s?(\d+)", req.prompt):
+        if int(m) > nv:
+            bad(f"prompt names @Video{m} but {nv} video(s) are sent")
+    if nv and "@Video" not in req.prompt:
+        warns.append("a guide video is sent but the prompt never names @Video1")
+    if len(req.prompt) > 4000:
+        warns.append(f"prompt is {len(req.prompt)} chars: long prompts can trip moderation (413)")
+
+    price_req = VideoPriceReq(duration=req.duration, res=res, aspect=req.aspect_ratio, audio=req.generate_audio,
+                              quality=req.quality or (caps.qualities or [None])[0], task=req.task,
+                              n_images=ni + len(frames), video_s=video_s)
+    return VideoPreflight(refs=refs, checks=checks, warnings=warns, price_req=price_req,
+                          quote=price_video(caps, price_req))
