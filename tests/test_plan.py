@@ -101,3 +101,68 @@ def test_hash_stable_across_processes(tmp_path):
     hashes = {subprocess.run([sys.executable, "-c", code, str(path)], capture_output=True, text=True,
                              env={"PYTHONHASHSEED": str(seed), "PATH": ""}).stdout.strip() for seed in range(6)}
     assert hashes == {p.hash}
+
+
+# ---- image steps (M2) ----
+import json as _json  # noqa: E402
+
+from orgen.catalog.image import ImageCaps, ImageEndpoint  # noqa: E402
+from orgen.catalog.video import VideoCaps  # noqa: E402
+from orgen.model import ImageRequest, VideoRequest  # noqa: E402
+
+from .conftest import FIXTURES, make_image_step  # noqa: E402
+
+
+def test_m1_plan_file_still_loads():
+    raw = _json.loads((FIXTURES / "plans" / "m1_video_plan.json").read_text())
+    assert "kind" not in raw["steps"][0]["request"]  # saved by the M1 code
+    plan = Plan.model_validate(raw)
+    step = plan.steps[0]
+    assert step.kind == "video" and isinstance(step.request, VideoRequest) and isinstance(step.caps, VideoCaps)
+    assert step.quote.show() == "$0.51" and step.res == "480p" and step.endpoint is None
+    # the request now carries its kind, so the hash differs: plans approved under M1 need re-approval
+    assert plan.hash != raw["_m1_hash"]
+
+
+def test_image_step_roundtrip(tmp_path):
+    plan = make_plan(tmp_path, steps=[make_image_step(tmp_path, refs=2, n=2, resolution="2K")])
+    p = plan.save(tmp_path / "plans")
+    back = Plan.load(p)
+    s = back.steps[0]
+    assert isinstance(s.request, ImageRequest) and isinstance(s.caps, ImageCaps)
+    assert isinstance(s.endpoint, ImageEndpoint) and s.endpoint.provider_slug == "seed"
+    assert s.request.refs[1].role == "style" and back.hash == plan.hash
+
+
+def test_mixed_plan_roundtrip(tmp_path):
+    plan = make_plan(tmp_path, steps=[make_step(tmp_path), make_image_step(tmp_path)])
+    back = Plan.load(plan.save(tmp_path / "plans"))
+    assert [s.kind for s in back.steps] == ["video", "image"] and back.hash == plan.hash
+
+
+def test_hash_changes_with_endpoint(tmp_path):
+    plan = make_plan(tmp_path, steps=[make_image_step(tmp_path)])
+    h = plan.hash
+    plan.steps[0].endpoint = plan.steps[0].endpoint.model_copy(update={"provider_slug": "other"})
+    assert plan.hash != h
+
+
+def test_hash_changes_with_n(tmp_path):
+    plan = make_plan(tmp_path, steps=[make_image_step(tmp_path)])
+    h = plan.hash
+    plan.steps[0].request = plan.steps[0].request.model_copy(update={"n": 3})
+    assert plan.hash != h
+
+
+def test_image_inputs_sha_refresh(tmp_path):
+    step = make_image_step(tmp_path, refs=2, markup=None)
+    assert set(step.inputs_sha) == {"i01_ref1.png", "i01_ref2.png"}
+    (tmp_path / "i01_ref2.png").write_bytes(b"changed")
+    assert refresh_inputs_sha(step, tmp_path) != step.inputs_sha
+
+
+def test_image_inputs_include_markup(tmp_path):
+    from .conftest import tiny_png
+    tiny_png(tmp_path, name="mark.png")
+    step = make_image_step(tmp_path, markup="mark.png")
+    assert "mark.png" in step.inputs_sha

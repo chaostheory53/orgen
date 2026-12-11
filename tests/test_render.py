@@ -64,3 +64,25 @@ def test_render_markdown_tables(tmp_path, monkeypatch):
     md = render_plan_markdown(sample(tmp_path, monkeypatch), ROOM)
     assert "### s01 → t/m" in md and "| check | status |" in md and "| item | usd |" in md
     assert "| ✓ | duration 5s (supports 4–6s) |" in md or "| duration 5s (supports 4–6s) | ✓ |" in md
+
+
+def test_render_image_step_text(tmp_path):
+    from orgen.plan import Plan
+    from .conftest import make_image_step, make_plan
+    plan = make_plan(tmp_path, steps=[make_image_step(tmp_path, refs=2, n=2, resolution="2K", aspect_ratio="16:9", takes=2,
+                                                      total=0.08, confidence="estimate")])
+    out = render_plan_text(plan, ROOM)
+    assert "i01 → t/img  (Test Image) @ Seed" in out
+    assert "image · n 2 · 2K · 16:9 · 2 take(s)" in out
+    assert "@Image1 (subject)" in out and "@Image2 (style)" in out
+    assert "≈$0.08  per take" in out and "≈$0.16 for 2 takes" in out
+    unknown = make_plan(tmp_path, steps=[make_image_step(tmp_path, total=None, step_id="i02")])
+    assert "? at Seed; tokens per image not published" in render_plan_text(unknown, None)
+    assert isinstance(plan, Plan)
+
+
+def test_render_image_step_markdown(tmp_path):
+    from .conftest import make_image_step, make_plan
+    plan = make_plan(tmp_path, steps=[make_image_step(tmp_path, n=2)])
+    md = render_plan_markdown(plan, None)
+    assert "### i01 → t/img @ Seed" in md and "image · n 2" in md and "| per take × 1 | $0.04 |" in md

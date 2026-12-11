@@ -7,13 +7,14 @@ import os
 import secrets
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
+from .catalog.image import ImageCaps, ImageEndpoint
 from .catalog.video import VideoCaps
 from .media import sha256_file
-from .model import Check, VideoRequest
+from .model import Check, ImageRequest, VideoRequest
 from .preflight.video import RefLine, is_url, resolve
 from .pricing.quote import Quote
 
@@ -28,9 +29,9 @@ class Take(BaseModel):
 
 class Step(BaseModel):
     id: str
-    kind: Literal["video"] = "video"
-    request: VideoRequest
-    res: str
+    kind: Literal["video", "image"] = "video"
+    request: Annotated[VideoRequest | ImageRequest, Field(discriminator="kind")]
+    res: str | None
     takes: list[Take]
     refs: list[RefLine]
     checks: list[Check]
@@ -40,7 +41,21 @@ class Step(BaseModel):
     ceiling_usd: float | None = None
     depends_on: list[str] = []
     pick: bool = False
-    caps: VideoCaps | None = None  # what the model took at plan time; the body is built from these
+    caps: VideoCaps | ImageCaps | None = None  # what the model took at plan time; the body is built from these
+    endpoint: ImageEndpoint | None = None  # image steps: the provider the quote is for, pinned in the request
+
+    @model_validator(mode="before")
+    @classmethod
+    def _by_kind(cls, data):
+        """Plan files saved before M2 have no request kind; caps are read as the step's kind."""
+        if isinstance(data, dict):
+            kind = data.get("kind", "video")
+            req, caps = data.get("request"), data.get("caps")
+            if isinstance(req, dict) and "kind" not in req:
+                data = {**data, "request": {**req, "kind": kind}}
+            if isinstance(caps, dict):
+                data = {**data, "caps": (ImageCaps if kind == "image" else VideoCaps).model_validate(caps)}
+        return data
 
     @property
     def max_usd(self) -> float | None:
@@ -87,6 +102,7 @@ def new_plan_id(label: str) -> str:
 def plan_hash(plan: Plan) -> str:
     steps = [{
         "id": s.id,
+        "kind": s.kind,
         "request": s.request.model_dump(mode="json"),
         "res": s.res,
         "takes": len(s.takes),
@@ -94,13 +110,16 @@ def plan_hash(plan: Plan) -> str:
         "inputs_sha": s.inputs_sha,
         "ceiling_usd": s.ceiling_usd,
         "caps": None if s.caps is None else s.caps.model_dump(mode="json"),
+        "endpoint": None if s.endpoint is None else s.endpoint.model_dump(mode="json"),
     } for s in plan.steps]
     m = plan.max_usd
     payload = {"steps": steps, "max_usd": None if m is None else round(m, 2)}
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def step_inputs(req: VideoRequest) -> list[str]:
+def step_inputs(req: VideoRequest | ImageRequest) -> list[str]:
+    if isinstance(req, ImageRequest):
+        return [r.source for r in req.refs] + ([req.markup] if req.markup else [])
     return [*(getattr(req, k) for k in req.frames), *req.images, *req.videos, *req.audios]
 
 

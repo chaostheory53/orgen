@@ -69,3 +69,29 @@ def make_plan(tmp_path: Path, steps=None, **step_kw):
     from orgen.plan import Plan, new_plan_id
     return Plan(id=new_plan_id("test"), workflow=None, steps=steps or [make_step(tmp_path, **step_kw)],
                 created=datetime.now(timezone.utc))
+
+
+def make_image_step(tmp_path: Path, *, total: float | None = 0.04, confidence: str = "exact", takes: int = 1,
+                    step_id: str = "i01", refs: int = 1, **req_kw):
+    """A small image Step at a fake provider, with `refs` local reference images under tmp_path."""
+    from orgen.catalog.image import ImageCaps, ImageEndpoint, PriceLine
+    from orgen.model import ImageRequest, Ref
+    from orgen.plan import Step, Take, refresh_inputs_sha
+    from orgen.preflight.video import RefLine
+    from orgen.pricing.quote import Quote, QuoteLine
+    rs = [Ref(kind="image", source=tiny_png(tmp_path, name=f"{step_id}_ref{i + 1}.png").name, role="style" if i else "subject")
+          for i in range(refs)]
+    req = ImageRequest(**{"id": step_id, "model": "t/img", "prompt": "a house at dusk", "refs": rs, **req_kw})
+    ep = ImageEndpoint(provider_slug="seed", provider_name="Seed", n_max=4, refs_max=10,
+                       pricing=[PriceLine(billable="output_image", unit="image", cost_usd=0.02)])
+    quote = (Quote(lines=[QuoteLine(label=f"{req.n} image × $0.02", usd=total)], total=total, confidence=confidence,
+                   note="at Seed") if total is not None
+             else Quote(lines=[], total=None, confidence="unknown", note="at Seed; tokens per image not published"))
+    step = Step(id=step_id, kind="image", request=req, res=req.resolution,
+                takes=[Take(n=i + 1, seed=100 + i) for i in range(takes)],
+                refs=[RefLine(label=f"@Image{i + 1} ({r.role})", source=r.source, detail="64×64 · 0.0 MB, inline")
+                      for i, r in enumerate(rs)],
+                checks=[], warnings=[], quote=quote, inputs_sha={}, endpoint=ep,
+                caps=ImageCaps(id="t/img", name="Test Image", n_max=4, refs_max=10, accepts_images=True))
+    step.inputs_sha = refresh_inputs_sha(step, tmp_path)
+    return step

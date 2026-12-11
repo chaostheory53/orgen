@@ -13,8 +13,21 @@ def _usd(v: float | None, confidence: str = "exact") -> str:
     return ("≈" if confidence == "estimate" else "") + f"${v:.2f}"
 
 
+def _title(step: Step, md: bool = False) -> str:
+    name = f"  ({step.caps.name})" if step.caps is not None and not md else ""
+    at = f" @ {step.endpoint.provider_name}" if step.endpoint is not None else ""
+    return f"{step.id} → {step.request.model}{name}{at}"
+
+
 def _request_line(step: Step) -> str:
     r = step.request
+    if step.kind == "image":
+        parts = ["image", f"n {r.n}", *(v for v in (r.resolution, r.aspect_ratio) if v)]
+        for k in ("quality", "background", "task", "style"):
+            if getattr(r, k):
+                parts.append(f"{k} {getattr(r, k)}")
+        parts.append(f"{len(step.takes)} take(s)")
+        return "  request   " + " · ".join(parts)
     parts = [r.mode, f"{r.duration}s", step.res, r.aspect_ratio, f"audio {'on' if r.generate_audio else 'off'}"]
     if r.task:
         parts.append(f"task {r.task}")
@@ -25,8 +38,7 @@ def _request_line(step: Step) -> str:
 
 
 def _step_text(step: Step) -> list[str]:
-    name = f"  ({step.caps.name})" if step.caps is not None else ""
-    out = [f"{step.id} → {step.request.model}{name}", _request_line(step), "  references sent"]
+    out = [_title(step), _request_line(step), "  references sent"]
     for ref in step.refs:
         out.append(f"    {ref.label:<11} {ref.source}  " + (ref.detail if ref.detail == "MISSING" else f"({ref.detail})"))
     if not step.refs:
@@ -78,7 +90,7 @@ def render_plan_text(plan: Plan, room: Room | None) -> str:
 def render_plan_markdown(plan: Plan, room: Room | None) -> str:
     out: list[str] = [f"## plan `{plan.id}` · max {_usd(plan.max_usd)}", ""]
     for step in plan.steps:
-        out += [f"### {step.id} → {step.request.model}", "", _request_line(step).strip(), "",
+        out += [f"### {_title(step, md=True)}", "", _request_line(step).strip(), "",
                 "| check | status |", "|---|---|"]
         out += [f"| {c.text} | {MARK[c.status]} |" for c in step.checks]
         out += ["", "| item | usd |", "|---|---|"]
