@@ -60,6 +60,6 @@ def collect_images(backend: ImageBackend, status: JobStatus, outdir: Path) -> di
     if status.status != "completed":
         return {}
     out: dict[str, Path] = {"job": job_json}
-    for i, p in enumerate(backend.download_images(status, outdir), 1):
-        out[f"image_{i}"] = p
+    for p in backend.download_images(status, outdir):
+        out["image_" + p.stem.split("-")[-1]] = p  # image-3.png → image_3: the provider's own order
     return out

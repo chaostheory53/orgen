@@ -11,9 +11,9 @@ from ..catalog.image import ImageCaps, ImageEndpoint, find_image_caps
 from ..model import Check, ImageRequest
 from ..plan import Plan, Step, Take, new_plan_id, refresh_inputs_sha
 from ..presets import apply_preset, load_style, load_task
-from ..preflight.image import check_image
+from ..preflight.image import check_image, sends
 from ..preflight.video import is_url, resolve
-from ..pricing.image import ImagePriceReq, price_image
+from ..pricing.image import TIER_EDGE, ImagePriceReq, price_image
 from ..pricing.quote import Quote
 from ..project import Project
 from .video import take_seeds
@@ -53,6 +53,11 @@ def plan_image_step(project: Project, req: ImageRequest, caps: ImageCaps, endpoi
         extra.append(Check(status="bad", text=f"no provider serves {req.model} right now"))
     else:
         ep, quote = price_image(price_req_for(project, req), endpoints, pin=req.provider)
+        tiered = ep is not None and any(p.variant and p.variant.lower() in TIER_EDGE for p in ep.pricing)
+        if req.resolution is None and tiered and ep.resolutions and sends(ep, "resolution"):
+            # priced per tier: send the tier the price assumed, so the provider's default cannot cost more
+            req = req.model_copy(update={"resolution": "1K" if "1K" in ep.resolutions else ep.resolutions[0]})
+            ep, quote = price_image(price_req_for(project, req), endpoints, pin=req.provider)
         if ep is None:
             extra.append(Check(status="bad", text=quote.note or "no provider can serve this request"))
     pf = check_image(req, caps, ep, root=project.root)
@@ -68,8 +73,10 @@ def plan_image_step(project: Project, req: ImageRequest, caps: ImageCaps, endpoi
     return step
 
 
-def _tail(model_id: str) -> str:
-    return model_id.rsplit("/", 1)[-1]
+def compare_ids(base: str, models: list[str]) -> list[str]:
+    """<base>@<slug>, or <base>@<author>-<slug> where two models share a slug."""
+    tails = [m.rsplit("/", 1)[-1] for m in models]
+    return [f"{base}@{m.replace('/', '-') if tails.count(t) > 1 else t}" for m, t in zip(models, tails)]
 
 
 def compare_models(model: str, compare: list[str]) -> list[str]:
@@ -85,10 +92,11 @@ def plan_image(project: Project, req: ImageRequest, *, models: list[dict],
                endpoints_for: Callable[[str], list[ImageEndpoint]], takes: int = 1,
                ceiling_usd: float | None = None, compare: list[str] | None = None) -> Plan:
     ids = compare_models(req.model, compare or [])
+    step_ids = compare_ids(req.id, ids) if compare else [req.id]
     steps = []
-    for m in ids:
+    for m, sid in zip(ids, step_ids):
         caps = find_image_caps(models, m)
-        r = req.model_copy(update={"model": m, "id": f"{req.id}@{_tail(m)}" if compare else req.id})
+        r = req.model_copy(update={"model": m, "id": sid})
         unavailable = None
         try:
             eps = endpoints_for(m)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -134,19 +135,23 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
     request = json.loads(req_file.read_text()) if req_file.exists() else {}
     cost = (st.usage or {}).get("cost")
     est = _take_est(step)
-    requested_n = returned_n = None
+    requested_n = returned_n = downloaded_n = None
     if image:
         requested_n = step.request.n
-        returned_n = sum(1 for k in outputs if k.startswith("image_"))
-        if cost is None and est is not None:  # no billed figure: the per-image share for what came back
-            est = est / max(requested_n, 1) * returned_n
+        returned_n = len(st.urls)  # what the provider made (and bills), whether or not it could be fetched
+        downloaded_n = sum(1 for k in outputs if k.startswith("image_"))
+        if cost is None and est is not None and st.status == "completed":
+            est = est / max(requested_n, 1) * returned_n  # no billed figure: the share for the images made
+        if downloaded_n < returned_n:
+            on_status(f"  {step.id} take {take.n}: {returned_n - downloaded_n} of {returned_n} image(s) could not be "
+                      f"downloaded (not https, or the link failed); job.json keeps the count")
     rel = {k: str(v.relative_to(project.dir)) for k, v in outputs.items() if k != "job"}
     gen = Generation(id=gen_id, plan_id=plan.id, step_id=step.id, take=take.n, request=request,
                      inputs=step.inputs_sha, parents=[], model=step.request.model,
                      provider=step.endpoint.provider_slug if step.endpoint is not None else None, seed=take.seed,
                      job_id=take.job_id, cost_estimate=est, cost_actual=cost, outputs=rel,
                      output_sha={k: sha256_file(v) for k, v in outputs.items() if k != "job"}, status=st.status,
-                     requested_n=requested_n, returned_n=returned_n, created=datetime.now(timezone.utc))
+                     requested_n=requested_n, returned_n=returned_n, downloaded_n=downloaded_n, created=datetime.now(timezone.utc))
     write_generation(project, gen)
     take.gen_id, take.status = gen_id, st.status
     plan.save(project.plans_dir)
@@ -175,13 +180,20 @@ def _bodies(project: Project, step: Step, urls: dict[str, str]) -> Callable[[Tak
                                          audio_urls=[urls.get(a, a) for a in req.audios])
 
 
-def _submit_all(project: Project, plan: Plan, backend: Backend, urls: dict[str, str],
+def _builders(project: Project, plan: Plan, urls: dict[str, str]) -> list[Callable[[Take], dict]]:
+    """One body builder per step, in order. References are encoded here, before the approval is spent."""
+    try:
+        return [_bodies(project, step, urls) for step in plan.steps]
+    except (subprocess.CalledProcessError, OSError, ValueError) as e:
+        raise RunError(f"could not encode a reference image ({type(e).__name__}: {e}); nothing was sent") from None
+
+
+def _submit_all(project: Project, plan: Plan, backend: Backend, builders: list[Callable[[Take], dict]],
                 on_status: Callable[[str], None]) -> None:
-    builders = {step.id: _bodies(project, step, urls) for step in plan.steps}  # refuse before any POST
-    for step in plan.steps:
+    for step, build in zip(plan.steps, builders):
         submit = backend.submit_image if step.kind == "image" else backend.submit_video
         for take in step.takes:
-            body = builders[step.id](take)
+            body = build(take)
             outdir = project.gens_dir / _gen_id(plan, step, take)
             outdir.mkdir(parents=True, exist_ok=True)
             (outdir / "request.json").write_text(redact_json(body) + "\n")
@@ -240,11 +252,12 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backe
         try:
             # 4. host local references
             urls = _host_all(project, plan, host, uploaded)
+            builders = _builders(project, plan, urls)
             mark_used(approval)
             plan.status, plan.hosted = "running", list(uploaded)
             plan.save(project.plans_dir)
             # 5. submit every take, saving its state before and after each POST
-            _submit_all(project, plan, backend, urls, on_status)
+            _submit_all(project, plan, backend, builders, on_status)
             # 6–7. wait, collect, provenance, ledgers
             for step, take in _takes(plan):
                 _finish_take(project, plan, step, take, backend, on_status, sleep)

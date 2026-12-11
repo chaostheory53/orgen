@@ -43,9 +43,10 @@ def plan_shot(project: Project, shot: str | Path, *, models: list[dict], model: 
     if model:
         req = req.model_copy(update={"model": model})
     ids = [req.model] + [m for m in dict.fromkeys(compare or []) if m != req.model]
+    from .image import compare_ids
     steps = []
-    for m in ids:
-        r = req.model_copy(update={"model": m, "id": f"{req.id}@{m.rsplit('/', 1)[-1]}" if compare else req.id})
+    for m, sid in zip(ids, compare_ids(req.id, ids) if compare else [req.id]):
+        r = req.model_copy(update={"model": m, "id": sid})
         steps.append(plan_video_step(project, r, find_video_caps(models, m), res=res, takes=takes, seed=seed,
                                      host=host, ceiling_usd=ceiling_usd))
     plan = Plan(id=new_plan_id(req.id), workflow=None, steps=steps, created=datetime.now(timezone.utc))

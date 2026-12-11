@@ -3,7 +3,18 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+import re
+
+from pydantic import BaseModel, field_validator
+
+ID_RE = re.compile(r"^[\w.@-]+$")
+
+
+def safe_id(v: str) -> str:
+    """Ids name folders under gens/ and plans/: letters, digits and . _ - @ only, no '..'."""
+    if not ID_RE.match(v or "") or ".." in v:
+        raise ValueError(f"id {v!r} may use only letters, digits and . _ - @")
+    return v
 
 
 class Ref(BaseModel):
@@ -62,6 +73,8 @@ class ImageRequest(BaseModel):
     markup: str | None = None  # a transparent PNG overlay guiding where an edit applies
     task: str | None = None
     style: str | None = None
+
+    _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
 
 class Check(BaseModel):

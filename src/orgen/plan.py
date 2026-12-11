@@ -9,12 +9,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .catalog.image import ImageCaps, ImageEndpoint
 from .catalog.video import VideoCaps
 from .media import sha256_file
-from .model import Check, ImageRequest, VideoRequest
+from .model import Check, ImageRequest, VideoRequest, safe_id
 from .preflight.video import RefLine, is_url, resolve
 from .pricing.quote import Quote
 
@@ -44,6 +44,8 @@ class Step(BaseModel):
     caps: VideoCaps | ImageCaps | None = None  # what the model took at plan time; the body is built from these
     endpoint: ImageEndpoint | None = None  # image steps: the provider the quote is for, pinned in the request
 
+    _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
+
     @model_validator(mode="before")
     @classmethod
     def _by_kind(cls, data):
@@ -71,6 +73,14 @@ class Plan(BaseModel):
     created: datetime
     status: Literal["draft", "approved", "running", "paused_at_pick", "done", "failed"] = "draft"
     hosted: list[str] = []  # reference URLs still to delete once every take is terminal (not hashed)
+
+    @model_validator(mode="after")
+    def _unique_steps(self):
+        ids = [s.id for s in self.steps]
+        dup = sorted({i for i in ids if ids.count(i) > 1})
+        if dup:
+            raise ValueError(f"duplicate step id(s) {', '.join(dup)}: each step needs its own id")
+        return self
 
     @property
     def max_usd(self) -> float | None:

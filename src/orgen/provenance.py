@@ -31,6 +31,7 @@ class Generation(BaseModel):
     qa: dict = {}
     requested_n: int | None = None  # image steps: images asked for, and images the provider returned
     returned_n: int | None = None
+    downloaded_n: int | None = None
     status: str
     picked: bool = False
     created: datetime

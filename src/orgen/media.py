@@ -49,11 +49,21 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _has_alpha(path: Path) -> bool:
+    from PIL import Image
+    try:
+        with Image.open(path) as im:
+            return im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info)
+    except OSError:
+        return False
+
+
 def data_url(path: Path) -> str:
     p = Path(path)
     mime = mimetypes.guess_type(p.name)[0] or "image/png"
     data = p.read_bytes()
-    if len(data) > DATA_URL_JPEG_OVER and mime != "image/jpeg":  # big PNGs travel as a near-lossless JPEG
+    if len(data) > DATA_URL_JPEG_OVER and mime != "image/jpeg" and not _has_alpha(p):
+        # big PNGs travel as a near-lossless JPEG; images with transparency (masks, overlays) stay PNG
         data = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-q:v", "2", "-f", "image2pipe",
                                "-c:v", "mjpeg", "-"], capture_output=True, check=True).stdout
         mime = "image/jpeg"
