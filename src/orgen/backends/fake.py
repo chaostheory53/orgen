@@ -31,3 +31,21 @@ class FakeBackend:
 
     def download_video(self, status: JobStatus, dest: Path) -> None:
         shutil.copyfile(self.clip, dest)
+
+    def submit_image(self, body: dict) -> Job:
+        job = self.submit_video(body)
+        return Job(id=job.id, polling_url=f"https://openrouter.ai/api/v1/images/jobs/{job.id}")
+
+    def get_image(self, job: Job) -> JobStatus:
+        return self.get_video(job)
+
+    def download_images(self, status: JobStatus, outdir: Path) -> list[Path]:
+        from PIL import Image
+        outdir = Path(outdir)
+        outdir.mkdir(parents=True, exist_ok=True)
+        paths = []
+        for i, _ in enumerate(status.urls, 1):
+            p = outdir / f"image-{i}.png"
+            Image.new("RGB", (16, 16), (40 * i % 255, 90, 160)).save(p)
+            paths.append(p)
+        return paths

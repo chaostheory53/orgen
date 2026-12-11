@@ -50,5 +50,13 @@ class VideoBackend(Protocol):
     def download_video(self, status: JobStatus, dest: Path) -> None: ...
 
 
+class ImageBackend(Protocol):
+    def submit_image(self, body: dict) -> Job: ...
+
+    def get_image(self, job: Job) -> JobStatus: ...
+
+    def download_images(self, status: JobStatus, outdir: Path) -> list[Path]: ...
+
+
 class NotSubmitted(BackendError):
     """The provider definitely did not create a job (connection refused, 4xx, rate limit exhausted)."""
