@@ -15,11 +15,12 @@ from datetime import datetime, timezone
 from typing import Callable, Iterator
 
 from .approval import Approval, is_used, mark_used, verify
-from .backends.base import Job, NotSubmitted, VideoBackend
+from .backends.base import ImageBackend, Job, NotSubmitted, VideoBackend
 from .budget import Ledger, Room, check_budget
 from .hosting.base import Host, HostError
-from .jobs import collect_take, wait_for
+from .jobs import collect_images, collect_take, wait_for
 from .media import sha256_file
+from .ops.image_body import build_image_body, ref_urls_for
 from .ops.video_body import build_video_body
 from .paths import global_ledger_path
 from .plan import Plan, Step, Take, refresh_inputs_sha
@@ -29,6 +30,7 @@ from .provenance import Generation, write_generation
 from .redact import redact_json
 
 ACTIVITY = "check openrouter.ai/activity before resubmitting"
+Backend = VideoBackend | ImageBackend  # OpenRouterBackend and FakeBackend are both
 
 
 class RunError(Exception):
@@ -45,10 +47,11 @@ def _take_est(step: Step) -> float | None:
     return None if m is None else m / max(len(step.takes), 1)
 
 
-def _ledger(project: Project, plan: Plan, step: Step, take: Take, status: str, cost: float | None) -> None:
+def _ledger(project: Project, plan: Plan, step: Step, take: Take, status: str, cost: float | None,
+            est: float | None = None) -> None:
     e = {"t": datetime.now(timezone.utc).isoformat(), "project": project.config.name, "plan": plan.id,
          "step": step.id, "take": take.n, "job": take.job_id or f"{plan.id}-{step.id}-t{take.n}",
-         "model": step.request.model, "status": status, "est": _take_est(step), "cost": cost}
+         "model": step.request.model, "status": status, "est": _take_est(step) if est is None else est, "cost": cost}
     project.ledger.append(e)
     Ledger(global_ledger_path()).append(e)
 
@@ -73,6 +76,8 @@ def _lock(project: Project, plan: Plan) -> Iterator[None]:
 def _host_all(project: Project, plan: Plan, host: Host | None, uploaded: list[str]) -> dict[str, str]:
     urls: dict[str, str] = {}
     for step in plan.steps:
+        if step.kind != "video":  # image references travel inline as data URLs
+            continue
         for src in [*step.request.videos, *step.request.audios]:
             if is_url(src) or src in urls:
                 continue
@@ -108,32 +113,46 @@ def _maybe_sent(plan: Plan) -> bool:
     return any(t.job_id or t.status in ("submitting", "uncertain") for _, t in _takes(plan))
 
 
-def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: VideoBackend,
+def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: Backend,
                  on_status: Callable[[str], None], sleep: Callable[[float], None] | None) -> None:
     def report(st):
         extra = f" {st.progress:.0f}%" if st.progress is not None else ""
         on_status(f"  {step.id} take {take.n}: {st.status}{extra}")
 
-    st = wait_for(backend, Job(id=take.job_id), on_status=report, sleep=sleep or time.sleep)
+    image = step.kind == "image"
+    poll = backend.get_image if image else backend.get_video
+    st = wait_for(poll, Job(id=take.job_id), on_status=report, sleep=sleep or time.sleep)
     gen_id = _gen_id(plan, step, take)
     outdir = project.gens_dir / gen_id
-    guide = next((project.resolve(v) for v in step.request.videos
-                  if not is_url(v) and project.resolve(v).exists()), None)
-    outputs = collect_take(backend, st, outdir, guide=guide)
+    if image:
+        outputs = collect_images(backend, st, outdir)
+    else:
+        guide = next((project.resolve(v) for v in step.request.videos
+                      if not is_url(v) and project.resolve(v).exists()), None)
+        outputs = collect_take(backend, st, outdir, guide=guide)
     req_file = outdir / "request.json"
     request = json.loads(req_file.read_text()) if req_file.exists() else {}
     cost = (st.usage or {}).get("cost")
+    est = _take_est(step)
+    requested_n = returned_n = None
+    if image:
+        requested_n = step.request.n
+        returned_n = sum(1 for k in outputs if k.startswith("image_"))
+        if cost is None and est is not None:  # no billed figure: the per-image share for what came back
+            est = est / max(requested_n, 1) * returned_n
     rel = {k: str(v.relative_to(project.dir)) for k, v in outputs.items() if k != "job"}
     gen = Generation(id=gen_id, plan_id=plan.id, step_id=step.id, take=take.n, request=request,
-                     inputs=step.inputs_sha, parents=[], model=step.request.model, provider=None, seed=take.seed,
-                     job_id=take.job_id, cost_estimate=_take_est(step), cost_actual=cost, outputs=rel,
+                     inputs=step.inputs_sha, parents=[], model=step.request.model,
+                     provider=step.endpoint.provider_slug if step.endpoint is not None else None, seed=take.seed,
+                     job_id=take.job_id, cost_estimate=est, cost_actual=cost, outputs=rel,
                      output_sha={k: sha256_file(v) for k, v in outputs.items() if k != "job"}, status=st.status,
-                     created=datetime.now(timezone.utc))
+                     requested_n=requested_n, returned_n=returned_n, created=datetime.now(timezone.utc))
     write_generation(project, gen)
     take.gen_id, take.status = gen_id, st.status
     plan.save(project.plans_dir)
-    _ledger(project, plan, step, take, st.status, cost)
-    on_status(f"  {step.id} take {take.n}: {st.status}" + (f" → {rel.get('clip')}" if rel.get("clip") else ""))
+    _ledger(project, plan, step, take, st.status, cost, est)
+    shown = rel.get("clip") or ", ".join(v for k, v in rel.items() if k.startswith("image_"))
+    on_status(f"  {step.id} take {take.n}: {st.status}" + (f" → {shown}" if shown else ""))
 
 
 def _close(project: Project, plan: Plan) -> Plan:
@@ -142,23 +161,34 @@ def _close(project: Project, plan: Plan) -> Plan:
     return plan
 
 
-def _submit_all(project: Project, plan: Plan, backend: VideoBackend, urls: dict[str, str],
+def _bodies(project: Project, step: Step, urls: dict[str, str]) -> Callable[[Take], dict]:
+    req = step.request
+    if step.kind == "image":
+        if step.endpoint is None:
+            raise RunError(f"step {step.id} has no provider endpoint: plan it again")
+        refs = ref_urls_for(req, project.root)  # encoded once, sent with every take
+        return lambda take: build_image_body(req, step.endpoint, root=project.root, ref_urls=refs, seed=take.seed)
+    if step.caps is None:
+        raise RunError(f"step {step.id} has no model capabilities: plan it again")
+    return lambda take: build_video_body(req, step.caps, root=project.root, res=step.res, seed=take.seed,
+                                         video_urls=[urls.get(v, v) for v in req.videos],
+                                         audio_urls=[urls.get(a, a) for a in req.audios])
+
+
+def _submit_all(project: Project, plan: Plan, backend: Backend, urls: dict[str, str],
                 on_status: Callable[[str], None]) -> None:
+    builders = {step.id: _bodies(project, step, urls) for step in plan.steps}  # refuse before any POST
     for step in plan.steps:
-        req = step.request
-        if step.caps is None:
-            raise RunError(f"step {step.id} has no model capabilities: plan it again")
+        submit = backend.submit_image if step.kind == "image" else backend.submit_video
         for take in step.takes:
-            body = build_video_body(req, step.caps, root=project.root, res=step.res, seed=take.seed,
-                                    video_urls=[urls.get(v, v) for v in req.videos],
-                                    audio_urls=[urls.get(a, a) for a in req.audios])
+            body = builders[step.id](take)
             outdir = project.gens_dir / _gen_id(plan, step, take)
             outdir.mkdir(parents=True, exist_ok=True)
             (outdir / "request.json").write_text(redact_json(body) + "\n")
             take.status = "submitting"
             plan.save(project.plans_dir)
             try:
-                job = backend.submit_video(body)
+                job = submit(body)
             except NotSubmitted as e:
                 take.status = "not_sent"
                 plan.save(project.plans_dir)
@@ -178,7 +208,7 @@ def _submit_all(project: Project, plan: Plan, backend: VideoBackend, urls: dict[
             on_status(f"  {step.id} take {take.n}: job {job.id} seed={body.get('seed')}")
 
 
-def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: VideoBackend, host: Host | None,
+def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backend, host: Host | None,
              key: bytes, room: Room, now: datetime, on_status: Callable[[str], None] = print,
              sleep: Callable[[float], None] | None = None) -> Plan:
     if plan.status != "approved":
@@ -197,6 +227,11 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Video
         for step in plan.steps:
             if refresh_inputs_sha(step, project.root) != step.inputs_sha:
                 raise RunError("inputs changed since approval, plan again")
+        for step in plan.steps:  # the plan carries what the body is built from
+            if step.kind == "image" and step.endpoint is None:
+                raise RunError(f"step {step.id} has no provider endpoint: plan it again")
+            if step.kind == "video" and step.caps is None:
+                raise RunError(f"step {step.id} has no model capabilities: plan it again")
         # 3. budget
         bad = [c.text for c in check_budget(plan, room) if c.status == "bad"]
         if bad:
@@ -226,7 +261,7 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Video
         return _close(project, plan)
 
 
-def resume_plan(project: Project, plan: Plan, *, backend: VideoBackend, host: Host | None = None,
+def resume_plan(project: Project, plan: Plan, *, backend: Backend, host: Host | None = None,
                 on_status: Callable[[str], None] = print, sleep: Callable[[float], None] | None = None) -> Plan:
     with _lock(project, plan):
         for _, t in _takes(plan):
