@@ -19,6 +19,7 @@ from .backends.openrouter import OpenRouterBackend
 from .budget import KeyBudget, Ledger, Room, check_budget, compute_room, fetch_key_budget, spend_by_job
 from .catalog.fetch import CatalogUnavailable, fetch_catalog
 from .catalog.limits import REF_LIMITS
+from .catalog.overrides import TOKENS_PER_IMAGE
 from .config import Settings, load_settings
 from .hosting import pick_host
 from .hosting.base import HostError
@@ -309,6 +310,9 @@ def cmd_doctor(a, ctx: Ctx) -> int:
     stale = sorted({k for k, v in REF_LIMITS.items() if (date.today() - v.checked).days > LIMITS_STALE_DAYS})
     ctx.say(f"! reference limits not re-checked in {LIMITS_STALE_DAYS} days: {', '.join(stale)}" if stale
             else "✓ reference limits checked recently")
+    stale = sorted(k for k, v in TOKENS_PER_IMAGE.items() if (date.today() - v.checked).days > LIMITS_STALE_DAYS)
+    ctx.say(f"! tokens-per-image figures not re-checked in {LIMITS_STALE_DAYS} days: {', '.join(stale)}" if stale
+            else "✓ tokens-per-image figures checked recently")
     kp = approval_key_path()
     if kp.exists():
         mode = stat.S_IMODE(kp.stat().st_mode)
