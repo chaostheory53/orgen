@@ -48,6 +48,7 @@ class ImageEndpoint(BaseModel):
     max_pixels: int | None = None
     input_image_role: str | None = None
     passthrough: list[str] = []
+    params: list[str] = []  # the request parameters this provider takes
     pricing: list[PriceLine] = []
 
 
@@ -102,7 +103,7 @@ def image_endpoints(raw: dict) -> list[ImageEndpoint]:
             backgrounds=_enum(sp, "background"), n_max=max(1, _range(sp, "n", 1, 1)[1]),
             refs_max=max(0, int(refs.get("max", 0))), min_edge=refs.get("min_edge"),
             max_pixels=refs.get("max_pixels"), input_image_role=e.get("input_image_role"),
-            passthrough=list(e.get("allowed_passthrough_parameters") or []), pricing=pricing))
+            passthrough=list(e.get("allowed_passthrough_parameters") or []), params=sorted(sp), pricing=pricing))
     return out
 
 

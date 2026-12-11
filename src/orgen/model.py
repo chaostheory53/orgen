@@ -15,6 +15,7 @@ class Ref(BaseModel):
 
 
 class VideoRequest(BaseModel):
+    kind: Literal["video"] = "video"
     id: str
     model: str
     prompt: str
@@ -41,6 +42,26 @@ class VideoRequest(BaseModel):
         if self.frames:
             return "frames"
         return "reference" if self.videos or self.images or self.audios else "text"
+
+
+class ImageRequest(BaseModel):
+    kind: Literal["image"] = "image"
+    id: str
+    model: str
+    prompt: str
+    refs: list[Ref] = []  # each sent as @Image1… in order
+    n: int = 1
+    resolution: str | None = None
+    aspect_ratio: str | None = None
+    quality: str | None = None
+    background: str | None = None
+    output_format: str | None = None
+    seed: int | None = None
+    provider: str | None = None  # pin a provider slug; otherwise the cheapest that fits
+    passthrough: dict | None = None
+    markup: str | None = None  # a transparent PNG overlay guiding where an edit applies
+    task: str | None = None
+    style: str | None = None
 
 
 class Check(BaseModel):
