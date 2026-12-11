@@ -18,19 +18,26 @@ from .backends.base import BackendError, VideoBackend
 from .backends.openrouter import OpenRouterBackend
 from .budget import KeyBudget, Ledger, Room, check_budget, compute_room, fetch_key_budget, spend_by_job
 from .catalog.fetch import CatalogUnavailable, fetch_catalog
+from .catalog.image import ImageEndpoint, fetch_endpoints, image_caps, image_endpoints
 from .catalog.limits import REF_LIMITS
 from .catalog.overrides import TOKENS_PER_IMAGE
 from .config import Settings, load_settings
 from .hosting import pick_host
 from .hosting.base import HostError
-from .media import contact_sheet, last_frame
+from .media import contact_sheet, last_frame, split_grid
+from .model import ImageRequest, Ref
+from .ops.image import plan_image
 from .ops.video import plan_shot
 from .paths import approval_key_path, cache_dir, global_ledger_path
 from .plan import Plan
+from .presets import list_presets, load_style, load_task
+from .pricing.image import ImagePriceReq, price_image
+from .pricing.video import VideoPriceReq
 from .project import Project
 from .redact import scrub
 from .render import render_plan_text
 from .runner import RunError, resume_plan, run_plan
+from .suggest import SuggestResult, suggest_image, suggest_video
 
 SETTING_NAMES = {"openrouter_key": "OPENROUTER_API_KEY", "holder_url": "ORGEN_HOLDER_URL",
                  "holder_token": "ORGEN_HOLDER_TOKEN", "r2_bucket": "R2_BUCKET", "r2_public_base": "R2_PUBLIC_BASE"}
@@ -110,10 +117,70 @@ def _need_plan(ctx: Ctx, ref: str) -> Plan:
     return plan
 
 
+IMAGE_FLAGS = ("prompt", "ref", "task", "style", "n", "resolution", "aspect", "quality", "background", "provider",
+               "image_id")
+
+
+def _csv(v: str | None) -> list[str]:
+    return [x.strip() for x in (v or "").split(",") if x.strip()]
+
+
+def _ref(spec: str) -> Ref:
+    """PATH or URL, optionally :ROLE at the end (render.png:subject)."""
+    if ":" in spec:
+        head, tail = spec.rsplit(":", 1)
+        if head and tail and "/" not in tail and not head.endswith(("https", "http")):
+            return Ref(kind="image", source=head, role=tail)
+    return Ref(kind="image", source=spec)
+
+
+def _endpoints_for(ctx: Ctx) -> Callable[[str], list[ImageEndpoint]]:
+    return lambda m: image_endpoints(fetch_endpoints(m, client=ctx.client))
+
+
+def _image_request(ctx: Ctx, a) -> ImageRequest:
+    if a.shot != "image":  # a request file written by an agent
+        data = json.loads(Path(a.shot).read_text())
+        data["refs"] = [r if isinstance(r, dict) else {"kind": "image", "source": r} for r in data.get("refs", [])]
+        req = ImageRequest.model_validate(data)
+        return req.model_copy(update={"model": a.model}) if a.model else req
+    if not a.prompt:
+        raise Refused("give --prompt")
+    model = a.model or (_csv(a.compare) or [None])[0] or ctx.project.config.defaults.get("image_model")
+    if not model:
+        raise Refused("give --model (or --compare M1,M2); `orgen suggest image` lists models that fit")
+    return ImageRequest(id=a.image_id or "img", model=model, prompt=a.prompt, refs=[_ref(r) for r in a.ref or []],
+                        n=a.n or 1, resolution=a.resolution, aspect_ratio=a.aspect, quality=a.quality,
+                        background=a.background, seed=a.seed, provider=a.provider, task=a.task, style=a.style)
+
+
+def _is_image_request(ref: str) -> bool:
+    if ref == "image":
+        return True
+    p = Path(ref)
+    if p.suffix != ".json" or not p.exists():
+        return False
+    try:
+        data = json.loads(p.read_text())
+    except ValueError:
+        return False
+    return isinstance(data, dict) and data.get("kind") == "image"
+
+
 def _plan_from_args(ctx: Ctx, a) -> Plan:
+    if _is_image_request(a.shot):
+        if a.res:
+            raise Refused("--res is for video shots; images use --resolution")
+        req = _image_request(ctx, a)
+        models = fetch_catalog("image", client=ctx.client)
+        return plan_image(ctx.project, req, models=models, endpoints_for=_endpoints_for(ctx), takes=a.takes,
+                          ceiling_usd=a.max_usd, compare=_csv(a.compare))
+    used = [f"--{f.replace('_', '-')}" for f in IMAGE_FLAGS if getattr(a, f, None)]
+    if used:
+        raise Refused(f"{', '.join(used)} only apply to `orgen plan image` or an image request file")
     models = fetch_catalog("video", client=ctx.client)
     return plan_shot(ctx.project, a.shot, models=models, model=a.model, res=a.res, takes=a.takes, seed=a.seed,
-                     host=pick_host(ctx.settings, ctx.client), ceiling_usd=a.max_usd)
+                     host=pick_host(ctx.settings, ctx.client), ceiling_usd=a.max_usd, compare=_csv(a.compare))
 
 
 def _approve(ctx: Ctx, plan: Plan) -> bool:
@@ -163,6 +230,8 @@ def cmd_init(a, ctx: Ctx) -> int:
 
 def cmd_models(a, ctx: Ctx) -> int:
     data = fetch_catalog(a.kind, client=ctx.client, refresh=a.refresh)
+    if a.kind == "image":
+        return _image_models(ctx, data, prices=a.prices)
     for m in data:
         if a.kind != "video":
             ctx.say(f"{m.get('id', '?'):48} {m.get('name', '')}")
@@ -175,6 +244,25 @@ def cmd_models(a, ctx: Ctx) -> int:
                 f"{min(d)}-{max(d)}s  frames={','.join(m.get('supported_frame_images') or ['-']):21} "
                 f"in={','.join(sorted(mods))} tasks={','.join(m.get('supported_tasks') or ['-'])}")
         ctx.say("    " + json.dumps(m.get("pricing_skus")))
+    return 0
+
+
+def _image_models(ctx: Ctx, data: list[dict], *, prices: bool) -> int:
+    eps_for = _endpoints_for(ctx)
+    for m in data:
+        c = image_caps(m)
+        line = (f"{c.id:44} {','.join(c.resolutions) or '-':18} n≤{c.n_max:<2} refs≤{c.refs_max:<2} "
+                f"{'img-in' if c.accepts_images else 'text-only'}")
+        if prices:
+            try:
+                ep, q = price_image(ImagePriceReq(model=c.id), eps_for(c.id))
+                per = q.show() + "/image" if q.total is not None and q.confidence != "unknown" else "?/image"
+                line += f"  {per} at {ep.provider_name}" if ep else "  no provider can serve 1 image"
+            except KeyError:
+                line += "  no provider serves it"
+            except CatalogUnavailable:
+                line += "  prices unavailable (offline)"
+        ctx.say(line)
     return 0
 
 
@@ -199,7 +287,8 @@ def cmd_approve(a, ctx: Ctx) -> int:
 def cmd_run(a, ctx: Ctx) -> int:
     plan = _load_plan(ctx, a.target)
     if plan is not None:
-        if any([a.model, a.res, a.seed is not None, a.max_usd is not None, a.takes != 1]):
+        if any([a.model, a.res, a.seed is not None, a.max_usd is not None, a.takes != 1, a.compare,
+                *(getattr(a, f) for f in IMAGE_FLAGS)]):
             raise Refused("plan options (--model/--res/--takes/--seed/--max-usd) only apply to a shot; plan again")
         return _run(ctx, plan)
     a.shot = a.target
@@ -291,6 +380,57 @@ def cmd_budget(a, ctx: Ctx) -> int:
     return 0
 
 
+def _say_suggestions(ctx: Ctx, res: SuggestResult) -> None:
+    if not res.items:
+        ctx.say("no model fits")
+    for s in res.items:
+        ctx.say(f"{'✓' if s.fits else '·'} {s.model:44} {s.reason}")
+    if res.over:
+        ctx.say(f"  {res.over} more over ${res.max_usd:.2f}")
+
+
+def cmd_suggest(a, ctx: Ctx) -> int:
+    if a.kind == "image":
+        need = ImagePriceReq(model="", n=a.n or 1, resolution=a.resolution, aspect=a.aspect, refs=a.refs,
+                             prompt_chars=len(a.prompt or ""))
+        res = suggest_image(need, fetch_catalog("image", client=ctx.client), _endpoints_for(ctx),
+                            max_usd=a.max_usd, limit=a.limit)
+    else:
+        need = VideoPriceReq(duration=a.duration, res=a.res, aspect=a.aspect or "16:9", audio=a.audio,
+                             n_images=a.images + (1 if a.mode == "frames" else 0), video_s=a.video_s)
+        res = suggest_video(need, fetch_catalog("video", client=ctx.client), mode=a.mode, max_usd=a.max_usd,
+                            limit=a.limit)
+    _say_suggestions(ctx, res)
+    return 0
+
+
+def _project_or_none(ctx: Ctx):
+    try:
+        return ctx.project
+    except FileNotFoundError:
+        return None
+
+
+def cmd_presets(a, ctx: Ctx) -> int:
+    proj = _project_or_none(ctx)
+    if a.name:
+        item = load_task(a.name, proj) if a.kind == "tasks" else load_style(a.name, proj)
+        ctx.say(json.dumps(item.model_dump(), indent=1, ensure_ascii=False))
+        return 0
+    for kind in ([a.kind] if a.kind else ["tasks", "styles"]):
+        ctx.say(f"{kind}:")
+        for name, desc, src in list_presets(kind, proj):
+            ctx.say(f"  {name:24} {desc}" + ("  (project)" if src == "project" else ""))
+    return 0
+
+
+def cmd_grid(a, ctx: Ctx) -> int:
+    src = Path(a.image)
+    out = split_grid(src, a.rows, a.cols, Path(a.out) if a.out else src.with_name(src.stem + "-panels"))
+    ctx.say(*[str(p) for p in out])
+    return 0
+
+
 def cmd_doctor(a, ctx: Ctx) -> int:
     problems = 0
     for field, name in SETTING_NAMES.items():
@@ -327,10 +467,23 @@ def cmd_doctor(a, ctx: Ctx) -> int:
 
 def _plan_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument("--model", help="override the shot file's model")
-    p.add_argument("--res")
+    p.add_argument("--res", help="video resolution tier")
     p.add_argument("--takes", type=int, default=1)
     p.add_argument("--seed", type=int)
     p.add_argument("--max-usd", type=float, dest="max_usd", help="ceiling for a step whose price orgen cannot compute")
+    p.add_argument("--compare", help="also plan the same request on these models (comma-separated)")
+    g = p.add_argument_group("images (`orgen plan image …` or an image request file)")
+    g.add_argument("--prompt")
+    g.add_argument("--ref", action="append", help="reference image PATH or URL, optionally :ROLE (repeatable)")
+    g.add_argument("--task", help="image task preset (`orgen presets tasks`)")
+    g.add_argument("--style", help="style preset (`orgen presets styles`)")
+    g.add_argument("--n", type=int, help="images per take")
+    g.add_argument("--resolution", help="1K, 2K, 4K …")
+    g.add_argument("--aspect")
+    g.add_argument("--quality")
+    g.add_argument("--background")
+    g.add_argument("--provider", help="pin a provider slug instead of the cheapest that fits")
+    g.add_argument("--id", dest="image_id", help="step id (default img)")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -346,9 +499,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--kind", default="video", choices=["video", "image", "speech", "stt", "chat"])
     p.add_argument("--all", action="store_true", help="video: include models that take no video input")
     p.add_argument("--refresh", action="store_true")
+    p.add_argument("--prices", action="store_true", help="image: cheapest provider and its price per image")
     p.set_defaults(f=cmd_models)
     for name in ("plan", "check"):
-        p = sub.add_parser(name, help="pre-flight and quote a shot; spends nothing")
+        p = sub.add_parser(name, help="pre-flight and quote a shot, `image`, or a request file; spends nothing")
         p.add_argument("shot")
         _plan_flags(p)
         p.set_defaults(f=cmd_plan)
@@ -378,6 +532,34 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(f=cmd_ledger)
     p = sub.add_parser("budget", help="room left under each cap")
     p.set_defaults(f=cmd_budget)
+    p = sub.add_parser("suggest", help="models that fit a need, cheapest first (free)")
+    p.add_argument("kind", choices=["image", "video"])
+    p.add_argument("--refs", type=int, default=0, help="image: reference images to send")
+    p.add_argument("--resolution", help="image: 1K, 2K …")
+    p.add_argument("--aspect")
+    p.add_argument("--n", type=int)
+    p.add_argument("--prompt", help="image: the prompt, for prompt-token prices")
+    p.add_argument("--mode", choices=["frames", "reference", "text"], default="text", help="video")
+    p.add_argument("--duration", type=int, default=5, help="video seconds")
+    p.add_argument("--res", default="720p", help="video resolution tier")
+    p.add_argument("--audio", action="store_true", help="video: with generated audio")
+    p.add_argument("--images", type=int, default=0, help="video: reference images")
+    p.add_argument("--video-s", type=float, default=0.0, dest="video_s", help="video: guide video seconds")
+    p.add_argument("--max-usd", type=float, dest="max_usd")
+    p.add_argument("--limit", type=int, default=5)
+    p.set_defaults(f=cmd_suggest)
+    p = sub.add_parser("presets", help="list or show image task and style presets")
+    p.add_argument("kind", nargs="?", choices=["tasks", "styles"])
+    p.add_argument("name", nargs="?")
+    p.set_defaults(f=cmd_presets)
+    p = sub.add_parser("grid", help="grid image tools")
+    gs = p.add_subparsers(dest="grid_cmd", required=True)
+    q = gs.add_parser("split", help="cut a grid image into its panels")
+    q.add_argument("image")
+    q.add_argument("--rows", type=int, required=True)
+    q.add_argument("--cols", type=int, required=True)
+    q.add_argument("--out")
+    q.set_defaults(f=cmd_grid)
     p = sub.add_parser("doctor", help="check settings (names only), tools, caches and the approval key")
     p.set_defaults(f=cmd_doctor)
     return ap

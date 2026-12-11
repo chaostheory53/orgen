@@ -43,4 +43,31 @@ Approvals are signed with a key in `~/.config/orgen/approval.key`, and any chang
 cost after approval voids them. Budgets: a per-project cap, and a rolling 24-hour cap across projects
 (default $3).
 
+## Images
+
+Image passes use the same plan → approve → run path. orgen reads each provider's own price for the
+model, quotes the cheapest provider that can serve the request, names it, and pins the request to it,
+so the quote and the bill describe the same provider. Images run as background jobs: a dropped
+connection never leads to paying twice, and `orgen resume` collects them.
+
+```bash
+orgen models --kind image --prices                  # image models, limits, cheapest provider (free)
+orgen suggest image --refs 3 --resolution 2K        # models that fit, cheapest first (free)
+orgen plan image --prompt "warm interior lights at dusk" \
+    --ref render.png:subject --task relight --style golden-hour \
+    --model <author/model> --resolution 2K --takes 2
+orgen plan image --prompt "a red chair" --compare <model-a>,<model-b>   # one plan, several models
+orgen plan request.json                             # {"kind": "image", "model": …, "prompt": …, "refs": […]}
+orgen approve <plan-id> && orgen run <plan-id>
+orgen presets                                       # image tasks and styles; a project's styles/ overrides them
+orgen grid split grid.png --rows 2 --cols 2         # cut a grid image into its panels
+```
+
+Tasks: `t2i`, `multi-ref`, `edit`, `variations`, `relight`, `angle`, `background`, `outpaint`,
+`upscale`, `grid`. Each is an editable prompt template that fills `{prompt}` and `{refs}` and gives
+the references their roles (`@Image1 (subject)`, `@Image2 (light)` …). A price orgen cannot work out
+from published figures (for example a model billed per token whose tokens per image are not
+published) shows as `?`; approve it with a ceiling, `--max-usd`. Video shots compare too:
+`orgen plan s01 --compare <model-b>`.
+
 See `docs/design.md` for the design.
