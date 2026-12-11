@@ -38,12 +38,16 @@ def plan_video_step(project: Project, req: VideoRequest, caps: VideoCaps, *, res
 
 def plan_shot(project: Project, shot: str | Path, *, models: list[dict], model: str | None = None,
               res: str | None = None, takes: int = 1, seed: int | None = None, host: Host | None = None,
-              ceiling_usd: float | None = None) -> Plan:
+              ceiling_usd: float | None = None, compare: list[str] | None = None) -> Plan:
     req = load_shot(shot, shots_dir=project.shots_dir)
     if model:
         req = req.model_copy(update={"model": model})
-    caps = find_video_caps(models, req.model)
-    step = plan_video_step(project, req, caps, res=res, takes=takes, seed=seed, host=host, ceiling_usd=ceiling_usd)
-    plan = Plan(id=new_plan_id(req.id), workflow=None, steps=[step], created=datetime.now(timezone.utc))
+    ids = [req.model] + [m for m in dict.fromkeys(compare or []) if m != req.model]
+    steps = []
+    for m in ids:
+        r = req.model_copy(update={"model": m, "id": f"{req.id}@{m.rsplit('/', 1)[-1]}" if compare else req.id})
+        steps.append(plan_video_step(project, r, find_video_caps(models, m), res=res, takes=takes, seed=seed,
+                                     host=host, ceiling_usd=ceiling_usd))
+    plan = Plan(id=new_plan_id(req.id), workflow=None, steps=steps, created=datetime.now(timezone.utc))
     plan.save(project.plans_dir)
     return plan

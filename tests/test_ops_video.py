@@ -48,3 +48,14 @@ def test_seed_rule_fixed_at_plan_time(tmp_path, video_catalog):
     assert [t.seed for t in shot_seed.takes] == [5, 6]
     rnd = plan_video_step(p, req, caps, res=None, takes=3, seed=None, host=None)
     assert all(isinstance(t.seed, int) for t in rnd.takes) and len({t.seed for t in rnd.takes}) == 3
+
+
+def test_plan_shot_compare_two_models(tmp_path, video_catalog):
+    p = project(tmp_path)
+    (p.shots_dir / "s.json").write_text(json.dumps({"prompt": "sea", "model": "bytedance/seedance-2.5", "duration": 5}))
+    single = [plan_shot(p, "s", models=video_catalog, model=m).steps[0]
+              for m in ("bytedance/seedance-2.5", "bytedance/seedance-2.0")]
+    plan = plan_shot(p, "s", models=video_catalog, compare=["bytedance/seedance-2.0"])
+    assert [s.id for s in plan.steps] == ["s@seedance-2.5", "s@seedance-2.0"]
+    assert [s.quote.total for s in plan.steps] == [s.quote.total for s in single]
+    assert [s.request.model for s in plan.steps] == ["bytedance/seedance-2.5", "bytedance/seedance-2.0"]
