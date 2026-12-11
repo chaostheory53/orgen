@@ -1,0 +1,8 @@
+{
+ "name": "ugc-phone",
+ "description": "casual phone-camera look",
+ "prompt": "Casual smartphone photo, handheld framing, natural available light, everyday setting, authentic and unpolished.",
+ "negative": "studio lighting, perfect symmetry",
+ "suggested_models": [],
+ "refs": []
+}

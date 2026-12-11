@@ -1,0 +1,8 @@
+{
+ "name": "editorial-product",
+ "description": "magazine product shot with styled props",
+ "prompt": "Editorial product photograph, styled set, considered props, directional soft light, shallow depth of field.",
+ "negative": "clutter, text, logos",
+ "suggested_models": [],
+ "refs": []
+}

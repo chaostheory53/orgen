@@ -1,0 +1,8 @@
+{
+ "name": "overcast-soft",
+ "description": "even, shadowless daylight",
+ "prompt": "Soft overcast daylight, even diffuse light, gentle contrast, true colors, no harsh shadows.",
+ "negative": null,
+ "suggested_models": [],
+ "refs": []
+}

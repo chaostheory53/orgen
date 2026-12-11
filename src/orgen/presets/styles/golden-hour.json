@@ -1,0 +1,8 @@
+{
+ "name": "golden-hour",
+ "description": "low warm sun and long shadows",
+ "prompt": "Golden-hour light: low warm sun, long soft shadows, glowing highlights, gentle haze.",
+ "negative": null,
+ "suggested_models": [],
+ "refs": []
+}

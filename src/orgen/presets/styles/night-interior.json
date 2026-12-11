@@ -1,0 +1,8 @@
+{
+ "name": "night-interior",
+ "description": "warm interior lights at dusk or night",
+ "prompt": "Evening interior: warm practical lights glowing, deep blue sky through the windows, calm and inviting.",
+ "negative": "blown-out lamps, noise",
+ "suggested_models": [],
+ "refs": []
+}

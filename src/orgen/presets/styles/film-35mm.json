@@ -1,0 +1,8 @@
+{
+ "name": "film-35mm",
+ "description": "analog 35mm film look",
+ "prompt": "35mm film photograph, fine grain, soft highlight roll-off, slightly muted colors, natural vignetting.",
+ "negative": "digital sharpening, HDR",
+ "suggested_models": [],
+ "refs": []
+}

@@ -1,0 +1,8 @@
+{
+ "name": "watercolor-sketch",
+ "description": "loose architectural watercolor",
+ "prompt": "Loose watercolor architectural sketch, fine ink linework, soft washes of color, white paper showing through.",
+ "negative": "photorealism",
+ "suggested_models": [],
+ "refs": []
+}

@@ -1,0 +1,8 @@
+{
+ "name": "photoreal-architectural",
+ "description": "true-to-life architectural photograph",
+ "prompt": "Photorealistic architectural photograph, true verticals, natural materials, accurate scale, crisp detail, balanced exposure.",
+ "negative": "distorted lines, warped geometry, cartoon look",
+ "suggested_models": [],
+ "refs": []
+}

@@ -45,3 +45,26 @@ def test_contact_sheet_with_guide_is_two_rows(tmp_path):
 def test_contact_sheet_without_guide_is_one_row(tmp_path):
     out = contact_sheet(tiny_video(tmp_path), tmp_path / "sheet.jpg", n=4)
     assert Image.open(out).size == (1920, 270)
+
+
+def test_split_grid_2x2(tmp_path):
+    from PIL import Image
+    from orgen.media import split_grid
+    img = Image.new("RGB", (200, 100), (0, 0, 0))
+    for i, color in enumerate([(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]):
+        r, c = divmod(i, 2)
+        img.paste(color, (c * 100, r * 50, c * 100 + 100, r * 50 + 50))
+    src = tmp_path / "grid.png"
+    img.save(src)
+    out = split_grid(src, 2, 2, tmp_path / "panels")
+    assert [p.name for p in out] == ["grid-r1c1.png", "grid-r1c2.png", "grid-r2c1.png", "grid-r2c2.png"]
+    with Image.open(out[3]) as p:
+        assert p.size == (100, 50) and p.getpixel((50, 25)) == (255, 255, 0)
+
+
+def test_split_grid_rejects_bad_counts(tmp_path):
+    import pytest
+    from orgen.media import split_grid
+    from .conftest import tiny_png
+    with pytest.raises(ValueError):
+        split_grid(tiny_png(tmp_path), 0, 2, tmp_path / "o")

@@ -1,0 +1,118 @@
+"""Image task and style presets: editable JSON, built in and overridable per project by name.
+
+Templates fill `{prompt}` and `{refs}` only. There is no logic: anything else is reported, not guessed."""
+from __future__ import annotations
+
+import json
+import re
+from importlib import resources
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel
+
+from ..model import Check, ImageRequest, Ref
+
+SLOT = re.compile(r"\{(\w+)\}")
+
+
+class ImageTask(BaseModel):
+    name: str
+    description: str
+    prompt: str
+    ref_roles: list[str] = []
+    defaults: dict = {}
+
+
+class Style(BaseModel):
+    name: str
+    description: str
+    prompt: str
+    negative: str | None = None
+    suggested_models: list[str] = []
+    refs: list[str] = []  # relative to the style file; resolved when loaded
+
+
+def _builtin_tasks() -> dict[str, ImageTask]:
+    raw = json.loads((resources.files(__name__) / "image_tasks.json").read_text())
+    return {t["name"]: ImageTask.model_validate(t) for t in raw}
+
+
+def _project_tasks(project) -> dict[str, ImageTask]:
+    f = project.dir / "presets" / "image_tasks.json" if project is not None else None
+    if f is None or not f.exists():
+        return {}
+    return {t["name"]: ImageTask.model_validate(t) for t in json.loads(f.read_text())}
+
+
+def _style_files(project) -> dict[str, tuple[Path | None, str]]:
+    out: dict[str, tuple[Path | None, str]] = {}
+    for f in (resources.files(__name__) / "styles").iterdir():
+        if f.name.endswith(".json"):
+            out[f.name[:-5]] = (None, "built-in")
+    if project is not None and (project.dir / "styles").is_dir():
+        for f in sorted((project.dir / "styles").glob("*.json")):
+            out[f.stem] = (f, "project")
+    return out
+
+
+def load_task(name: str, project) -> ImageTask:
+    tasks = {**_builtin_tasks(), **_project_tasks(project)}
+    if name not in tasks:
+        raise KeyError(f"unknown image task {name!r}: known tasks are {', '.join(sorted(tasks))}")
+    return tasks[name]
+
+
+def load_style(name: str, project) -> Style:
+    files = _style_files(project)
+    if name not in files:
+        raise KeyError(f"unknown style {name!r}: known styles are {', '.join(sorted(files))}")
+    path, _ = files[name]
+    if path is None:
+        return Style.model_validate_json((resources.files(__name__) / "styles" / f"{name}.json").read_text())
+    s = Style.model_validate_json(path.read_text())
+    return s.model_copy(update={"refs": [str((path.parent / r).resolve()) for r in s.refs]})
+
+
+def list_presets(kind: Literal["tasks", "styles"], project) -> list[tuple[str, str, str]]:
+    """(name, description, 'built-in' | 'project'), sorted by name."""
+    if kind == "tasks":
+        built, ours = _builtin_tasks(), _project_tasks(project)
+        merged = {**{n: (t, "built-in") for n, t in built.items()}, **{n: (t, "project") for n, t in ours.items()}}
+        return sorted((n, t.description, src) for n, (t, src) in merged.items())
+    return sorted((n, load_style(n, project).description, src) for n, (_, src) in _style_files(project).items())
+
+
+def apply_preset(req: ImageRequest, task: ImageTask | None, style: Style | None) -> tuple[ImageRequest, list[Check]]:
+    """Fill the task template, append the style, give refs their roles and labels. Unknown slots are ✗ checks."""
+    checks: list[Check] = []
+    refs = [r.model_copy() for r in req.refs]
+    if style is not None:
+        refs += [Ref(kind="image", source=s, role="style") for s in style.refs]
+    if task is not None:
+        for r, role in zip(refs, task.ref_roles):
+            if r.role == "reference":
+                r.role = role
+    for i, r in enumerate(refs, 1):
+        r.label = f"@Image{i}"
+    prompt = req.prompt
+    if task is not None:
+        values = {"prompt": req.prompt,
+                  "refs": ", ".join(f"{r.label} ({r.role})" for r in refs) or "none"}
+        missing = sorted({m for m in SLOT.findall(task.prompt) if m not in values})
+        for m in missing:
+            checks.append(Check(status="bad", text=f"task {task.name}: template placeholder {{{m}}} has no value "
+                                                   f"(templates fill {{prompt}} and {{refs}} only)"))
+        prompt = SLOT.sub(lambda mo: values.get(mo.group(1), mo.group(0)), task.prompt).strip()
+    if style is not None:
+        prompt = f"{prompt.rstrip('. ')}. {style.prompt}"
+        if style.negative:
+            prompt += f" Avoid: {style.negative}."
+    update: dict = {"prompt": prompt, "refs": refs}
+    if task is not None:
+        update["task"] = task.name
+        update.update({k: v for k, v in task.defaults.items() if k in ImageRequest.model_fields
+                       and getattr(req, k) is None})
+    if style is not None:
+        update["style"] = style.name
+    return req.model_copy(update=update), checks

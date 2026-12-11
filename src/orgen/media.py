@@ -88,3 +88,23 @@ def contact_sheet(clip: Path, out: Path, guide: Path | None = None, n: int = 6) 
                         f"xstack=inputs={len(tiles)}:layout={layout}", "-frames:v", "1", "-update", "1", str(out)],
                        check=True)
     return out
+
+
+def split_grid(path: Path, rows: int, cols: int, outdir: Path) -> list[Path]:
+    """Cut a grid image into rows × cols equal panels: <stem>-r1c1.png, row by row."""
+    from PIL import Image
+    if rows < 1 or cols < 1:
+        raise ValueError("rows and cols must be at least 1")
+    src = Path(path)
+    outdir = Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    out: list[Path] = []
+    with Image.open(src) as im:
+        w, h = im.size
+        for r in range(rows):
+            for c in range(cols):
+                box = (c * w // cols, r * h // rows, (c + 1) * w // cols, (r + 1) * h // rows)
+                p = outdir / f"{src.stem}-r{r + 1}c{c + 1}.png"
+                im.crop(box).save(p)
+                out.append(p)
+    return out

@@ -1,0 +1,8 @@
+{
+ "name": "clay-render",
+ "description": "monochrome clay model render",
+ "prompt": "Monochrome clay model render, matte white materials, soft ambient occlusion, gentle sky light, no textures.",
+ "negative": "color, textures",
+ "suggested_models": [],
+ "refs": []
+}

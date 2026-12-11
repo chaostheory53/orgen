@@ -1,0 +1,8 @@
+{
+ "name": "studio-packshot",
+ "description": "clean product on a seamless background",
+ "prompt": "Studio packshot on a seamless background, soft even key light, subtle grounding shadow, accurate color.",
+ "negative": "props, text, reflections that hide the product",
+ "suggested_models": [],
+ "refs": []
+}

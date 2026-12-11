@@ -1,0 +1,8 @@
+{
+ "name": "minimal-scandi",
+ "description": "light, calm Nordic minimalism",
+ "prompt": "Minimal Nordic interior style: pale wood, white walls, linen textures, soft daylight, uncluttered space.",
+ "negative": "clutter, saturated colors",
+ "suggested_models": [],
+ "refs": []
+}
