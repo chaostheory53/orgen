@@ -1,0 +1,6 @@
+[
+ {"status": "pending"},
+ {"status": "in_progress"},
+ {"status": "completed", "expires_at": "2026-12-12T10:00:00Z", "usage": {"cost": 0.04},
+  "urls": ["https://cdn.example-signed.test/img/1.png?sig=SECRET1", "https://cdn.example-signed.test/img/2.png?sig=SECRET2"]}
+]

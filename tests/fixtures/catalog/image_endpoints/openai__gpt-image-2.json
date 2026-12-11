@@ -1,0 +1,170 @@
+{
+ "id": "openai/gpt-image-2",
+ "endpoints": [
+  {
+   "provider_name": "OpenAI",
+   "provider_slug": "openai",
+   "provider_tag": "openai",
+   "supported_parameters": {
+    "aspect_ratio": {
+     "type": "enum",
+     "values": [
+      "1:1",
+      "3:2",
+      "2:3",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16",
+      "21:9",
+      "auto",
+      "4:5",
+      "5:4",
+      "2:1",
+      "1:2",
+      "3:1",
+      "1:3"
+     ]
+    },
+    "output_format": {
+     "type": "enum",
+     "values": [
+      "png",
+      "jpeg",
+      "webp"
+     ]
+    },
+    "quality": {
+     "type": "enum",
+     "values": [
+      "auto",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "background": {
+     "type": "enum",
+     "values": [
+      "auto",
+      "opaque"
+     ]
+    },
+    "n": {
+     "type": "range",
+     "min": 1,
+     "max": 10
+    },
+    "input_references": {
+     "type": "range",
+     "min": 0,
+     "max": 16
+    },
+    "output_compression": {
+     "type": "range",
+     "min": 0,
+     "max": 100
+    }
+   },
+   "input_image_role": "edit",
+   "allowed_passthrough_parameters": [
+    "moderation"
+   ],
+   "supports_streaming": true,
+   "pricing": [
+    {
+     "billable": "input_image",
+     "unit": "token",
+     "cost_usd": 8e-06
+    },
+    {
+     "billable": "input_text",
+     "unit": "token",
+     "cost_usd": 5e-06
+    },
+    {
+     "billable": "output_image",
+     "unit": "token",
+     "cost_usd": 3e-05
+    }
+   ],
+   "input_modalities": [
+    {
+     "type": "text"
+    },
+    {
+     "type": "image",
+     "supported_inputs": {
+      "references": {
+       "type": "integer",
+       "min": 0,
+       "max": 16
+      }
+     }
+    }
+   ],
+   "output_modalities": [
+    {
+     "type": "image",
+     "supported_parameters": {
+      "aspect_ratio": {
+       "type": "enum",
+       "values": [
+        "1:1",
+        "3:2",
+        "2:3",
+        "4:3",
+        "3:4",
+        "16:9",
+        "9:16",
+        "21:9",
+        "auto",
+        "4:5",
+        "5:4",
+        "2:1",
+        "1:2",
+        "3:1",
+        "1:3"
+       ]
+      },
+      "output_format": {
+       "type": "enum",
+       "values": [
+        "png",
+        "jpeg",
+        "webp"
+       ]
+      },
+      "quality": {
+       "type": "enum",
+       "values": [
+        "auto",
+        "low",
+        "medium",
+        "high"
+       ]
+      },
+      "background": {
+       "type": "enum",
+       "values": [
+        "auto",
+        "opaque"
+       ]
+      },
+      "n": {
+       "type": "integer",
+       "min": 1,
+       "max": 10
+      },
+      "output_compression": {
+       "type": "integer",
+       "min": 0,
+       "max": 100
+      }
+     },
+     "streaming": true
+    }
+   ]
+  }
+ ]
+}

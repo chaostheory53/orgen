@@ -443,7 +443,7 @@
   ],
   "endpoints": [
    {
-    "provider_name": "SpaceXAI",
+    "provider_name": "SpaceXSI",
     "provider_slug": "xai",
     "input_modalities": [
      {
