@@ -1,6 +1,5 @@
 import http.client
 import json
-from datetime import datetime, timezone
 
 import httpx
 import pytest
