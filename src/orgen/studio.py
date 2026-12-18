@@ -1,0 +1,154 @@
+"""One core for every surface: the CLI and the MCP server both plan, price, start and collect through a
+Studio, so they always show the same quote and refuse for the same reasons."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Callable
+
+import httpx
+from pydantic import BaseModel, Field, model_validator
+
+from .approval import load_approval, load_or_create_key
+from .backends.base import ImageBackend, VideoBackend
+from .backends.openrouter import OpenRouterBackend
+from .budget import KeyBudget, Ledger, Room, compute_room, fetch_key_budget, spend_by_job
+from .catalog.fetch import fetch_catalog
+from .catalog.image import ImageEndpoint, fetch_endpoints, image_endpoints
+from .config import Settings
+from .hosting import pick_host
+from .model import ImageRequest, safe_id
+from .ops.image import plan_image
+from .ops.video import plan_shot
+from .paths import global_ledger_path
+from .plan import Plan
+from .project import Project
+from .runner import RunError, resume_plan, run_plan
+
+Backend = VideoBackend | ImageBackend
+OnStatus = Callable[[str], None]
+
+
+class PlanSpec(BaseModel):
+    """What to plan: a shot in the project's shots/, or an image request as an agent writes it."""
+    shot: str | None = None
+    image: dict | None = None
+    model: str | None = None
+    res: str | None = None
+    takes: int = Field(1, ge=1, le=8)
+    seed: int | None = None
+    max_usd: float | None = Field(None, gt=0)
+    compare: list[str] = []
+
+    @model_validator(mode="after")
+    def _one_target(self):
+        if (self.shot is None) == (self.image is None):
+            raise ValueError("give exactly one of shot or image")
+        return self
+
+    def image_request(self) -> ImageRequest:
+        data = {"id": "img", **(self.image or {}), "kind": "image"}
+        data["refs"] = [{"kind": "image", "source": r} if isinstance(r, str) else {"kind": "image", **r}
+                        for r in data.get("refs") or []]
+        if self.model:
+            data["model"] = self.model
+        if self.seed is not None:
+            data["seed"] = self.seed
+        return ImageRequest.model_validate(data)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Studio:
+    def __init__(self, project: Project, settings: Settings, client: httpx.Client, *,
+                 backend_factory: Callable[[Settings], Backend] | None = None):
+        self.project, self.settings, self.client = project, settings, client
+        self._backend_factory = backend_factory
+
+    # ----- money and providers -----
+
+    def backend(self) -> Backend:
+        if self._backend_factory is not None:
+            return self._backend_factory(self.settings)
+        if self.settings.openrouter_key is None:
+            raise ValueError("OPENROUTER_API_KEY is not set (put it in .env, which git ignores)")
+        return OpenRouterBackend(self.settings.openrouter_key.get_secret_value(), self.client)
+
+    def key_budget(self) -> KeyBudget:
+        if self.settings.openrouter_key is None:
+            return KeyBudget()
+        return fetch_key_budget(self.client, self.settings.openrouter_key.get_secret_value())
+
+    def room(self, exclude: str | None = None) -> Room:
+        p = self.project
+        held = [h for h in p.held_plans() if h.id != exclude]
+        return compute_room(project_name=p.config.name, project_usd=p.config.budget.project_usd,
+                            session_usd=p.config.budget.session_usd, project_ledger=p.ledger,
+                            global_ledger=Ledger(global_ledger_path()), held=held, key=self.key_budget(),
+                            now=_now())
+
+    def endpoints_for(self) -> Callable[[str], list[ImageEndpoint]]:
+        return lambda m: image_endpoints(fetch_endpoints(m, client=self.client))
+
+    # ----- plans -----
+
+    def plan(self, spec: PlanSpec) -> Plan:
+        if spec.image is not None:
+            if spec.res:
+                raise ValueError("res is for video shots; images use resolution in the image request")
+            req = spec.image_request()
+            if not req.model:
+                raise ValueError("the image request needs a model (`suggest` lists models that fit)")
+            return plan_image(self.project, req, models=fetch_catalog("image", client=self.client),
+                              endpoints_for=self.endpoints_for(), takes=spec.takes, ceiling_usd=spec.max_usd,
+                              compare=spec.compare)
+        return plan_shot(self.project, spec.shot, models=fetch_catalog("video", client=self.client), model=spec.model,
+                         res=spec.res, takes=spec.takes, seed=spec.seed,
+                         host=pick_host(self.settings, self.client), ceiling_usd=spec.max_usd, compare=spec.compare)
+
+    def load_plan(self, plan_id: str) -> Plan:
+        try:
+            path = self.project.plans_dir / f"{safe_id(plan_id)}.json"
+        except ValueError:
+            raise KeyError(f"no plan {plan_id!r}: give a plan id (status lists them)") from None
+        if not path.exists():
+            raise KeyError(f"no plan {plan_id!r}: give a plan id (status lists them)")
+        return Plan.load(path)
+
+    # ----- runs -----
+
+    def start(self, plan_id: str, *, on_status: OnStatus) -> Plan:
+        """Verify the approval, check the budget, submit every take; return once they are all submitted."""
+        plan = self.load_plan(plan_id)
+        approval = load_approval(self.project.plans_dir, plan.id)
+        if approval is None or plan.status == "draft":
+            raise RunError(f"plan {plan.id} is not approved: the person approves it first "
+                           f"(`orgen approve {plan.id}` on their terminal, or the approve tool in a chat)")
+        return run_plan(self.project, plan, approval, backend=self.backend(),
+                        host=pick_host(self.settings, self.client), key=load_or_create_key(),
+                        room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=False)
+
+    def collect(self, plan_id: str, *, on_status: OnStatus) -> Plan:
+        """Wait for every submitted take, download, write provenance and ledgers. Never resubmits."""
+        plan = resume_plan(self.project, self.load_plan(plan_id), backend=self.backend(),
+                           host=pick_host(self.settings, self.client), on_status=on_status)
+        self._after_collect(on_status)
+        return plan
+
+    def _after_collect(self, on_status: OnStatus) -> None:
+        """Hook run after every collect (the board is regenerated here)."""
+
+    # ----- reports -----
+
+    def spent(self, plan_id: str) -> float:
+        return sum(spend_by_job([e for e in self.project.ledger.entries() if e.get("plan") == plan_id]).values())
+
+    def status_lines(self, plan: Plan) -> list[str]:
+        mx = f"${plan.max_usd:.2f}" if plan.max_usd is not None else "?"
+        out = [f"plan {plan.id} · {plan.status} · max {mx}"]
+        for s in plan.steps:
+            for t in s.takes:
+                out.append(f"  {s.id} take {t.n}: {t.status} job={t.job_id or '-'} seed={t.seed} gen={t.gen_id or '-'}")
+        return out
+

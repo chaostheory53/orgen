@@ -222,7 +222,9 @@ def _submit_all(project: Project, plan: Plan, backend: Backend, builders: list[C
 
 def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backend, host: Host | None,
              key: bytes, room: Room, now: datetime, on_status: Callable[[str], None] = print,
-             sleep: Callable[[float], None] | None = None) -> Plan:
+             sleep: Callable[[float], None] | None = None, wait: bool = True) -> Plan:
+    """With wait=False, return (status running) once every take is submitted and saved; `resume_plan`
+    collects them later, in this process or another."""
     if plan.status != "approved":
         raise RunError(f"plan {plan.id} is {plan.status}: only an approved plan runs "
                        f"(a started plan is finished with `orgen resume {plan.id}`)")
@@ -258,6 +260,8 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backe
             plan.save(project.plans_dir)
             # 5. submit every take, saving its state before and after each POST
             _submit_all(project, plan, backend, builders, on_status)
+            if not wait:
+                return plan
             # 6–7. wait, collect, provenance, ledgers
             for step, take in _takes(plan):
                 _finish_take(project, plan, step, take, backend, on_status, sleep)

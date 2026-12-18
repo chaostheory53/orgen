@@ -15,21 +15,17 @@ import httpx
 
 from .approval import load_approval, load_or_create_key, tty_confirm
 from .backends.base import BackendError, VideoBackend
-from .backends.openrouter import OpenRouterBackend
-from .budget import KeyBudget, Ledger, Room, check_budget, compute_room, fetch_key_budget, spend_by_job
+from .budget import Room, check_budget
 from .catalog.fetch import CatalogUnavailable, fetch_catalog
 from .catalog.image import ImageEndpoint, fetch_endpoints, image_caps, image_endpoints
 from .catalog.limits import REF_LIMITS
 from .catalog.overrides import TOKENS_PER_IMAGE
 from .config import Settings, load_settings
 from .gate import ApprovalRefused, sign_shown
-from .hosting import pick_host
 from .hosting.base import HostError
 from .media import contact_sheet, last_frame, split_grid
 from .model import ImageRequest, Ref
-from .ops.image import plan_image
-from .ops.video import plan_shot
-from .paths import approval_key_path, cache_dir, global_ledger_path
+from .paths import approval_key_path, cache_dir
 from .plan import Plan
 from .presets import list_presets, load_style, load_task
 from .pricing.image import ImagePriceReq, price_image
@@ -37,7 +33,8 @@ from .pricing.video import VideoPriceReq
 from .project import Project
 from .redact import scrub
 from .render import render_plan_text
-from .runner import RunError, resume_plan, run_plan
+from .runner import RunError
+from .studio import PlanSpec, Studio
 from .suggest import SuggestResult, suggest_image, suggest_video
 
 SETTING_NAMES = {"openrouter_key": "OPENROUTER_API_KEY", "holder_url": "ORGEN_HOLDER_URL",
@@ -70,28 +67,17 @@ class Ctx:
             self._project = Project.open(Path.cwd())
         return self._project
 
+    @property
+    def studio(self) -> Studio:
+        return Studio(self.project, self.settings, self.client, backend_factory=self._backend_factory)
+
     def key(self) -> str:
         if self.settings.openrouter_key is None:
             raise Refused("OPENROUTER_API_KEY is not set (put it in .env, which git ignores)")
         return self.settings.openrouter_key.get_secret_value()
 
-    def backend(self) -> VideoBackend:
-        if self._backend_factory is not None:
-            return self._backend_factory(self.settings)
-        return OpenRouterBackend(self.key(), self.client)
-
-    def key_budget(self) -> KeyBudget:
-        if self.settings.openrouter_key is None:
-            return KeyBudget()
-        return fetch_key_budget(self.client, self.settings.openrouter_key.get_secret_value())
-
     def room(self, exclude: str | None = None) -> Room:
-        p = self.project
-        held = [h for h in p.held_plans() if h.id != exclude]
-        return compute_room(project_name=p.config.name, project_usd=p.config.budget.project_usd,
-                            session_usd=p.config.budget.session_usd, project_ledger=p.ledger,
-                            global_ledger=Ledger(global_ledger_path()), held=held, key=self.key_budget(),
-                            now=datetime.now(timezone.utc))
+        return self.studio.room(exclude=exclude)
 
 
 def _now() -> datetime:
@@ -136,7 +122,7 @@ def _ref(spec: str) -> Ref:
 
 
 def _endpoints_for(ctx: Ctx) -> Callable[[str], list[ImageEndpoint]]:
-    return lambda m: image_endpoints(fetch_endpoints(m, client=ctx.client))
+    return lambda m: image_endpoints(fetch_endpoints(m, client=ctx.client))  # no project needed
 
 
 def _image_request(ctx: Ctx, a) -> ImageRequest:
@@ -173,15 +159,13 @@ def _plan_from_args(ctx: Ctx, a) -> Plan:
         if a.res:
             raise Refused("--res is for video shots; images use --resolution")
         req = _image_request(ctx, a)
-        models = fetch_catalog("image", client=ctx.client)
-        return plan_image(ctx.project, req, models=models, endpoints_for=_endpoints_for(ctx), takes=a.takes,
-                          ceiling_usd=a.max_usd, compare=_csv(a.compare))
+        spec = PlanSpec(image=req.model_dump(mode="json"), takes=a.takes, max_usd=a.max_usd, compare=_csv(a.compare))
+        return ctx.studio.plan(spec)
     used = [f"--{f.replace('_', '-')}" for f in IMAGE_FLAGS if getattr(a, f, None)]
     if used:
         raise Refused(f"{', '.join(used)} only apply to `orgen plan image` or an image request file")
-    models = fetch_catalog("video", client=ctx.client)
-    return plan_shot(ctx.project, a.shot, models=models, model=a.model, res=a.res, takes=a.takes, seed=a.seed,
-                     host=pick_host(ctx.settings, ctx.client), ceiling_usd=a.max_usd, compare=_csv(a.compare))
+    return ctx.studio.plan(PlanSpec(shot=a.shot, model=a.model, res=a.res, takes=a.takes, seed=a.seed,
+                                    max_usd=a.max_usd, compare=_csv(a.compare)))
 
 
 def _approve(ctx: Ctx, plan: Plan) -> bool:
@@ -207,9 +191,9 @@ def _run(ctx: Ctx, plan: Plan) -> int:
     approval = load_approval(ctx.project.plans_dir, plan.id)
     if approval is None or plan.status == "draft":
         raise Refused(f"plan {plan.id} is not approved: run `orgen approve {plan.id}` yourself first")
-    backend = ctx.backend()
-    done = run_plan(ctx.project, plan, approval, backend=backend, host=pick_host(ctx.settings, ctx.client),
-                    key=load_or_create_key(), room=ctx.room(exclude=plan.id), now=_now(), on_status=ctx.say)
+    st = ctx.studio
+    st.start(plan.id, on_status=ctx.say)
+    done = st.collect(plan.id, on_status=ctx.say)
     ctx.say(f"{'✓' if done.status == 'done' else '✗'} plan {done.id}: {done.status}")
     return 0 if done.status == "done" else 1
 
@@ -305,24 +289,20 @@ def cmd_run(a, ctx: Ctx) -> int:
 
 def cmd_resume(a, ctx: Ctx) -> int:
     plan = _need_plan(ctx, a.plan)
-    done = resume_plan(ctx.project, plan, backend=ctx.backend(), host=pick_host(ctx.settings, ctx.client),
-                       on_status=ctx.say)
+    if not (ctx.project.plans_dir / f"{plan.id}.json").exists():  # a plan file given by path: resume saves it there
+        plan.save(ctx.project.plans_dir)
+    done = ctx.studio.collect(plan.id, on_status=ctx.say)
     ctx.say(f"{'✓' if done.status == 'done' else '✗'} plan {done.id}: {done.status}")
     return 0 if done.status == "done" else 1
 
 
 def _actual(ctx: Ctx, plan_id: str) -> float:
-    return sum(spend_by_job([e for e in ctx.project.ledger.entries() if e.get("plan") == plan_id]).values())
+    return ctx.studio.spent(plan_id)
 
 
 def cmd_status(a, ctx: Ctx) -> int:
     if a.plan:
-        plan = _need_plan(ctx, a.plan)
-        mx = f"${plan.max_usd:.2f}" if plan.max_usd is not None else "?"
-        ctx.say(f"plan {plan.id} · {plan.status} · max {mx}")
-        for s in plan.steps:
-            for t in s.takes:
-                ctx.say(f"  {s.id} take {t.n}: {t.status} job={t.job_id or '-'} seed={t.seed} gen={t.gen_id or '-'}")
+        ctx.say(*ctx.studio.status_lines(_need_plan(ctx, a.plan)))
         return 0
     plans = ctx.project.plans()
     if not plans:
