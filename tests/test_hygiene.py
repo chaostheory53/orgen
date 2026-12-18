@@ -53,3 +53,17 @@ def test_no_personal_workers_dev_hosts():
         # The placeholder form '<your-subdomain>.workers.dev' never matches: '>' is not a host char.
         bad += [f"{rel}: {m.group(0)}" for m in WORKERS_RE.finditer(t)]
     assert not bad, bad
+
+
+PILOT = "ond" + "ina"  # the pilot project's name, spelled so this file does not carry it
+
+
+def test_no_pilot_name_in_tracked_files():
+    bad = [p.relative_to(ROOT).as_posix() for p in _tracked() if (t := _text(p)) and PILOT in t.lower()]
+    assert not bad, bad
+
+
+def test_hygiene_scans_skills():
+    tracked = {p.relative_to(ROOT).as_posix() for p in _tracked()}
+    assert {"AGENTS.md", "skills/orgen/SKILL.md", "skills/orgen-images/SKILL.md",
+            "skills/orgen-video/SKILL.md"} <= tracked

@@ -5,8 +5,8 @@ driven from agent chats: Claude Code, Claude Desktop, ChatGPT or any MCP client.
 inputs from anywhere (renders, photos, footage, other AI tools) or make them in orgen. Before
 anything is spent, orgen shows a pre-flight: which references each model accepts, its limits, and
 what the call will cost at the provider's own prices. Nothing runs until a person approves the plan
-on their own terminal, and every approval is checked against per-project and rolling 24-hour
-budgets. orgen is not a 3D tool, a renderer or an editor; it does the AI passes and hands the
+(on their own terminal, in a form their chat app shows them, or on a one-time page in their browser),
+and every approval is checked against per-project and rolling 24-hour budgets. orgen is not a 3D tool, a renderer or an editor; it does the AI passes and hands the
 results back.
 
 ## Install
@@ -14,7 +14,7 @@ results back.
 ```bash
 git clone https://github.com/<you>/orgen && cd orgen
 python3 -m venv .venv
-.venv/bin/pip install -e '.[dev]'
+.venv/bin/pip install -e '.[dev,mcp]'   # mcp: the MCP server (optional)
 cp .env.example .env   # then fill in OPENROUTER_API_KEY
 .venv/bin/orgen --help
 ```
@@ -70,4 +70,66 @@ from published figures (for example a model billed per token whose tokens per im
 published) shows as `?`; approve it with a ceiling, `--max-usd`. Video shots compare too:
 `orgen plan s01 --compare <model-b>`.
 
-See `docs/design.md` for the design.
+## Use from an agent (MCP)
+
+`orgen mcp` runs a stdio MCP server over the same core as the CLI, so a chat and a terminal show the
+same quote. Register it with your client (orgen never edits client config itself):
+
+```bash
+claude mcp add orgen -- /path/to/orgen/.venv/bin/orgen mcp --project /path/to/your/project
+```
+
+Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{"mcpServers": {"orgen": {"command": "/path/to/orgen/.venv/bin/orgen",
+                          "args": ["mcp", "--project", "/path/to/your/project"]}}}
+```
+
+Tools: `catalog`, `suggest`, `list_ops`, `list_presets`, `budget`, `project_status` (free); `plan`
+(pre-flight + quote, free); `approve` (asks you); `run` (spends, returns job ids, collects in the
+background); `resume`; `status` and `show` (with image previews inline); `pick`, `comment`, `board`.
+Every tool takes an optional `project` folder.
+
+### Approving from a chat
+
+The `approve` tool has no "yes" argument: you answer it, not the agent.
+
+- If your chat app can show forms (MCP elicitation) **and** its name is on your list, it shows you the
+  quote and a confirm box. The list is `elicitation_clients` in `~/.config/orgen/config.json`, default
+  `["claude-code", "claude-ai"]`. Some clients let the model answer forms itself; keep those off the list.
+- Otherwise orgen opens a one-time approve page in your browser: 127.0.0.1, a random port, a secret
+  one-time address the agent is never told, one decision, gone after 10 minutes. The tool result names
+  your client so you can add it to the list if it does show forms to you.
+- If no browser can open, approve on your terminal: `orgen approve <plan-id>`.
+
+Whichever way, orgen signs only the plan you were shown: if the plan file changed while you were
+looking, the approval is refused. Limits: this stops mistakes, not a determined agent. An agent that can
+drive your browser, read the process table, fake a terminal or read `~/.config/orgen/approval.key` can
+get around it.
+
+## Skills
+
+`skills/orgen` (the rules and the tool flow), `skills/orgen-images` and `skills/orgen-video` (prompt
+patterns) are Claude Code skills. Copy or symlink them into `~/.claude/skills/`:
+
+```bash
+ln -s "$PWD/skills/orgen" "$PWD/skills/orgen-images" "$PWD/skills/orgen-video" ~/.claude/skills/
+```
+
+`AGENTS.md` carries the same rules for other agents.
+
+## Review board
+
+```bash
+orgen show <gen-id>                  # model, cost, files, pick, comments
+orgen pick <gen-id> [image_2]        # or --unpick
+orgen comment <gen-id> "warmer light"
+orgen board                          # writes board.html (read-only when opened as a file)
+orgen board --serve --open           # on 127.0.0.1: pick and comment in the browser
+```
+
+`board.html` is regenerated after every run. Picks and comments live in `picks.json` and
+`comments.json` in the project.
+
+See `docs/design.md` for the design and `CHANGELOG.md` for what changed.

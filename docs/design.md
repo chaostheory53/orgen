@@ -255,6 +255,12 @@ Dependencies: `httpx`, `pydantic` v2, `Pillow`, the official `mcp` Python SDK (o
      quote and wait. Limit, stated in the docs: an agent that has a shell or fetch tool could reach
      that page. For clients like Claude Desktop and ChatGPT, which have neither tool by default, it
      holds.
+   - *Rulings at M3 (2026-12-18, approved):* elicitation is used only for clients on the person's own
+     list (`elicitation_clients` in `~/.config/orgen/config.json`, default `claude-code`, `claude-ai`),
+     because a client may let the model answer forms. Every other client gets the page. The page's
+     URL goes only to the browser, never into a tool result or a log; with no browser, `approve`
+     refuses and points to the terminal. Every channel re-reads the plan at the yes and signs only
+     if its hash is the one shown. Approvals record the client name (signed).
 3. **Budget gate (checked at plan and again at run).** Run refuses if `max_usd` is more than the lowest
    of: project cap left, session cap left, key limit left, account balance. Approved-but-unspent
    plans hold their `max_usd` against the caps until they finish.

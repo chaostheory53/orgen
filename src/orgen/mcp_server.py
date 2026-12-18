@@ -339,7 +339,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
             return f"✓ approved: plan {plan.id}, up to ${a.max_usd:.2f} (via {name}). Next: `run` with this plan_id."
         why = (f"client '{name}' is not on the elicitation list in ~/.config/orgen/config.json" if form
                else f"client '{name}' has no elicitation")
-        page = _page(p, st, plan, name)
+        _page(p, st, plan, name)
         return (f"an approve page is open in the person's browser ({why}). Show them the quote below and wait; "
                 f"`status` shows when the plan is approved. Never open or fetch that page yourself.\n\n"
                 f"{render_plan_markdown(plan, room)}")

@@ -1,0 +1,56 @@
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILLS = ["orgen", "orgen-images", "orgen-video"]
+
+
+def _front(text: str) -> dict[str, str]:
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    assert m, "no frontmatter"
+    return dict(line.split(": ", 1) for line in m.group(1).splitlines() if ": " in line)
+
+
+@pytest.mark.parametrize("name", SKILLS)
+def test_skills_have_frontmatter(name):
+    fm = _front((ROOT / "skills" / name / "SKILL.md").read_text())
+    assert fm["name"] == name and len(fm["description"]) > 40
+
+
+def _tool_names() -> set[str]:
+    pytest.importorskip("mcp")
+    import anyio
+    from mcp.client import Client
+
+    from orgen.mcp_server import build_server
+
+    async def names():
+        async with Client(build_server(project_dir=ROOT)) as c:
+            return {t.name for t in (await c.list_tools()).tools}
+    return anyio.run(names)
+
+
+def test_orgen_skill_names_every_tool():
+    text = (ROOT / "skills" / "orgen" / "SKILL.md").read_text()
+    tools = _tool_names()
+    missing = [t for t in sorted(tools) if f"`{t}`" not in text]
+    assert not missing, missing
+    # every backticked name in the tool table is a real tool
+    table = re.findall(r"^\| `([a-z_]+)`", text, re.M)
+    assert table and set(table) <= tools, set(table) - tools
+
+
+def test_agents_md_repeats_the_rules():
+    text = (ROOT / "AGENTS.md").read_text().lower()
+    for rule in ("plan first", "never call `run` without", "never print `.env`", "quote verbatim",
+                 "origin `ai`", "orgen mcp"):
+        assert rule in text, rule
+
+
+def test_orgen_skill_has_the_rules():
+    text = (ROOT / "skills" / "orgen" / "SKILL.md").read_text().lower()
+    for rule in ("plan first", "verbatim", "never call `run` without", "never print `.env`", "origin `ai`",
+                 "never fetch", "orgen approve"):
+        assert rule in text, rule
