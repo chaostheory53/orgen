@@ -22,7 +22,7 @@ class ImagePriceReq(BaseModel):
     aspect: str | None = None
     quality: str | None = None
     refs: int = 0
-    ref_pixels: list[int] = []
+    ref_pixels: list[int | None] = []  # None: size unknown (a URL reference)
     prompt_chars: int = 0
 
 
@@ -69,7 +69,7 @@ def price_endpoint(req: ImagePriceReq, ep: ImageEndpoint) -> Quote:
                 if not req.resolution:
                     worse("estimate")
                     notes.append("resolution not set: priced at 1K")
-            elif base and not named:
+            elif base and not named and not tier:
                 pick = base[0]
             else:
                 pick = max(base + named + tier, key=lambda p: p.cost_usd)
@@ -77,7 +77,7 @@ def price_endpoint(req: ImagePriceReq, ep: ImageEndpoint) -> Quote:
                 if named:
                     notes.append(" / ".join(f"variant '{p.variant}'" for p in named) + " may apply")
                 else:
-                    notes.append(f"no {res} price published: the dearest tier is used")
+                    notes.append(f"no price for {res} published: the dearest line is used")
             lines.append(QuoteLine(label=f"{req.n} image × ${pick.cost_usd:g}" + (f" ({pick.variant})" if pick.variant else ""),
                                    usd=req.n * pick.cost_usd))
         elif billable == "output_image" and unit == "megapixel":
@@ -101,7 +101,19 @@ def price_endpoint(req: ImagePriceReq, ep: ImageEndpoint) -> Quote:
                 lines.append(QuoteLine(label=f"{req.refs} input image × ${ps[0].cost_usd:g}", usd=req.refs * ps[0].cost_usd))
         elif billable == "input_image" and unit == "megapixel":
             if req.refs:
-                mp = sum(req.ref_pixels) / 1e6 if req.ref_pixels else req.refs * tier_pixels(None) / 1e6
+                if not req.ref_pixels:
+                    px = req.refs * tier_pixels(None)
+                else:
+                    unknown = sum(1 for x in req.ref_pixels if x is None)
+                    px = sum(x for x in req.ref_pixels if x is not None)
+                    if unknown and ep.max_pixels is None:
+                        worse("unknown")
+                        notes.append("size of URL references unknown and the provider publishes no pixel limit")
+                        continue
+                    if unknown:
+                        px += unknown * ep.max_pixels
+                        notes.append("size of URL references unknown: priced at the provider's pixel limit")
+                mp = px / 1e6
                 lines.append(QuoteLine(label=f"input images {mp:.2f} MP × ${ps[0].cost_usd:g}/MP", usd=mp * ps[0].cost_usd))
                 worse("estimate")
         elif billable == "input_image" and unit == "token":

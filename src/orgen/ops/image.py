@@ -19,16 +19,18 @@ from ..project import Project
 from .video import take_seeds
 
 
-def _pixels(project: Project, req: ImageRequest) -> list[int]:
-    out = []
+def _pixels(project: Project, req: ImageRequest) -> list[int | None]:
+    """Pixels per reference; None where the size is unknown (a URL, or a file that cannot be read)."""
+    out: list[int | None] = []
     for r in req.refs:
         if is_url(r.source):
+            out.append(None)
             continue
         try:
             with Image.open(resolve(project.root, r.source)) as im:
                 out.append(im.size[0] * im.size[1])
         except OSError:
-            continue
+            out.append(None)
     return out
 
 
@@ -63,7 +65,9 @@ def plan_image_step(project: Project, req: ImageRequest, caps: ImageCaps, endpoi
     pf = check_image(req, caps, ep, root=project.root)
     if unavailable:  # say why provider limits went unchecked
         pf.checks = [c for c in pf.checks if "no provider endpoint known" not in c.text]
-        extra.append(Check(status="unknown", text=f"{unavailable}: provider limits not checked"))
+        # the run needs the provider's endpoint, so a step planned offline cannot be approved into a run
+        extra.append(Check(status="bad", text=f"provider prices unavailable ({unavailable}): provider limits not "
+                                              f"checked and the step cannot run; plan again when online"))
     seeds = take_seeds(req.seed, takes)
     step = Step(id=req.id, kind="image", request=req, res=req.resolution,
                 takes=[Take(n=i + 1, seed=s) for i, s in enumerate(seeds)], refs=pf.refs,

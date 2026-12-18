@@ -89,7 +89,7 @@ def test_endpoints_offline_gives_unknown_price(tmp_path, image_catalog):
     req = ImageRequest(id="i", model="bytedance-seed/seedream-5-5", prompt="x")
     s = plan_image(p, req, models=image_catalog, endpoints_for=offline).steps[0]
     assert s.quote.show() == "?" and "endpoint prices unavailable" in s.quote.note
-    assert not bad(s) and s.endpoint is None
+    assert any("plan again when online" in t for t in bad(s)) and s.endpoint is None  # M3 R9
 
 
 def test_no_provider_is_bad_check(tmp_path, image_catalog):
