@@ -21,7 +21,7 @@ from .test_previews import _img, make_gen  # noqa: E402
 pytestmark = pytest.mark.anyio
 
 FREE = {"catalog", "suggest", "budget", "project_status", "list_presets", "list_ops", "status", "show"}
-ALL = FREE | {"plan", "pick", "comment", "board"}  # Task 9 adds approve, run, resume
+ALL = FREE | {"plan", "pick", "comment", "board", "approve", "run", "resume"}
 KEY = "sk-or-v1-" + "c" * 24  # the fixture's fake key
 
 
@@ -166,7 +166,8 @@ async def test_no_tool_result_contains_key(iproj, respx_mock):  # noqa: F811
              ("project_status", {}), ("list_presets", {}), ("list_ops", {}), ("status", {}),
              ("status", {"plan_id": plan.id}), ("show", {"gen_id": gid}), ("plan", {"shot": "s01"}),
              ("pick", {"gen_id": gid}), ("comment", {"gen_id": gid, "text": f"key is {KEY}"}),
-             ("board", {}), ("show", {"gen_id": gid}), ("show", {"gen_id": KEY})]
+             ("board", {}), ("approve", {"plan_id": "nope"}), ("run", {"plan_id": plan.id}),
+             ("resume", {"plan_id": "nope"}), ("show", {"gen_id": gid}), ("show", {"gen_id": KEY})]
     for name, args in calls:
         r = await call(s, name, args)
         assert KEY not in json.dumps(r.model_dump(mode="json")), name

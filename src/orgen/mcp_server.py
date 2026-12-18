@@ -3,28 +3,33 @@ own commands into a buffer, plans come from the Studio, so a chat and a terminal
 
 Spending still needs a person: no tool takes a "yes". `approve` asks the person through an elicitation
 form (clients on their list) or a one-time local page in their browser; `run` refuses a plan without a
-signed approval. Every result is scrubbed of secrets."""
-from __future__ import annotations
+signed approval. Every result is scrubbed of secrets.
 
+No `from __future__ import annotations` here: the approve tool's resolvers are closures, and the SDK reads
+them from the tool's annotations."""
 import functools
 import io
 import json
 import threading
 import webbrowser
 from pathlib import Path
-from typing import Any, Callable
+from datetime import datetime, timezone
+from typing import Annotated, Any, Callable
 
 import httpx
-from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver import (AcceptedElicitation, CancelledElicitation, Context, DeclinedElicitation, Elicit,
+                                  ElicitationResult, Image, MCPServer, Resolve)
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from . import cli
 from .board import write_board
 from .catalog.fetch import CatalogUnavailable
 from .config import Settings, load_settings
-from .gate import ApprovalRefused
+from .approval import load_or_create_key
+from .approve_page import ApprovePage
+from .gate import ApprovalRefused, approval_blockers, load_user_config, sign_shown
 from .hosting.base import HostError
 from .backends.base import BackendError
 from .picks import Picks
@@ -33,7 +38,7 @@ from .presets import load_style, load_task
 from .previews import Preview, previews_for_gen, previews_for_plan
 from .project import Project
 from .redact import scrub
-from .render import render_plan_markdown
+from .render import render_plan_markdown, render_plan_text
 from .runner import RunError
 from .studio import PlanSpec, Studio
 
@@ -259,6 +264,160 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         """Write the project's board.html (plans → steps → takes, picks and comments) and return its path."""
         path = write_board(o.project(project))
         return f"✓ {path}\nopen it in a browser (read-only), or run `orgen board --serve` to pick and comment there"
+
+    # ----- approve: the person answers, through an elicitation form or the local page -----
+
+    def _client(ctx: Context) -> tuple[str | None, bool]:
+        """The client's self-reported name, and whether it can show a form to the person."""
+        cp = ctx.session.client_params
+        name = cp.client_info.name if cp is not None and cp.client_info is not None else None
+        caps = ctx.session.client_capabilities
+        return name, bool(caps is not None and caps.elicitation is not None)
+
+    def _elicit_ok(ctx: Context) -> bool:
+        name, form = _client(ctx)
+        try:
+            listed = load_user_config().elicitation_clients
+        except ValueError:
+            listed = []
+        return form and name is not None and name in listed
+
+    def _shown(plan_id: str, project: str | None = None) -> str:
+        """The hash of the plan as it is shown now ('' if it cannot be shown). Never raises: the tool body
+        reports the reason."""
+        try:
+            p = o.project(project)
+            return o.studio(p).load_plan(plan_id).hash
+        except Exception:  # noqa: BLE001 — reported by the body
+            return ""
+
+    def _question(plan_id: str, ctx: Context, shown: Annotated[str, Resolve(_shown)], project: str | None = None):
+        """Ask the person, when this client is one they trust to show them a form; else nothing."""
+        if not shown or not _elicit_ok(ctx):
+            return None
+        try:
+            p = o.project(project)
+            st = o.studio(p)
+            plan = st.load_plan(plan_id)
+            if plan.hash != shown or approval_blockers(plan, st.room(exclude=plan.id)):
+                return None
+        except Exception:  # noqa: BLE001 — the body reports it
+            return None
+        mx = f"${plan.max_usd:.2f}"
+        msg = (f"{render_plan_markdown(plan, None)}\n\nThe budget caps are checked again when you approve. "
+               f"(plan hash {shown[:12]})\n\nApprove only if you, the person, want this spend: up to {mx} on "
+               f"plan {plan.id}.")
+        form = type("ApproveForm", (BaseModel,), {
+            "__annotations__": {"approve": bool},
+            "approve": Field(False, title=f"Spend up to {mx} on plan {plan.id}")})
+        return Elicit(msg, form)
+
+    def _accepted(ans) -> bool:
+        if ans is None or isinstance(ans, (DeclinedElicitation, CancelledElicitation)):
+            return False
+        data = ans.data if isinstance(ans, AcceptedElicitation) else ans
+        return bool(getattr(data, "approve", False))
+
+    @tool(WRITES_LOCAL)
+    def approve(plan_id: str, ctx: Context, shown: Annotated[str, Resolve(_shown)],
+                answer: Annotated[ElicitationResult[BaseModel], Resolve(_question)], project: str | None = None) -> str:
+        """Ask the person to approve a plan's spend. You cannot answer it: the person does, in a form their
+        chat app shows them or on a one-time page in their browser. Show them the quote and wait."""
+        p = o.project(project)
+        st = o.studio(p)
+        plan = st.load_plan(plan_id)
+        room = st.room(exclude=plan.id)
+        blockers = approval_blockers(plan, room)
+        if blockers:
+            raise ApprovalRefused("not approved: " + "; ".join(blockers))
+        name, form = _client(ctx)
+        if _elicit_ok(ctx):
+            if not _accepted(answer):
+                return f"not approved: the person did not approve plan {plan.id}; nothing will be spent"
+            a = sign_shown(p, plan.id, shown, channel="elicitation", client=name, room=st.room(exclude=plan.id),
+                           key=load_or_create_key(), now=datetime.now(timezone.utc))
+            return f"✓ approved: plan {plan.id}, up to ${a.max_usd:.2f} (via {name}). Next: `run` with this plan_id."
+        why = (f"client '{name}' is not on the elicitation list in ~/.config/orgen/config.json" if form
+               else f"client '{name}' has no elicitation")
+        page = _page(p, st, plan, name)
+        return (f"an approve page is open in the person's browser ({why}). Show them the quote below and wait; "
+                f"`status` shows when the plan is approved. Never open or fetch that page yourself.\n\n"
+                f"{render_plan_markdown(plan, room)}")
+
+    def _page(p: Project, st: Studio, plan, name: str | None) -> ApprovePage:
+        with o.lock:
+            page = o.pages.get(plan.id)
+            fresh = page is None or not page.open or page.plan.hash != plan.hash
+            if fresh:
+                if page is not None:
+                    page.close()
+                shown = plan.hash
+                page = ApprovePage(
+                    plan=plan, rendered=render_plan_text(plan, st.room(exclude=plan.id)),
+                    approve=lambda: _sign_page(p, plan.id, shown, name),
+                    decline=lambda: None)
+                url = page.start()
+                o.pages[plan.id] = page
+            else:
+                url = page.url
+        try:
+            opened = o.opener(url)
+        except Exception:  # noqa: BLE001 — no browser here, whatever the reason
+            opened = False
+        if not opened:
+            with o.lock:
+                o.pages.pop(plan.id, None)
+            page.close()
+            raise ApprovalRefused(f"no way to ask the person here: they run `orgen approve {plan.id}` on their own "
+                                  "terminal")
+        return page
+
+    def _sign_page(p: Project, plan_id: str, shown: str, name: str | None) -> str:
+        st = o.studio(p)
+        a = sign_shown(p, plan_id, shown, channel="local_page", client=name, room=st.room(exclude=plan_id),
+                       key=load_or_create_key(), now=datetime.now(timezone.utc))
+        return f"approved: plan {plan_id}, up to ${a.max_usd:.2f}. You can go back to the chat."
+
+    # ----- run and resume -----
+
+    def _collector(st: Studio, plan_id: str) -> None:
+        def work():
+            try:
+                st.collect(plan_id, on_status=lambda m: None)
+            except Exception as e:  # noqa: BLE001 — reported by status
+                o.collect_errors[plan_id] = _msg(e)
+        with o.lock:
+            if _collecting(o, plan_id):
+                raise RunError(f"plan {plan_id} is already being collected: call `status`")
+            o.collect_errors.pop(plan_id, None)
+            th = threading.Thread(target=work, name=f"orgen-collect-{plan_id}", daemon=True)
+            o.collectors[plan_id] = th
+            th.start()
+
+    @tool(ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
+    def run(plan_id: str, project: str | None = None) -> str:
+        """Run a plan the person approved: submits every take (this spends), returns the job ids, and collects
+        the results in the background. Refuses without a fresh, signed approval."""
+        p = o.project(project)
+        st = o.studio(p)
+        if _collecting(o, plan_id):
+            raise RunError(f"plan {plan_id} is already being collected: call `status`")
+        lines: list[str] = []
+        plan = st.start(plan_id, on_status=lines.append)
+        _collector(st, plan.id)
+        return "\n".join([f"✓ submitted plan {plan.id}:", *lines,
+                          f"collecting in the background: call `status` with plan_id `{plan.id}` to follow"])
+
+    @tool(ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
+    def resume(plan_id: str, project: str | None = None) -> str:
+        """Collect a running plan's submitted takes (after a crash or a closed chat). Never sends anything again."""
+        p = o.project(project)
+        st = o.studio(p)
+        plan = st.load_plan(plan_id)
+        if plan.status not in ("running", "failed", "done"):
+            raise RunError(f"plan {plan.id} is {plan.status}: nothing to collect")
+        _collector(st, plan.id)
+        return f"collecting plan {plan.id} in the background: call `status` with its plan_id to follow"
 
     p_default = project_dir
 

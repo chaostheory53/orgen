@@ -83,6 +83,7 @@ class ApprovePage:
         self._srv = None
         self._started = 0.0
         self._timer: threading.Timer | None = None
+        self.url = ""
 
     def start(self) -> str:
         self._started = self._now()
@@ -90,7 +91,8 @@ class ApprovePage:
         self._timer = threading.Timer(self.ttl_s, self._expire)
         self._timer.daemon = True
         self._timer.start()
-        return f"http://127.0.0.1:{self._srv.server_address[1]}/a/{self.token}"
+        self.url = f"http://127.0.0.1:{self._srv.server_address[1]}/a/{self.token}"
+        return self.url
 
     @property
     def open(self) -> bool:
