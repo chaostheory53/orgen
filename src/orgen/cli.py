@@ -52,10 +52,11 @@ class Refused(Exception):
 
 class Ctx:
     def __init__(self, settings: Settings, client: httpx.Client, stdin: TextIO, out: TextIO,
-                 backend_factory: Callable[[Settings], VideoBackend] | None):
+                 backend_factory: Callable[[Settings], VideoBackend] | None, project_dir: Path | None = None):
         self.settings, self.client, self.stdin, self.out = settings, client, stdin, out
         self._backend_factory = backend_factory
         self._project: Project | None = None
+        self._project_dir = project_dir
 
     def say(self, *lines: str) -> None:
         for line in lines:
@@ -68,7 +69,7 @@ class Ctx:
     @property
     def project(self) -> Project:
         if self._project is None:
-            self._project = Project.open(Path.cwd())
+            self._project = Project.open(self._project_dir or Path.cwd())
         return self._project
 
     @property
@@ -457,6 +458,14 @@ def cmd_board(a, ctx: Ctx) -> int:
         srv.shutdown()
 
 
+def cmd_mcp(a, ctx: Ctx) -> int:
+    try:
+        from .mcp_server import main as mcp_main
+    except ImportError:
+        raise Refused("the MCP server needs the mcp extra: pip install 'orgen[mcp]'") from None
+    return mcp_main(Path(a.project) if a.project else None)
+
+
 def gen_lines(project: Project, gen_id: str) -> list[str]:
     """What a generation is: model, provider, cost, status, pick, and its files (relative to the project)."""
     g = Picks(project).gen(gen_id)
@@ -614,30 +623,46 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--serve", action="store_true", help="serve it on 127.0.0.1 so picks and comments save")
     p.add_argument("--open", action="store_true", help="open it in the browser")
     p.set_defaults(f=cmd_board)
+    p = sub.add_parser("mcp", help="run the MCP server on stdio (for Claude Code, Claude Desktop, other clients)")
+    p.add_argument("--project", help="the project folder (default: the nearest orgen.json above here)")
+    p.set_defaults(f=cmd_mcp)
     p = sub.add_parser("doctor", help="check settings (names only), tools, caches and the approval key")
     p.set_defaults(f=cmd_doctor)
     return ap
 
 
-def main(argv: list[str] | None = None, *, backend_factory: Callable[[Settings], VideoBackend] | None = None,
-         stdin: TextIO | None = None) -> int:
+def run(argv: list[str], *, out: TextIO, stdin: TextIO, project_dir: Path | None = None,
+        client: httpx.Client | None = None,
+        backend_factory: Callable[[Settings], VideoBackend] | None = None) -> int:
+    """Run one command, writing to `out`. The MCP server's read-only tools call this, so the CLI and the
+    chat show the same text. Errors become one ✗ line."""
     try:
         a = build_parser().parse_args(argv)
     except SystemExit as e:
         return int(e.code or 0)
-    settings = load_settings(Path.cwd())
-    with httpx.Client(timeout=60) as client:
-        ctx = Ctx(settings, client, stdin or sys.stdin, sys.stdout, backend_factory)
-        try:
-            return a.f(a, ctx)
-        except KeyboardInterrupt:
-            ctx.say("✗ interrupted: `orgen status` shows each take; `orgen resume PLAN` collects what was sent")
-            return 1
-        except (Refused, RunError, HostError, CatalogUnavailable, FileNotFoundError, FileExistsError, KeyError,
-                BackendError, ValueError, TimeoutError) as e:
-            msg = e.args[0] if isinstance(e, KeyError) and e.args else str(e)
-            ctx.say("✗ " + " ".join(str(msg).split()))
-            return 1
+    settings = load_settings(project_dir or Path.cwd())
+    own = client is None
+    client = client or httpx.Client(timeout=60)
+    ctx = Ctx(settings, client, stdin, out, backend_factory, project_dir)
+    try:
+        return a.f(a, ctx)
+    except KeyboardInterrupt:
+        ctx.say("✗ interrupted: `orgen status` shows each take; `orgen resume PLAN` collects what was sent")
+        return 1
+    except (Refused, RunError, HostError, CatalogUnavailable, FileNotFoundError, FileExistsError, KeyError,
+            BackendError, ValueError, TimeoutError) as e:
+        msg = e.args[0] if isinstance(e, KeyError) and e.args else str(e)
+        ctx.say("✗ " + " ".join(str(msg).split()))
+        return 1
+    finally:
+        if own:
+            client.close()
+
+
+def main(argv: list[str] | None = None, *, backend_factory: Callable[[Settings], VideoBackend] | None = None,
+         stdin: TextIO | None = None) -> int:
+    return run(sys.argv[1:] if argv is None else argv, out=sys.stdout, stdin=stdin or sys.stdin,
+               backend_factory=backend_factory)
 
 
 if __name__ == "__main__":
