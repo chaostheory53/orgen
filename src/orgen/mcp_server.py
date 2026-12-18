@@ -10,6 +10,7 @@ them from the tool's annotations."""
 import functools
 import io
 import json
+import logging
 import threading
 import webbrowser
 from pathlib import Path
@@ -452,5 +453,7 @@ def _collecting(o: OrgenServer, plan_id: str) -> bool:
 
 
 def main(project_dir: Path | None = None) -> int:
+    for name in ("httpx", "httpcore"):  # they log request URLs at INFO; a download URL may be signed
+        logging.getLogger(name).setLevel(logging.WARNING)
     build_server(project_dir=project_dir).run("stdio")
     return 0

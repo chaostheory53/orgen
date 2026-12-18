@@ -206,3 +206,19 @@ def test_orgen_mcp_without_extra_says_install(monkeypatch, capsys):
     monkeypatch.setattr(builtins, "__import__", fake)
     assert main(["mcp"]) == 1
     assert "pip install 'orgen[mcp]'" in capsys.readouterr().out
+
+
+def test_mcp_main_silences_request_url_logs(monkeypatch):
+    """httpx logs each request URL at INFO; under MCP stderr reaches the client's logs, and a download URL
+    may be signed."""
+    import logging
+
+    from mcp.server.mcpserver import MCPServer
+
+    from orgen import mcp_server
+    monkeypatch.setattr(MCPServer, "run", lambda self, *a, **kw: None)
+    logging.getLogger("httpx").setLevel(logging.NOTSET)
+    logging.getLogger().setLevel(logging.INFO)
+    assert mcp_server.main(None) == 0
+    assert not logging.getLogger("httpx").isEnabledFor(logging.INFO)
+    assert not logging.getLogger("httpcore").isEnabledFor(logging.INFO)
