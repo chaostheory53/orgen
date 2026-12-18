@@ -27,6 +27,7 @@ from .media import contact_sheet, last_frame, split_grid
 from .model import ImageRequest, Ref
 from .paths import approval_key_path, cache_dir
 from .plan import Plan
+from .picks import Picks
 from .presets import list_presets, load_style, load_task
 from .pricing.image import ImagePriceReq, price_image
 from .pricing.video import VideoPriceReq
@@ -415,6 +416,35 @@ def cmd_grid(a, ctx: Ctx) -> int:
     return 0
 
 
+def cmd_pick(a, ctx: Ctx) -> int:
+    Picks(ctx.project).pick(a.gen, a.output, on=not a.unpick, by="cli")
+    ctx.say(f"✓ {'unpicked' if a.unpick else 'picked'} {a.gen}" + (f" {a.output}" if a.output else ""))
+    return 0
+
+
+def cmd_comment(a, ctx: Ctx) -> int:
+    Picks(ctx.project).comment(a.gen, a.text, by="cli")
+    ctx.say(f"✓ comment on {a.gen}")
+    return 0
+
+
+def cmd_show(a, ctx: Ctx) -> int:
+    ctx.say(*gen_lines(ctx.project, a.gen))
+    return 0
+
+
+def gen_lines(project: Project, gen_id: str) -> list[str]:
+    """What a generation is: model, provider, cost, status, pick, and its files (relative to the project)."""
+    g = Picks(project).gen(gen_id)
+    picked = Picks(project).picks().get(g.id, {}).get("outputs", [])
+    cost = _fmt(g.cost_actual) + ("" if g.cost_actual is not None else f" (est {_fmt(g.cost_estimate)})")
+    out = [f"{g.id} · {g.status} · {g.model}" + (f" @ {g.provider}" if g.provider else "") +
+           f" · seed {g.seed} · {cost}"]
+    out += [f"  {k}: {v}" + ("  ★ picked" if k in picked else "") for k, v in g.outputs.items()]
+    out += [f"  “{c['text']}” ({c['by']})" for c in Picks(project).comments().get(g.id, [])]
+    return out
+
+
 def cmd_doctor(a, ctx: Ctx) -> int:
     problems = 0
     for field, name in SETTING_NAMES.items():
@@ -544,6 +574,18 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--cols", type=int, required=True)
     q.add_argument("--out")
     q.set_defaults(f=cmd_grid)
+    p = sub.add_parser("pick", help="pick a generation (or one of its outputs) for review")
+    p.add_argument("gen")
+    p.add_argument("output", nargs="?", help="e.g. image_2 (default: every output)")
+    p.add_argument("--unpick", action="store_true")
+    p.set_defaults(f=cmd_pick)
+    p = sub.add_parser("comment", help="comment on a generation")
+    p.add_argument("gen")
+    p.add_argument("text")
+    p.set_defaults(f=cmd_comment)
+    p = sub.add_parser("show", help="a generation's model, cost, files, pick and comments")
+    p.add_argument("gen")
+    p.set_defaults(f=cmd_show)
     p = sub.add_parser("doctor", help="check settings (names only), tools, caches and the approval key")
     p.set_defaults(f=cmd_doctor)
     return ap
