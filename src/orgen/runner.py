@@ -15,6 +15,11 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Callable, Iterator
 
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+
 from .approval import Approval, is_used, mark_used, verify
 from .backends.base import ImageBackend, Job, NotSubmitted, VideoBackend
 from .budget import Ledger, Room, check_budget
@@ -59,19 +64,39 @@ def _ledger(project: Project, plan: Plan, step: Step, take: Take, status: str, c
 
 @contextmanager
 def _lock(project: Project, plan: Plan) -> Iterator[None]:
+    """One run or resume per plan at a time. On POSIX the lock is an flock the OS drops when its process
+    ends, so a lock file left by a process that died (a chat app closed mid-collect) never blocks
+    `resume`. Elsewhere it is an O_EXCL file."""
     path = project.plans_dir / f"{plan.id}.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
+    busy = RunError(f"plan {plan.id} is already running (lock file {path}); "
+                    "if no orgen run or resume is active, delete that file")
+    if fcntl is None:
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            raise busy from None
+    else:
+        while True:
+            fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                os.close(fd)
+                raise busy from None
+            try:  # the holder before us may have unlinked the file we opened: lock the one on disk
+                if os.stat(path).st_ino == os.fstat(fd).st_ino:
+                    break
+            except FileNotFoundError:
+                pass
+            os.close(fd)
     try:
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError:
-        raise RunError(f"plan {plan.id} is already running (lock file {path}); "
-                       "if no orgen run or resume is active, delete that file") from None
-    try:
+        os.ftruncate(fd, 0)
         os.write(fd, str(os.getpid()).encode())
-        os.close(fd)
         yield
     finally:
         path.unlink(missing_ok=True)
+        os.close(fd)
 
 
 def _host_all(project: Project, plan: Plan, host: Host | None, uploaded: list[str]) -> dict[str, str]:

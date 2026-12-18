@@ -96,9 +96,9 @@ def test_submit_429_exhausted_is_not_sent(respx_mock):
 
 def test_run_lock_refuses_concurrent_run(tmp_path, video_catalog):
     p, plan, appr, host = setup(tmp_path, video_catalog)
-    (p.plans_dir / f"{plan.id}.lock").write_text("123")
     fb = FakeBackend([script("completed")], tiny_video(tmp_path, name="o.mp4"))
-    with pytest.raises(RunError, match="already running"):
+    from orgen.runner import _lock
+    with _lock(p, plan), pytest.raises(RunError, match="already running"):  # a live holder
         run(p, plan, appr, fb, host)
     assert fb.submitted == [] and host.puts == []
 

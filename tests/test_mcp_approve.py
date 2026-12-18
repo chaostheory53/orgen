@@ -264,6 +264,8 @@ async def test_mcp_restart_mid_collection_then_resume(proj, tmp_path):  # noqa: 
     # the server submits, then the chat app closes before anything is collected
     Studio(proj, load_settings(proj.dir), httpx.Client(), backend_factory=lambda st: fb).start(
         plan_id, on_status=lambda m: None)
+    # its collector held the plan lock; the interpreter exited without releasing it
+    (proj.plans_dir / f"{plan_id}.lock").write_text("999999")
     s2 = build_server(project_dir=proj.dir, opener=Opener(), backend_factory=lambda st: fb)
     async with client(s2) as c:
         r = await c.call_tool("project_status", {})

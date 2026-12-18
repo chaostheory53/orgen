@@ -7,12 +7,12 @@ signed approval. Every result is scrubbed of secrets.
 
 No `from __future__ import annotations` here: the approve tool's resolvers are closures, and the SDK reads
 them from the tool's annotations."""
+import contextlib
 import functools
 import io
 import json
 import logging
 import threading
-import webbrowser
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Annotated, Any, Callable
@@ -25,6 +25,7 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field, ValidationError
 
 from . import cli
+from .browser import open_url
 from .board import write_board
 from .catalog.fetch import CatalogUnavailable
 from .config import Settings, load_settings
@@ -64,6 +65,13 @@ OPS = {
         "price: from the model's published price SKUs (per second, per resolution, per token).\n"
         "plan it with: plan(shot=\"s01\", res=…, takes=…, compare=[other models])."),
 }
+
+
+def _word(v: str | None, what: str) -> str | None:
+    """An agent's value that becomes a CLI positional: never a flag."""
+    if v is not None and v.startswith("-"):
+        raise ValueError(f"{what} cannot start with '-'")
+    return v
 
 
 def _msg(e: BaseException) -> str:
@@ -112,7 +120,8 @@ class OrgenServer:
         """Run a read-only CLI command for this project and return its text; ✗ output is a tool error."""
         p = self.project(project)
         buf = io.StringIO()
-        code = cli.run(argv, out=buf, stdin=io.StringIO(), project_dir=p.dir, client=self.client)
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):  # stdout is the protocol
+            code = cli.run(argv, out=buf, stdin=io.StringIO(), project_dir=p.dir, client=self.client)
         if code != 0:
             raise ToolError(buf.getvalue().strip() or f"✗ {argv[0]} failed")
         return buf.getvalue().rstrip()
@@ -124,7 +133,7 @@ def _content(text: str, previews: list[Preview] = ()) -> list:
 
 def build_server(*, project_dir: Path | None = None, settings: Settings | None = None,
                  client: httpx.Client | None = None, backend_factory=None,
-                 opener: Callable[[str], bool] = webbrowser.open) -> MCPServer:
+                 opener: Callable[[str], bool] = open_url) -> MCPServer:
     o = OrgenServer(project_dir=project_dir, settings=settings, client=client, backend_factory=backend_factory,
                     opener=opener)
     server = MCPServer("orgen", instructions=(
@@ -168,7 +177,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
                 res: str = "720p", audio: bool = False, images: int = 0, max_usd: float | None = None,
                 limit: int = 5, project: str | None = None) -> str:
         """Models that fit a need, cheapest first, with a short reason each. kind: image or video. Free."""
-        argv = ["suggest", kind, f"--refs={refs}", f"--mode={mode}", f"--duration={duration}", f"--res={res}",
+        argv = ["suggest", _word(kind, "kind"), f"--refs={refs}", f"--mode={mode}", f"--duration={duration}", f"--res={res}",
                 f"--images={images}", f"--limit={limit}"]
         argv += [f"--{k}={v}" for k, v in (("resolution", resolution), ("aspect", aspect), ("n", n),
                                             ("prompt", prompt), ("max-usd", max_usd)) if v is not None]
@@ -194,7 +203,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
     @tool(READ_ONLY)
     def list_presets(kind: str | None = None, name: str | None = None, project: str | None = None) -> str:
         """Image task and style presets (kind: tasks or styles); with a name, that preset in full. Free."""
-        args = ["presets", *([kind] if kind else []), *([name] if name else [])]
+        args = ["presets", *([_word(kind, "kind")] if kind else []), *([_word(name, "name")] if name else [])]
         return o.cli(args, project)
 
     @tool(READ_ONLY)
