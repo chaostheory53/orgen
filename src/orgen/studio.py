@@ -137,7 +137,12 @@ class Studio:
         return plan
 
     def _after_collect(self, on_status: OnStatus) -> None:
-        """Hook run after every collect (the board is regenerated here)."""
+        """The board is regenerated after every run; a board problem never fails the run."""
+        from .board import write_board
+        try:
+            write_board(self.project)
+        except (OSError, ValueError) as e:
+            on_status(f"! board.html not updated: {e}")
 
     # ----- reports -----
 

@@ -7,6 +7,7 @@ import shutil
 import stat
 import sys
 import time
+import webbrowser
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Callable, TextIO
@@ -15,6 +16,8 @@ import httpx
 
 from .approval import load_approval, load_or_create_key, tty_confirm
 from .backends.base import BackendError, VideoBackend
+from .board import write_board
+from .board.server import serve_board
 from .budget import Room, check_budget
 from .catalog.fetch import CatalogUnavailable, fetch_catalog
 from .catalog.image import ImageEndpoint, fetch_endpoints, image_caps, image_endpoints
@@ -433,6 +436,27 @@ def cmd_show(a, ctx: Ctx) -> int:
     return 0
 
 
+def cmd_board(a, ctx: Ctx) -> int:
+    path = write_board(ctx.project)
+    ctx.say(f"✓ {path}")
+    if not a.serve:
+        if a.open:
+            webbrowser.open(path.as_uri())
+        return 0
+    srv = serve_board(ctx.project)
+    ctx.say(f"serving the board at {srv.url} (picks and comments are saved); Ctrl-C stops it")
+    if a.open:
+        webbrowser.open(srv.url)
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        ctx.say("board stopped")
+        return 0
+    finally:
+        srv.shutdown()
+
+
 def gen_lines(project: Project, gen_id: str) -> list[str]:
     """What a generation is: model, provider, cost, status, pick, and its files (relative to the project)."""
     g = Picks(project).gen(gen_id)
@@ -586,6 +610,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("show", help="a generation's model, cost, files, pick and comments")
     p.add_argument("gen")
     p.set_defaults(f=cmd_show)
+    p = sub.add_parser("board", help="write board.html; --serve to pick and comment in the browser")
+    p.add_argument("--serve", action="store_true", help="serve it on 127.0.0.1 so picks and comments save")
+    p.add_argument("--open", action="store_true", help="open it in the browser")
+    p.set_defaults(f=cmd_board)
     p = sub.add_parser("doctor", help="check settings (names only), tools, caches and the approval key")
     p.set_defaults(f=cmd_doctor)
     return ap
