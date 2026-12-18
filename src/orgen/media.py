@@ -118,3 +118,23 @@ def split_grid(path: Path, rows: int, cols: int, outdir: Path) -> list[Path]:
                 im.crop(box).save(p)
                 out.append(p)
     return out
+
+
+def thumbnail(path: Path, max_px: int = 1024) -> bytes:
+    """A JPEG of the image, longest edge at most max_px, upright, alpha flattened on white."""
+    import io
+
+    from PIL import Image, ImageOps
+    with Image.open(path) as im:
+        im = ImageOps.exif_transpose(im)
+        if im.mode in ("RGBA", "LA", "P"):
+            im = im.convert("RGBA")
+            flat = Image.new("RGB", im.size, (255, 255, 255))
+            flat.paste(im, mask=im.getchannel("A"))
+            im = flat
+        elif im.mode != "RGB":
+            im = im.convert("RGB")
+        im.thumbnail((max_px, max_px))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=85)
+        return buf.getvalue()
