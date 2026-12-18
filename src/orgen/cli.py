@@ -13,7 +13,7 @@ from typing import Callable, TextIO
 
 import httpx
 
-from .approval import load_approval, load_or_create_key, save_approval, tty_approve
+from .approval import load_approval, load_or_create_key, tty_confirm
 from .backends.base import BackendError, VideoBackend
 from .backends.openrouter import OpenRouterBackend
 from .budget import KeyBudget, Ledger, Room, check_budget, compute_room, fetch_key_budget, spend_by_job
@@ -22,6 +22,7 @@ from .catalog.image import ImageEndpoint, fetch_endpoints, image_caps, image_end
 from .catalog.limits import REF_LIMITS
 from .catalog.overrides import TOKENS_PER_IMAGE
 from .config import Settings, load_settings
+from .gate import ApprovalRefused, sign_shown
 from .hosting import pick_host
 from .hosting.base import HostError
 from .media import contact_sheet, last_frame, split_grid
@@ -189,12 +190,15 @@ def _approve(ctx: Ctx, plan: Plan) -> bool:
     if any(c.status == "bad" for c in check_budget(plan, room)):
         ctx.say(rendered, "✗ over budget: not approved")
         return False
-    approval = tty_approve(plan, rendered, stdin=ctx.stdin, out=ctx.out, key=load_or_create_key(), now=_now())
-    if approval is None:
+    shown = plan.hash
+    if not tty_confirm(plan, rendered, stdin=ctx.stdin, out=ctx.out):
         return False
-    save_approval(approval, ctx.project.plans_dir)
-    plan.status = "approved"
-    plan.save(ctx.project.plans_dir)
+    try:
+        approval = sign_shown(ctx.project, plan.id, shown, channel="tty", client=None, room=room,
+                              key=load_or_create_key(), now=_now())
+    except ApprovalRefused as e:
+        ctx.say(f"✗ not approved: {e}")
+        return False
     ctx.say(f"✓ approved: plan {plan.id}, up to ${approval.max_usd:.2f}")
     return True
 

@@ -28,3 +28,8 @@ def cache_dir() -> Path:
 
 def user_env_path() -> Path:
     return orgen_home() / ".config" / "orgen" / ".env"
+
+
+def user_config_path() -> Path:
+    """The person's own orgen settings (which chat clients may ask them to approve): never inside a project."""
+    return orgen_home() / ".config" / "orgen" / "config.json"

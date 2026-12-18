@@ -26,6 +26,7 @@ class Approval(BaseModel):
     channel: Channel
     at: datetime
     sig: str
+    client: str | None = None  # the MCP client the yes came through (signed when set); None for a terminal
 
 
 def load_or_create_key(path: Path | None = None) -> bytes:
@@ -41,25 +42,30 @@ def load_or_create_key(path: Path | None = None) -> bytes:
     return key
 
 
-def _message(plan_id: str, plan_hash: str, max_usd: float, channel: str, at: datetime) -> bytes:
-    return f"{plan_id}|{plan_hash}|{max_usd:.2f}|{channel}|{at.isoformat()}".encode()
+def _message(plan_id: str, plan_hash: str, max_usd: float, channel: str, at: datetime,
+             client: str | None = None) -> bytes:
+    """Approvals made before M3 have no client, and keep the message they were signed with."""
+    msg = f"{plan_id}|{plan_hash}|{max_usd:.2f}|{channel}|{at.isoformat()}"
+    return (msg if client is None else f"{msg}|{client}").encode()
 
 
 def _sig(key: bytes, msg: bytes) -> str:
     return hmac.new(key, msg, hashlib.sha256).hexdigest()
 
 
-def sign(plan: Plan, channel: Channel, key: bytes, now: datetime) -> Approval:
+def sign(plan: Plan, channel: Channel, key: bytes, now: datetime, client: str | None = None) -> Approval:
     if plan.max_usd is None:
         raise ValueError("cannot approve a plan with an unknown maximum cost")
     max_usd = round(plan.max_usd, 2)
-    sig = _sig(key, _message(plan.id, plan.hash, max_usd, channel, now))
-    return Approval(plan_id=plan.id, plan_hash=plan.hash, max_usd=max_usd, channel=channel, at=now, sig=sig)
+    sig = _sig(key, _message(plan.id, plan.hash, max_usd, channel, now, client))
+    return Approval(plan_id=plan.id, plan_hash=plan.hash, max_usd=max_usd, channel=channel, at=now, sig=sig,
+                    client=client)
 
 
 def verify(approval: Approval, plan: Plan, key: bytes, now: datetime) -> list[str]:
     reasons: list[str] = []
-    want = _sig(key, _message(approval.plan_id, approval.plan_hash, approval.max_usd, approval.channel, approval.at))
+    want = _sig(key, _message(approval.plan_id, approval.plan_hash, approval.max_usd, approval.channel, approval.at,
+                             approval.client))
     if not hmac.compare_digest(want, approval.sig) or approval.plan_id != plan.id:
         reasons.append("signature")
     if approval.plan_hash != plan.hash:
@@ -106,21 +112,26 @@ def load_approval(plans_dir: Path, plan_id: str) -> Approval | None:
     return Approval.model_validate_json(path.read_text()) if path.exists() else None
 
 
-def tty_approve(plan: Plan, rendered: str, *, stdin: TextIO, out: TextIO, key: bytes, now: datetime) -> Approval | None:
+def tty_confirm(plan: Plan, rendered: str, *, stdin: TextIO, out: TextIO) -> bool:
+    """Show the plan on a real terminal and ask. Signing is the caller's (see gate.sign_shown)."""
     if not stdin.isatty():
         print(f"approval needs a person at a terminal: run `orgen approve {plan.id}` yourself", file=out)
-        return None
+        return False
     print(rendered, file=out)
     if any(c.status == "bad" for s in plan.steps for c in s.checks):
         print("✗ this plan has problems (✗ above): fix the problems first, then plan again", file=out)
-        return None
+        return False
     if plan.max_usd is None:
         print("✗ the price of a step is unknown: plan again with --max-usd to set a ceiling", file=out)
-        return None
+        return False
     out.write(f"Spend up to ${plan.max_usd:.2f} on this plan? [y/N] ")
     out.flush()
     answer = stdin.readline().strip().lower()
     if answer not in ("y", "yes"):
         print("not approved", file=out)
-        return None
-    return sign(plan, "tty", key, now)
+        return False
+    return True
+
+
+def tty_approve(plan: Plan, rendered: str, *, stdin: TextIO, out: TextIO, key: bytes, now: datetime) -> Approval | None:
+    return sign(plan, "tty", key, now) if tty_confirm(plan, rendered, stdin=stdin, out=out) else None
