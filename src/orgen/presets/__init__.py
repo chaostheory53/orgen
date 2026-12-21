@@ -24,6 +24,41 @@ class ImageTask(BaseModel):
     defaults: dict = {}
 
 
+class CameraMove(BaseModel):
+    name: str
+    description: str
+    start: str
+    motion: str
+    end: str
+    speed_words: list[str] = []
+
+
+def _camera_moves(project) -> dict[str, CameraMove]:
+    raw = json.loads((resources.files(__name__) / "camera_moves.json").read_text())
+    out = {m["name"]: CameraMove.model_validate(m) for m in raw}
+    f = project.dir / "presets" / "camera_moves.json" if project is not None else None
+    if f is not None and f.exists():
+        out.update({m["name"]: CameraMove.model_validate(m) for m in json.loads(f.read_text())})
+    return out
+
+
+def load_camera_move(name: str, project) -> CameraMove:
+    moves = _camera_moves(project)
+    if name not in moves:
+        raise KeyError(f"unknown camera move {name!r}: known moves are {', '.join(sorted(moves))}")
+    return moves[name]
+
+
+def camera_prompt(names: str, project=None) -> str:
+    """Prompt words for one move or several joined with '+' (e.g. orbit-left+rise): start, motions, end."""
+    moves = [load_camera_move(n.strip(), project) for n in names.split("+") if n.strip()]
+    if not moves:
+        return ""
+    speed = moves[0].speed_words[0] + " " if moves[0].speed_words else ""
+    motion = " ".join(m.motion for m in moves)
+    return f"{moves[0].start} {motion} {moves[-1].end} Camera speed: {speed}and smooth.".replace("  ", " ")
+
+
 class Style(BaseModel):
     name: str
     description: str
@@ -74,8 +109,12 @@ def load_style(name: str, project) -> Style:
     return s.model_copy(update={"refs": [str((path.parent / r).resolve()) for r in s.refs]})
 
 
-def list_presets(kind: Literal["tasks", "styles"], project) -> list[tuple[str, str, str]]:
+def list_presets(kind: Literal["tasks", "styles", "camera"], project) -> list[tuple[str, str, str]]:
     """(name, description, 'built-in' | 'project'), sorted by name."""
+    if kind == "camera":
+        built = _camera_moves(None)
+        return sorted((n, m.description, "built-in" if built.get(n) == m else "project")
+                      for n, m in _camera_moves(project).items())
     if kind == "tasks":
         built, ours = _builtin_tasks(), _project_tasks(project)
         merged = {**{n: (t, "built-in") for n, t in built.items()}, **{n: (t, "project") for n, t in ours.items()}}

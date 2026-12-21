@@ -31,7 +31,7 @@ from .model import ImageRequest, Ref
 from .paths import approval_key_path, cache_dir
 from .plan import Plan
 from .picks import Picks
-from .presets import list_presets, load_style, load_task
+from .presets import list_presets, load_camera_move, load_style, load_task
 from .pricing.image import ImagePriceReq, price_image
 from .pricing.video import VideoPriceReq
 from .project import Project
@@ -403,10 +403,11 @@ def _project_or_none(ctx: Ctx):
 def cmd_presets(a, ctx: Ctx) -> int:
     proj = _project_or_none(ctx)
     if a.name:
-        item = load_task(a.name, proj) if a.kind == "tasks" else load_style(a.name, proj)
+        item = (load_task(a.name, proj) if a.kind == "tasks" else load_camera_move(a.name, proj) if a.kind == "camera"
+                else load_style(a.name, proj))
         ctx.say(json.dumps(item.model_dump(), indent=1, ensure_ascii=False))
         return 0
-    for kind in ([a.kind] if a.kind else ["tasks", "styles"]):
+    for kind in ([a.kind] if a.kind else ["tasks", "styles", "camera"]):
         ctx.say(f"{kind}:")
         for name, desc, src in list_presets(kind, proj):
             ctx.say(f"  {name:24} {desc}" + ("  (project)" if src == "project" else ""))
@@ -644,7 +645,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=5)
     p.set_defaults(f=cmd_suggest)
     p = sub.add_parser("presets", help="list or show image task and style presets")
-    p.add_argument("kind", nargs="?", choices=["tasks", "styles"])
+    p.add_argument("kind", nargs="?", choices=["tasks", "styles", "camera"])
     p.add_argument("name", nargs="?")
     p.set_defaults(f=cmd_presets)
     p = sub.add_parser("import", help="register files from anywhere with their origin (render, photo, footage, ai)")

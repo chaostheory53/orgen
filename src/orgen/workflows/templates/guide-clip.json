@@ -14,7 +14,8 @@
  "rules": {"structure_must_be_original": true},
  "defaults": {
   "image_model": "bytedance-seed/seedream-5-5",
-  "video_model": "bytedance/seedance-2.0"
+  "video_model": "bytedance/seedance-2.0",
+  "critique_model": "google/gemini-2.5-flash-lite"
  },
  "steps": [
   {"id": "stills", "op": "image", "for_each": "inputs.structure_frames", "when_missing": "stills", "pick": true,
