@@ -9,7 +9,7 @@ from PIL import Image
 from ..catalog.fetch import CatalogUnavailable
 from ..catalog.image import ImageCaps, ImageEndpoint, find_image_caps
 from ..model import Check, ImageRequest
-from ..plan import Plan, Step, Take, new_plan_id, refresh_inputs_sha
+from ..plan import Plan, Step, Take, is_placeholder, new_plan_id, refresh_inputs_sha
 from ..presets import apply_preset, load_style, load_task
 from ..preflight.image import check_image, sends
 from ..preflight.video import is_url, resolve
@@ -23,7 +23,7 @@ def _pixels(project: Project, req: ImageRequest) -> list[int | None]:
     """Pixels per reference; None where the size is unknown (a URL, or a file that cannot be read)."""
     out: list[int | None] = []
     for r in req.refs:
-        if is_url(r.source):
+        if is_url(r.source) or is_placeholder(r.source):
             out.append(None)
             continue
         try:

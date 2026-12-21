@@ -14,13 +14,36 @@ def _usd(v: float | None, confidence: str = "exact") -> str:
 
 
 def _title(step: Step, md: bool = False) -> str:
-    name = f"  ({step.caps.name})" if step.caps is not None and not md else ""
+    name = f"  ({step.caps.name})" if getattr(step.caps, "name", None) and not md else ""
     at = f" @ {step.endpoint.provider_name}" if step.endpoint is not None else ""
     return f"{step.id} → {step.request.model}{name}{at}"
 
 
+def _local_line(step: Step) -> str:
+    r = step.request
+    if r.op == "provided":
+        n = sum(len(v) for v in r.inputs.values())
+        return f"{step.id}: provided ({n} files, {r.origin})"
+    return f"{step.id}: {r.op}, runs here (free)"
+
+
+def _flow_lines(step: Step) -> list[str]:
+    """Where the step sits in a workflow: what it waits for and whether a person picks among its takes."""
+    out = []
+    if step.depends_on:
+        out.append(f"  after     {', '.join(step.depends_on)}")
+    if step.seed_from:
+        out.append(f"  seed      the picked take's seed from {step.seed_from}")
+    if step.pick:
+        out.append("  pick      ✋ one take is picked before the plan continues")
+    return out
+
+
 def _request_line(step: Step) -> str:
     r = step.request
+    if step.kind == "critique":
+        return (f"  request   critique · {len(step.takes)} call(s), one per take of {r.subject} · "
+                f"{len(r.checklist)} checks · max {r.max_tokens} tokens")
     if step.kind == "image":
         parts = ["image", f"n {r.n}", *(v for v in (r.resolution, r.aspect_ratio) if v)]
         for k in ("quality", "background", "task", "style"):
@@ -38,10 +61,14 @@ def _request_line(step: Step) -> str:
 
 
 def _step_text(step: Step) -> list[str]:
-    out = [_title(step), _request_line(step), "  references sent"]
+    if step.kind == "local":
+        return [_local_line(step), *_flow_lines(step)]
+    out = [_title(step), _request_line(step), *_flow_lines(step), "  references sent"]
     for ref in step.refs:
         out.append(f"    {ref.label:<11} {ref.source}  " + (ref.detail if ref.detail == "MISSING" else f"({ref.detail})"))
-    if not step.refs:
+    if step.kind == "critique":
+        out.append(f"    a contact sheet of each take of {step.request.subject}, with the checklist")
+    elif not step.refs:
         out.append("    none (text only)")
     out.append("  model can handle")
     out += [f"    {MARK[c.status]} {c.text}" for c in step.checks]
@@ -50,7 +77,9 @@ def _step_text(step: Step) -> list[str]:
     if q.total is None or q.confidence == "unknown":
         out.append(f"    ? {q.note or 'price unknown'}")
         if step.ceiling_usd is not None:
-            out.append(f"    {'$' + format(step.ceiling_usd, '.2f'):>8}  ceiling you set with --max-usd (whole step)")
+            why = (f"ceiling: {len(step.takes)} call(s) at the workflow's per-call ceiling" if step.kind == "critique"
+                   else "ceiling you set with --max-usd (whole step)")
+            out.append(f"    {'$' + format(step.ceiling_usd, '.2f'):>8}  {why}")
     else:
         for line in q.lines:
             out.append(f"    {('$' + format(line.usd, '.2f')) if line.usd else '':>8}  {line.label}")
@@ -90,7 +119,11 @@ def render_plan_text(plan: Plan, room: Room | None) -> str:
 def render_plan_markdown(plan: Plan, room: Room | None) -> str:
     out: list[str] = [f"## plan `{plan.id}` · max {_usd(plan.max_usd)}", ""]
     for step in plan.steps:
-        out += [f"### {_title(step, md=True)}", "", _request_line(step).strip(), "",
+        if step.kind == "local":
+            out += [f"### {_local_line(step)}", "", *[x.strip() for x in _flow_lines(step)], ""]
+            continue
+        out += [f"### {_title(step, md=True)}", "", _request_line(step).strip(),
+                *[x.strip() for x in _flow_lines(step)], "",
                 "| check | status |", "|---|---|"]
         out += [f"| {c.text} | {MARK[c.status]} |" for c in step.checks]
         out += ["", "| item | usd |", "|---|---|"]

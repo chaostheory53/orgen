@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from ..catalog.image import ImageCaps, ImageEndpoint
 from ..model import Check, ImageRequest
-from .video import IMAGE_MAX_MB, RefLine, is_url, resolve
+from .video import IMAGE_MAX_MB, RefLine, is_url, placeholder_detail, resolve
 
 OPTIONAL = ("resolution", "aspect_ratio", "quality", "background", "output_format", "seed")
 
@@ -54,6 +54,9 @@ def check_image(req: ImageRequest, caps: ImageCaps, ep: ImageEndpoint | None, *,
         if r.kind != "image":
             refs.append(RefLine(label=label, source=r.source, detail=r.kind))
             bad(f"{r.source}: image models take only image references (this one is {r.kind})")
+            continue
+        if placeholder_detail(r.source):
+            refs.append(RefLine(label=label, source=r.source, detail=f"{placeholder_detail(r.source)}, size unknown"))
             continue
         if is_url(r.source):
             refs.append(RefLine(label=label, source=r.source, detail="URL, sent as is"))

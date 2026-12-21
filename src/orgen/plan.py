@@ -11,12 +11,45 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from .catalog.chat import ChatCaps
 from .catalog.image import ImageCaps, ImageEndpoint
 from .catalog.video import VideoCaps
 from .media import sha256_file
 from .model import Check, ImageRequest, VideoRequest, safe_id
 from .preflight.video import RefLine, is_url, resolve
 from .pricing.quote import Quote
+
+
+PICK = "orgen-pick:"  # a ref that exists only after a person picks among a step's takes
+OUT = "orgen-out:"  # every output of every take of a step, known after it runs
+
+
+def is_placeholder(src: str) -> bool:
+    return isinstance(src, str) and src.startswith((PICK, OUT))
+
+
+class CritiqueRequest(BaseModel):
+    kind: Literal["critique"] = "critique"
+    id: str
+    model: str
+    checklist: list[str]
+    subject: str  # the step whose takes are scored, one call per take
+    brief: str = ""
+    max_tokens: int = 400
+
+    _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
+
+
+class LocalRequest(BaseModel):
+    """A free step that runs here: `provided` stands for files the person brought; `export` copies picks."""
+    kind: Literal["local"] = "local"
+    id: str
+    model: str = "orgen"
+    op: Literal["export", "provided"]
+    inputs: dict[str, list[str]] = {}
+    origin: str | None = None  # provided: what the files are, e.g. "origin ai, made with agy"
+
+    _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
 
 class Take(BaseModel):
@@ -29,8 +62,8 @@ class Take(BaseModel):
 
 class Step(BaseModel):
     id: str
-    kind: Literal["video", "image"] = "video"
-    request: Annotated[VideoRequest | ImageRequest, Field(discriminator="kind")]
+    kind: Literal["video", "image", "critique", "local"] = "video"
+    request: Annotated[VideoRequest | ImageRequest | CritiqueRequest | LocalRequest, Field(discriminator="kind")]
     res: str | None
     takes: list[Take]
     refs: list[RefLine]
@@ -41,8 +74,16 @@ class Step(BaseModel):
     ceiling_usd: float | None = None
     depends_on: list[str] = []
     pick: bool = False
-    caps: VideoCaps | ImageCaps | None = None  # what the model took at plan time; the body is built from these
+    caps: VideoCaps | ImageCaps | ChatCaps | None = None  # what the model took at plan time; the body is built from these
     endpoint: ImageEndpoint | None = None  # image steps: the provider the quote is for, pinned in the request
+    source: Literal["generated", "provided"] = "generated"
+    seed_from: str | None = None  # take the seed of the take picked in that step (bound at run time)
+    qa_guide: str | None = None  # video steps: the guide the QA sheet and drift score compare against
+    bound: dict = {}  # files and seeds bound to placeholders after picks: not hashed
+
+    @property
+    def op(self) -> str:
+        return self.request.op if isinstance(self.request, LocalRequest) else self.kind
 
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
@@ -56,7 +97,8 @@ class Step(BaseModel):
             if isinstance(req, dict) and "kind" not in req:
                 data = {**data, "request": {**req, "kind": kind}}
             if isinstance(caps, dict):
-                data = {**data, "caps": (ImageCaps if kind == "image" else VideoCaps).model_validate(caps)}
+                cls_ = {"image": ImageCaps, "critique": ChatCaps}.get(kind, VideoCaps)
+                data = {**data, "caps": cls_.model_validate(caps)}
         return data
 
     @property
@@ -121,16 +163,41 @@ def plan_hash(plan: Plan) -> str:
         "ceiling_usd": s.ceiling_usd,
         "caps": None if s.caps is None else s.caps.model_dump(mode="json"),
         "endpoint": None if s.endpoint is None else s.endpoint.model_dump(mode="json"),
+        **_workflow_fields(s),
     } for s in plan.steps]
     m = plan.max_usd
     payload = {"steps": steps, "max_usd": None if m is None else round(m, 2)}
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def step_inputs(req: VideoRequest | ImageRequest) -> list[str]:
+def _workflow_fields(s: Step) -> dict:
+    """Fields M4 added, hashed only when set, so plans from M1–M3 keep their hashes. `bound` is never
+    hashed: binding a pick does not change what was approved."""
+    out = {}
+    if s.source != "generated":
+        out["source"] = s.source
+    if s.seed_from is not None:
+        out["seed_from"] = s.seed_from
+    if s.qa_guide is not None:
+        out["qa_guide"] = s.qa_guide
+    if s.depends_on:
+        out["depends_on"] = s.depends_on
+    if s.pick:
+        out["pick"] = True
+    return out
+
+
+def step_inputs(req) -> list[str]:
+    """Files a step reads from the project (placeholders are bound after picks and checked by hash then)."""
     if isinstance(req, ImageRequest):
-        return [r.source for r in req.refs] + ([req.markup] if req.markup else [])
-    return [*(getattr(req, k) for k in req.frames), *req.images, *req.videos, *req.audios]
+        srcs = [r.source for r in req.refs] + ([req.markup] if req.markup else [])
+    elif isinstance(req, VideoRequest):
+        srcs = [*(getattr(req, k) for k in req.frames), *req.images, *req.videos, *req.audios]
+    elif isinstance(req, LocalRequest) and req.op == "provided":
+        srcs = [x for v in req.inputs.values() for x in v]
+    else:
+        srcs = []
+    return [x for x in srcs if not is_placeholder(x)]
 
 
 def refresh_inputs_sha(step: Step, root: Path) -> dict[str, str]:

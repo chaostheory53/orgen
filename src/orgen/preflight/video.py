@@ -39,6 +39,17 @@ def is_url(s: str) -> bool:
     return str(s).startswith("https://")
 
 
+PLACEHOLDERS = ("orgen-pick:", "orgen-out:")
+
+
+def placeholder_detail(s: str) -> str | None:
+    """Refs a workflow fills only after an earlier step runs (see plan.PICK): what to show instead of a size."""
+    for mark, what in (("orgen-pick:", "after the pick of"), ("orgen-out:", "every output of")):
+        if str(s).startswith(mark):
+            return f"{what} {s[len(mark):]}"
+    return None
+
+
 def resolve(root: Path, path: str) -> Path:
     """Paths in requests are relative to the project root."""
     p = Path(path)
@@ -70,9 +81,13 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
     for kind in frames:
         src = getattr(req, kind)
         p = resolve(root, src)
-        refs.append(RefLine(label=kind, source=src, detail=f"{_mb(p):.1f} MB" if p.exists() else "MISSING"))
+        refs.append(RefLine(label=kind, source=src, detail=placeholder_detail(src) or (
+            f"{_mb(p):.1f} MB" if p.exists() else "MISSING")))
     for i, v in enumerate(req.videos, 1):
-        if is_url(v):
+        if placeholder_detail(v):
+            video_s += req.duration
+            refs.append(RefLine(label=f"@Video{i}", source=v, detail=f"{placeholder_detail(v)}: counted as {req.duration}s"))
+        elif is_url(v):
             video_s += req.duration
             refs.append(RefLine(label=f"@Video{i}", source=v, detail=f"URL, length unknown: counted as {req.duration}s"))
         elif resolve(root, v).exists():
@@ -85,7 +100,8 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
             refs.append(RefLine(label=f"@Video{i}", source=v, detail="MISSING"))
     for i, f in enumerate(req.images, 1):
         p = resolve(root, f)
-        refs.append(RefLine(label=f"@Image{i}", source=f, detail=f"{_mb(p):.1f} MB, inline" if p.exists() else "MISSING"))
+        refs.append(RefLine(label=f"@Image{i}", source=f, detail=placeholder_detail(f) or (
+            f"{_mb(p):.1f} MB, inline" if p.exists() else "MISSING")))
     for i, f in enumerate(req.audios, 1):
         refs.append(RefLine(label=f"@Audio{i}", source=f, detail="URL" if is_url(f) else "local"))
 
@@ -117,7 +133,7 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
         if lim and lim.video_s:
             lo, hi = lim.video_s
             for v in req.videos:
-                if is_url(v) or not resolve(root, v).exists():
+                if is_url(v) or placeholder_detail(v) or not resolve(root, v).exists():
                     continue
                 d, p = probes[v], resolve(root, v)
                 ok_if(lo <= d.dur <= hi, f"{p.name}: {d.dur:.1f}s (each {lo}–{hi}s)")
@@ -135,7 +151,7 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
             unk(f"video reference limits (length, fps, size) not published for {caps.id}")
         if req.duration > 0 and abs(video_s / max(nv, 1) - req.duration) > 0.6:
             warns.append(f"guide lasts {video_s / nv:.1f}s but the clip is {req.duration}s: the move gets stretched or cut")
-        local = [v for v in req.videos if not is_url(v)]
+        local = [v for v in req.videos if not is_url(v) and not placeholder_detail(v)]
         if local:
             if hosting:
                 ok(f"local references hosted on {hosting}")
@@ -148,6 +164,8 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
                 bad(f"{len(big)} file(s) over the host's {host_max_mb:g} MB limit: shorten or re-encode the guide")
     for f in [getattr(req, k) for k in frames] + req.images:
         p = resolve(root, f)
+        if placeholder_detail(f):
+            continue
         if not p.exists():
             bad(f"missing file {f}")
         elif _mb(p) > IMAGE_MAX_MB:
