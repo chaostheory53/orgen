@@ -429,6 +429,38 @@ def cmd_assets(a, ctx: Ctx) -> int:
     return 0
 
 
+def cmd_workflow(a, ctx: Ctx) -> int:
+    from .workflows import (check_workflow, list_workflows, load_workflow, new_from_template)
+    proj = _project_or_none(ctx)
+    if a.wf_cmd == "new":
+        path = new_from_template(ctx.project, a.name, a.template)
+        ctx.say(f"✓ {path.relative_to(ctx.project.dir).as_posix()} (from {a.template}): edit it freely, then "
+                f"`orgen workflow check {a.name}`")
+        return 0
+    if a.wf_cmd == "list":
+        for name, desc, src in list_workflows(proj):
+            ctx.say(f"  {name:24} {desc}" + ("  (template)" if src == "template" else ""))
+        return 0
+    wf = load_workflow(proj, a.name, checked=False)
+    if a.wf_cmd == "check":
+        checks = check_workflow(wf)
+        ctx.say(*[f"{'✓' if c.status == 'ok' else '✗'} {c.text}" for c in checks])
+        return 1 if any(c.status == "bad" for c in checks) else 0
+    ctx.say(f"workflow {wf.name}: {wf.description}", "inputs:")
+    for name, slot in wf.inputs.items():
+        ctx.say(f"  {name:18} {slot.kind}{' (list)' if slot.many else ''}{' optional' if slot.optional else ''}"
+                f"{f' default {slot.default!r}' if slot.default not in (None, '') else ''}  {slot.description}")
+    ctx.say("steps:")
+    for st in wf.steps:
+        extra = [x for x in (f"for_each {st.for_each}" if st.for_each else "",
+                             f"when_missing {st.when_missing}" if st.when_missing else "",
+                             "pick" if st.pick else "", "optional" if st.optional else "") if x]
+        ctx.say(f"  {st.id:10} {st.op:8} " + "  ".join(extra))
+        for k, v in st.in_.items():
+            ctx.say(f"      in.{k} = {v}")
+    return 0
+
+
 def cmd_grid(a, ctx: Ctx) -> int:
     src = Path(a.image)
     out = split_grid(src, a.rows, a.cols, Path(a.out) if a.out else src.with_name(src.stem + "-panels"))
@@ -622,6 +654,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(f=cmd_import)
     p = sub.add_parser("assets", help="the project's registered input files and their origin")
     p.set_defaults(f=cmd_assets)
+    p = sub.add_parser("workflow", help="your workflows (copied from templates, edited freely)")
+    ws = p.add_subparsers(dest="wf_cmd", required=True)
+    q = ws.add_parser("new", help="copy a template into workflows/NAME.json")
+    q.add_argument("name")
+    q.add_argument("--from", dest="template", required=True, help="template name (see `orgen workflow list`)")
+    ws.add_parser("list", help="this project's workflows and the templates")
+    for cmd, h in (("check", "check a workflow for free: unknown references, missing params, cycles"),
+                   ("show", "a workflow's inputs and steps")):
+        q = ws.add_parser(cmd, help=h)
+        q.add_argument("name")
+    p.set_defaults(f=cmd_workflow)
     p = sub.add_parser("grid", help="grid image tools")
     gs = p.add_subparsers(dest="grid_cmd", required=True)
     q = gs.add_parser("split", help="cut a grid image into its panels")

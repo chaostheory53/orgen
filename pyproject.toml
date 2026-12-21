@@ -22,7 +22,7 @@ orgen = "orgen.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-orgen = ["presets/*.json", "presets/styles/*.json"]
+orgen = ["presets/*.json", "presets/styles/*.json", "workflows/templates/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

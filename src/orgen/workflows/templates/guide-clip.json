@@ -1,0 +1,41 @@
+{
+ "name": "guide-clip",
+ "description": "Structure frames (+ a guide video) -> AI stills -> a reference clip, drafted then finished.",
+ "inputs": {
+  "structure_frames": {"kind": "image", "many": true, "description": "frames that fix the camera and every line: a 3D render, a sketch, a photo, footage"},
+  "guide_video": {"kind": "video", "optional": true, "description": "the camera move (from Blender, a phone, anything)"},
+  "look_refs": {"kind": "image", "many": true, "optional": true, "description": "materials, light, mood"},
+  "stills": {"kind": "image", "many": true, "optional": true, "description": "approved stills you already have: the stills step is skipped"},
+  "notes": {"kind": "text", "optional": true, "default": "", "description": "anything the prompts should add"},
+  "aspect": {"kind": "text", "optional": true, "default": "16:9"},
+  "duration": {"kind": "number", "optional": true, "default": 5, "description": "clip seconds"},
+  "camera_move": {"kind": "text", "optional": true, "default": "dolly-in", "description": "camera-move preset(s), e.g. orbit-left+rise"}
+ },
+ "rules": {"structure_must_be_original": true},
+ "defaults": {
+  "image_model": "bytedance-seed/seedream-5-5",
+  "video_model": "bytedance/seedance-2.0"
+ },
+ "steps": [
+  {"id": "stills", "op": "image", "for_each": "inputs.structure_frames", "when_missing": "stills", "pick": true,
+   "in": {"structure": "each", "style": "inputs.look_refs"},
+   "params": {"prompt": "Keep the camera, framing and every line of @Image1 (structure). Take the materials and light from the other references. {notes}",
+              "takes": 2, "n": 1, "resolution": "2K", "aspect_ratio": "inputs.aspect"}},
+  {"id": "draft", "op": "video", "pick": true,
+   "in": {"videos": "inputs.guide_video", "images": "stills.picked"},
+   "params": {"prompt": "Keep every line, window and edge of the reference images exactly as they are; only the camera moves. {camera} {notes}",
+              "resolution": "480p", "takes": 2, "duration": "inputs.duration", "aspect_ratio": "inputs.aspect",
+              "qa_guide": "inputs.guide_video"}},
+  {"id": "critique", "op": "critique", "optional": true,
+   "in": {"subject": "draft.outputs"},
+   "params": {"checklist": ["geometry holds: no line, window or edge moves or melts", "materials and light match the stills", "the camera move matches the guide"],
+              "max_tokens": 400, "ceiling_usd": 0.01}},
+  {"id": "final", "op": "video",
+   "in": {"videos": "inputs.guide_video", "images": "stills.picked"},
+   "params": {"prompt": "Keep every line, window and edge of the reference images exactly as they are; only the camera moves. {camera} {notes}",
+              "resolution": "1080p", "takes": 1, "duration": "inputs.duration", "aspect_ratio": "inputs.aspect",
+              "seed": "draft.picked.seed", "qa_guide": "inputs.guide_video"}},
+  {"id": "export", "op": "export",
+   "in": {"final": "final.outputs", "stills": "stills.picked", "drafts": "draft.picked"}}
+ ]
+}

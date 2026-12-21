@@ -1,0 +1,124 @@
+"""Check a workflow for free: unknown references, ops without what they need, cycles. Runs, fetches and
+writes nothing."""
+from __future__ import annotations
+
+from ..model import Check
+from .model import PRESET_SLOTS, SLOT, Workflow, WStep, refs_in, slot_name, step_deps
+
+MAX_FOR_EACH = 50
+
+
+def _bad(text: str) -> Check:
+    return Check(status="bad", text=text)
+
+
+def _refs(wf: Workflow, st: WStep) -> list[Check]:
+    out: list[Check] = []
+    for where, d in (("in", st.in_), ("params", st.params)):
+        for key, v in d.items():
+            for r in refs_in(v):
+                if r[0] == "input" and r[1] not in wf.inputs:
+                    out.append(_bad(f"step {st.id}: {where}.{key} refers to inputs.{r[1]}, which the workflow does "
+                                    f"not declare (inputs: {', '.join(wf.inputs) or 'none'})"))
+                elif r[0] == "each" and st.for_each is None:
+                    out.append(_bad(f"step {st.id}: {where}.{key} uses `each` but the step has no for_each"))
+                elif r[0] == "step":
+                    src = wf.step(r[1])
+                    if src is None:
+                        out.append(_bad(f"step {st.id}: {where}.{key} refers to {r[1]}.{r[2]}, but there is no "
+                                        f"step {r[1]!r}"))
+                    elif r[2].startswith("picked") and not src.pick:
+                        out.append(_bad(f"step {st.id}: {where}.{key} uses {r[1]}.picked, but step {r[1]} has no "
+                                        f"`pick: true`"))
+                    elif r[1] == st.id:
+                        out.append(_bad(f"step {st.id}: {where}.{key} refers to its own outputs"))
+    return out
+
+
+def _needs(wf: Workflow, st: WStep) -> list[Check]:
+    out: list[Check] = []
+    if st.op in ("image", "video"):
+        if not (st.params.get("model") or wf.defaults.get(f"{st.op}_model")):
+            out.append(_bad(f"step {st.id}: no model (set params.model, or defaults.{st.op}_model)"))
+        if not st.params.get("prompt"):
+            out.append(_bad(f"step {st.id}: no prompt (params.prompt)"))
+    elif st.op == "critique":
+        if not st.in_.get("subject"):
+            out.append(_bad(f"step {st.id}: a critique needs in.subject (e.g. draft.outputs)"))
+    elif st.op == "export" and not st.in_:
+        out.append(_bad(f"step {st.id}: an export needs at least one input (e.g. final.outputs)"))
+    prompt = st.params.get("prompt")
+    if isinstance(prompt, str):
+        for name in SLOT.findall(prompt):
+            if name not in wf.inputs and name not in PRESET_SLOTS:
+                out.append(_bad(f"step {st.id}: the prompt uses {{{name}}}, which is neither an input nor "
+                                f"{{camera}} / {{style}}"))
+    return out
+
+
+def _slots(wf: Workflow, st: WStep) -> list[Check]:
+    out: list[Check] = []
+    if st.for_each is not None:
+        name = slot_name(st.for_each)
+        slot = wf.inputs.get(name)
+        if not st.for_each.startswith("inputs.") or slot is None or not slot.many:
+            out.append(_bad(f"step {st.id}: for_each {st.for_each} must name a list input (inputs.<slot> with "
+                            "\"many\": true)"))
+    if st.when_missing is not None:
+        name = slot_name(st.when_missing)
+        slot = wf.inputs.get(name)
+        if slot is None or not slot.optional:
+            out.append(_bad(f"step {st.id}: when_missing {name} must name an optional input"))
+    return out
+
+
+def _cycle(wf: Workflow) -> list[Check]:
+    ids = {s.id for s in wf.steps}
+    deps = {s.id: [d for d in step_deps(s) if d in ids and d != s.id] for s in wf.steps}
+    indeg = {i: len(d) for i, d in deps.items()}
+    ready = [i for i, n in indeg.items() if n == 0]
+    while ready:
+        i = ready.pop()
+        for j, d in deps.items():
+            if i in d:
+                indeg[j] -= 1
+                if indeg[j] == 0:
+                    ready.append(j)
+    left = [i for i, n in indeg.items() if n > 0]
+    if not left:
+        return []
+    # walk the remaining graph from one node until a node repeats: that is the cycle
+    path, cur = [], left[0]
+    while cur not in path:
+        path.append(cur)
+        cur = next(d for d in deps[cur] if d in left)
+    loop = path[path.index(cur):] + [cur]
+    return [_bad("cycle: " + " → ".join(loop))]
+
+
+def order(wf: Workflow) -> list[str]:
+    """Step ids in an order where every step comes after the steps it uses (file order breaks ties)."""
+    ids = [s.id for s in wf.steps]
+    deps = {s.id: [d for d in step_deps(s) if d in ids and d != s.id] for s in wf.steps}
+    done: list[str] = []
+    while len(done) < len(ids):
+        nxt = next((i for i in ids if i not in done and all(d in done for d in deps[i])), None)
+        if nxt is None:
+            raise ValueError(_cycle(wf)[0].text)
+        done.append(nxt)
+    return done
+
+
+def check_workflow(wf: Workflow) -> list[Check]:
+    out: list[Check] = []
+    seen: set[str] = set()
+    for st in wf.steps:
+        if st.id in seen:
+            out.append(_bad(f"duplicate step id {st.id!r}: each step needs its own id"))
+        seen.add(st.id)
+    for st in wf.steps:
+        out += _refs(wf, st) + _needs(wf, st) + _slots(wf, st)
+    out += _cycle(wf)
+    if not out:
+        out.append(Check(status="ok", text=f"workflow {wf.name}: {len(wf.steps)} steps, {len(wf.inputs)} inputs"))
+    return out
