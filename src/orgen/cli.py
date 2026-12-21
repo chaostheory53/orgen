@@ -413,6 +413,22 @@ def cmd_presets(a, ctx: Ctx) -> int:
     return 0
 
 
+def cmd_import(a, ctx: Ctx) -> int:
+    from .assets import import_files
+    ctx.say(*import_files(ctx.project, a.files, a.origin, a.made_with))
+    return 0
+
+
+def cmd_assets(a, ctx: Ctx) -> int:
+    from .assets import Registry
+    assets = Registry(ctx.project).assets()
+    if not assets:
+        ctx.say("no assets registered: `orgen import FILES --origin render|photo|footage|ai|unknown`")
+    for x in assets:
+        ctx.say(f"{x.path:40} {x.origin:8} {x.made_with or '-':16} {x.sha256[:8]}")
+    return 0
+
+
 def cmd_grid(a, ctx: Ctx) -> int:
     src = Path(a.image)
     out = split_grid(src, a.rows, a.cols, Path(a.out) if a.out else src.with_name(src.stem + "-panels"))
@@ -599,6 +615,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("kind", nargs="?", choices=["tasks", "styles"])
     p.add_argument("name", nargs="?")
     p.set_defaults(f=cmd_presets)
+    p = sub.add_parser("import", help="register files from anywhere with their origin (render, photo, footage, ai)")
+    p.add_argument("files", nargs="+")
+    p.add_argument("--origin", required=True, choices=["render", "photo", "footage", "ai", "unknown"])
+    p.add_argument("--made-with", dest="made_with", help="the tool that made them, e.g. Blender, agy, Midjourney")
+    p.set_defaults(f=cmd_import)
+    p = sub.add_parser("assets", help="the project's registered input files and their origin")
+    p.set_defaults(f=cmd_assets)
     p = sub.add_parser("grid", help="grid image tools")
     gs = p.add_subparsers(dest="grid_cmd", required=True)
     q = gs.add_parser("split", help="cut a grid image into its panels")
