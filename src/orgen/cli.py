@@ -486,6 +486,16 @@ def cmd_show(a, ctx: Ctx) -> int:
     return 0
 
 
+def cmd_export(a, ctx: Ctx) -> int:
+    from .export import export_plan
+    try:
+        r = export_plan(ctx.project, _need_plan(ctx, a.plan), only_picked=not a.all)
+    except ValueError as e:
+        raise Refused(str(e)) from None
+    ctx.say(f"✓ exported {len(r.files)} file(s) to {r.dir}", f"  {r.manifest.name} · {r.csv.name}")
+    return 0
+
+
 def cmd_board(a, ctx: Ctx) -> int:
     path = write_board(ctx.project)
     ctx.say(f"✓ {path}")
@@ -686,6 +696,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("show", help="a generation's model, cost, files, pick and comments")
     p.add_argument("gen")
     p.set_defaults(f=cmd_show)
+    p = sub.add_parser("export", help="copy a plan's picks (or --all takes) to exports/ with a manifest")
+    p.add_argument("plan")
+    p.add_argument("--all", action="store_true", help="every finished take, not only the picks")
+    p.set_defaults(f=cmd_export)
     p = sub.add_parser("board", help="write board.html; --serve to pick and comment in the browser")
     p.add_argument("--serve", action="store_true", help="serve it on 127.0.0.1 so picks and comments save")
     p.add_argument("--open", action="store_true", help="open it in the browser")

@@ -1,0 +1,189 @@
+"""Export a plan's picks (or every take) with a manifest: the files a person hands on, and where each came
+from. Files are copied, never moved; an existing file is never overwritten."""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import secrets
+import shutil
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .media import sha256_file
+from .picks import Picks
+from .plan import OUT, PICK, Plan, Step
+from .project import Project
+from .provenance import Generation, _secrets
+from .redact import redact_text, scrub
+
+COLUMNS = ("file", "group", "step", "take", "gen_id", "model", "provider", "seed", "cost", "cost_kind", "sha256",
+           "source", "prompt", "qa", "picked")
+
+
+@dataclass
+class ExportResult:
+    dir: Path
+    files: list[Path] = field(default_factory=list)
+    manifest: Path | None = None
+    csv: Path | None = None
+
+
+@dataclass
+class _Item:
+    src: Path
+    name: str
+    row: dict
+
+
+def qa_summary(qa: dict) -> str:
+    """A short line from gen.qa: numbers, raised flags and short words (paths left out)."""
+    parts = []
+    for k, v in (qa or {}).items():
+        if isinstance(v, bool):
+            if v:
+                parts.append(k.replace("_", " "))
+        elif isinstance(v, (int, float)):
+            parts.append(f"{k} {v:.2f}")
+        elif isinstance(v, str) and len(v) <= 40 and "/" not in v:
+            parts.append(f"{k}: {v}")
+    return "; ".join(parts)
+
+
+class _Exporter:
+    def __init__(self, project: Project, plan: Plan):
+        self.project, self.plan = project, plan
+        self.picks = Picks(project).picks()
+        self.secrets = _secrets(project)
+        self.steps = {s.id: s for s in plan.steps}
+        self.counts: dict[str, int] = {}
+
+    def gens(self, step: Step) -> list[Generation]:
+        out = []
+        for t in step.takes:
+            if t.gen_id is None:
+                continue
+            f = self.project.gens_dir / t.gen_id / "gen.json"
+            if f.exists():
+                out.append(Generation.model_validate_json(f.read_text()))
+        return out
+
+    def name(self, label: str, src: Path) -> str:
+        self.counts[label] = self.counts.get(label, 0) + 1
+        return f"{label}-{self.counts[label]}{src.suffix.lower()}"
+
+    def prompt(self, g: Generation, step: Step) -> str:
+        text = g.request.get("prompt") or getattr(step.request, "prompt", "") or ""
+        return scrub(redact_text(str(text)), self.secrets)
+
+    def outputs(self, step: Step, only_picked: bool, group: str = "") -> list[_Item]:
+        items = []
+        for g in self.gens(step):
+            if g.status != "completed":
+                continue
+            chosen = set(self.picks.get(g.id, {}).get("outputs", []))
+            for key, rel in g.outputs.items():
+                if key == "job" or key.startswith(("sheet", "qa")):
+                    continue
+                if only_picked and key not in chosen:
+                    continue
+                src = self.project.dir / rel
+                if not src.is_file():
+                    continue
+                cost, kind = (g.cost_actual, "actual") if g.cost_actual is not None else (g.cost_estimate, "estimate")
+                items.append(_Item(src=src, name=self.name(step.id, src), row={
+                    "group": group, "step": step.id, "take": g.take, "gen_id": g.id, "model": g.model,
+                    "provider": g.provider, "seed": g.seed, "cost": cost, "cost_kind": kind if cost is not None else "",
+                    "source": rel, "prompt": self.prompt(g, step), "qa": qa_summary(g.qa), "picked": key in chosen}))
+        return items
+
+    def provided(self, path: str, group: str) -> _Item:
+        src = self.project.resolve(path)
+        root = self.project.root
+        if root not in src.parents or not src.is_file():
+            raise ValueError(f"{path}: not a file in the project")
+        return _Item(src=src, name=src.name, row={
+            "group": group, "step": "provided", "take": None, "gen_id": None, "model": None, "provider": None,
+            "seed": None, "cost": 0.0, "cost_kind": "provided", "source": str(src.relative_to(root)), "prompt": "",
+            "qa": "", "picked": True})
+
+    def write(self, items: list[_Item]) -> ExportResult:
+        wf = (self.plan.workflow or "plans").split("@", 1)[0]
+        out = self.project.dir / "exports" / wf / self.plan.id
+        out.mkdir(parents=True, exist_ok=True)
+        res = ExportResult(dir=out)
+        rows = []
+        for it in items:
+            dest = _place(out, it.name, it.src)
+            res.files.append(dest)
+            rows.append({"file": dest.name, **it.row, "sha256": sha256_file(dest)})
+        rows = [{c: r.get(c) for c in COLUMNS} for r in rows]
+        res.manifest = out / "manifest.json"
+        _atomic(res.manifest, json.dumps({"plan": self.plan.id, "workflow": self.plan.workflow,
+                                          "exported": datetime.now(timezone.utc).isoformat(), "files": rows},
+                                         indent=1, ensure_ascii=False) + "\n")
+        res.csv = out / "manifest.csv"
+        tmp = out / f".manifest.{secrets.token_hex(4)}.tmp"
+        with tmp.open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=COLUMNS)
+            w.writeheader()
+            w.writerows(rows)
+        os.replace(tmp, res.csv)
+        return res
+
+
+def _atomic(path: Path, text: str) -> None:
+    tmp = path.with_name(f".{path.name}.{secrets.token_hex(4)}.tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+def _place(out: Path, name: str, src: Path) -> Path:
+    """The file in `out`: reused when the same bytes are already there, else copied to the first free name
+    (`name`, `name-2`, …). Never overwrites."""
+    sha = sha256_file(src)
+    stem, suffix = Path(name).stem, Path(name).suffix
+    for i in range(1, 1000):
+        dest = out / (name if i == 1 else f"{stem}-{i}{suffix}")
+        if dest.exists():
+            if dest.is_file() and sha256_file(dest) == sha:
+                return dest
+            continue
+        try:
+            with src.open("rb") as fi, dest.open("xb") as fo:  # "x": fails if someone made `dest` meanwhile
+                shutil.copyfileobj(fi, fo)
+        except FileExistsError:
+            continue
+        return dest
+    raise ValueError(f"too many files named like {name} in {out}")
+
+
+def export_plan(project: Project, plan: Plan, *, only_picked: bool = True) -> ExportResult:
+    """Every picked output of every generated step (all completed outputs with only_picked=False)."""
+    ex = _Exporter(project, plan)
+    items = [it for s in plan.steps if s.kind in ("image", "video") for it in ex.outputs(s, only_picked)]
+    if not items:
+        raise ValueError("nothing picked to export: pick takes first (`orgen pick GEN`), or export every take "
+                         "with --all" if only_picked else "nothing to export: no take has finished")
+    return ex.write(items)
+
+
+def run_export_step(project: Project, plan: Plan, step: Step) -> ExportResult:
+    """A workflow's export step: its groups name outputs (`orgen-out:<step>`), picks (`orgen-pick:<step>`) or
+    files the person provided."""
+    ex = _Exporter(project, plan)
+    items: list[_Item] = []
+    for group, srcs in step.request.inputs.items():
+        for src in srcs:
+            if src.startswith((OUT, PICK)):
+                sid = src.split(":", 1)[1]
+                if sid not in ex.steps:
+                    raise ValueError(f"export: no step {sid} in this plan")
+                got = ex.outputs(ex.steps[sid], only_picked=src.startswith(PICK), group=group)
+                if src.startswith(PICK) and not got:
+                    raise ValueError(f"export: {sid} has no pick yet")
+                items += got
+            else:
+                items.append(ex.provided(src, group))
+    return ex.write(items)
