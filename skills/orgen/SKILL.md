@@ -44,6 +44,13 @@ plan. You plan, quote, run what they approved, and help them review.
 | `pick` | marks a generation (or one output) as picked | no |
 | `comment` | adds a comment to a generation | no |
 | `board` | writes the project's `board.html` for review | no |
+| `list_workflows` | the project's workflows and the built-in templates | no |
+| `show_workflow` | a workflow's inputs and steps (`as_json` to edit it) | no |
+| `save_workflow` | checks a workflow and saves it as `workflows/<name>.json` | no |
+| `import_assets` | registers input files with their origin (render, photo, footage, ai) | no |
+| `continue_plan` | after the picks, submits a workflow plan's next steps under its approval | **yes** |
+| `qa` | drift score and contact sheet of a video take against its guide | no |
+| `export` | copies a plan's picks to `exports/` with a manifest (JSON and CSV) | no |
 
 ## The flow
 
@@ -58,6 +65,24 @@ plan. You plan, quote, run what they approved, and help them review.
 5. `run` the plan. It returns job ids at once; `status` follows the takes and shows previews.
 6. Review: `show` a generation, `pick` the good ones, `comment`, and `board` for the whole project.
 
+## Workflows
+
+A workflow is the person's own JSON: steps, picks and rules, planned as **one** plan with one quote and
+one approval. Start from a template (`list_workflows`, `show_workflow guide-clip as_json`), adapt it to
+them (swap a model, drop a step), and `save_workflow`. Then:
+
+1. `import_assets` the inputs with their origin: renders, photos and footage are originals; stills made
+   by other AI tools get origin `ai` (a structure image must be an original).
+2. `plan` with `workflow` and `inputs` (e.g. `{"structure_frames": ["f1.png", "f2.png"], "guide_video":
+   "move.mp4"}`); `skip: ["critique"]` leaves out an optional step. Show the quote verbatim; `approve`.
+3. `run`: it submits the first steps and pauses where someone picks (`status` says `✋ waiting`).
+4. Picks: the person picks (board, terminal), or you pick when they asked you to. One per pick step.
+5. `continue_plan`: the next steps run under the same approval. It refuses if a picked file changed,
+   the plan changed, or the rest would pass what was approved: then plan again.
+6. `qa` scores a clip against its guide; `export` hands the picks on with a manifest.
+
+See `orgen-guide-clip` for the structure frames → stills → clip workflow.
+
 If the chat closed while a plan was running, `project_status` says so; `resume` collects what was sent.
 A take marked uncertain may have been billed: orgen never resends it; check the provider's activity
 page before planning it again.
@@ -66,6 +91,9 @@ page before planning it again.
 
 `orgen suggest image …`, `orgen plan image --prompt … --ref render.png:subject`, `orgen approve PLAN`
 (the person, on their terminal), `orgen run PLAN`, `orgen status PLAN`, `orgen resume PLAN`,
-`orgen show GEN`, `orgen pick GEN [image_2]`, `orgen comment GEN "…"`, `orgen board --serve`.
+`orgen show GEN`, `orgen pick GEN [image_2]`, `orgen comment GEN "…"`, `orgen board --serve`; and for
+workflows `orgen workflow new NAME --from guide-clip`, `orgen import FILES --origin render`,
+`orgen plan --workflow NAME --in structure_frames=a.png,b.png`, `orgen continue PLAN`, `orgen qa GEN`,
+`orgen export PLAN`.
 
 See `orgen-images` and `orgen-video` for prompt patterns.
