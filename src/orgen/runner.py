@@ -27,7 +27,7 @@ except ImportError:  # Windows
 
 from .approval import Approval, is_used, mark_used, verify
 from .backends.base import ImageBackend, Job, NotSubmitted, VideoBackend
-from .budget import Ledger, Room, check_budget
+from .budget import Ledger, Room, check_budget, entry_spend
 from .hosting.base import Host, HostError
 from .jobs import collect_images, collect_take, wait_for
 from .media import sha256_file
@@ -317,6 +317,8 @@ def ready_steps(project: Project, plan: Plan) -> tuple[list[Step], list[str]]:
             continue
         missing = []
         for sid in _needs_pick(step):
+            if sid not in steps:
+                raise RunError(f"{step.id} refers to no step {sid}: plan it again")
             n = len(picked(project, plan, sid))
             if n > 1:
                 raise RunError(f"{sid} has {n} picks: {step.id} needs exactly one; unpick the others "
@@ -379,9 +381,51 @@ def effective_request(step: Step):
     return req
 
 
+def _ledger_spent(project: Project, plan: Plan) -> float:
+    """This plan's spend from the project ledger (append-only): the last line per take, its billed cost
+    else its estimate."""
+    last: dict[tuple, dict] = {}
+    for e in project.ledger.entries():
+        if e.get("plan") == plan.id:
+            last[(e.get("step"), e.get("take"))] = e
+    return sum(entry_spend(e) for e in last.values())
+
+
+def _sent_before(project: Project, plan: Plan, step: Step, take: Take) -> bool:
+    """A take that left a request or a ledger line was sent (or may have been): it is never sent again,
+    whatever the plan file now says."""
+    if (project.gens_dir / _gen_id(plan, step, take) / "request.json").exists():
+        return True
+    return any(e.get("plan") == plan.id and e.get("step") == step.id and e.get("take") == take.n
+               for e in project.ledger.entries())
+
+
+def _refuse_resend(project: Project, plan: Plan, steps: list[Step]) -> None:
+    for step in steps:
+        for take in step.takes:
+            if _sent_before(project, plan, step, take):
+                raise RunError(f"{step.id} take {take.n} was already sent once (its request or ledger line exists), "
+                               f"but the plan file says it was not: orgen never sends a take twice; plan again")
+
+
+CENT_HALF = 0.005
+
+
+def _over_approval(project: Project, plan: Plan, max_usd: float) -> str | None:
+    spent, rest = _spent(project, plan), _remainder(plan)
+    if spent + rest > max_usd + CENT_HALF:  # the approval is signed in cents (round(plan.max_usd, 2))
+        return (f"the rest would pass what was approved: plan the rest again (spent ${spent:.2f} + up to "
+                f"${rest:.2f} still to run > ${max_usd:.2f} approved)")
+    return None
+
+
 def _spent(project: Project, plan: Plan) -> float:
     """What this plan's takes cost so far: the billed cost, else the estimate (also for takes that may
-    have been sent)."""
+    have been sent); never less than the ledger says, so an edited plan file cannot hide spend."""
+    return max(_plan_spent(project, plan), _ledger_spent(project, plan))
+
+
+def _plan_spent(project: Project, plan: Plan) -> float:
     total = 0.0
     for step, t in _takes(plan):
         g = _load_gen(project, t.gen_id) if t.gen_id else None
@@ -417,7 +461,10 @@ def _run_critiques(project: Project, plan: Plan, backend, on_status: Callable[[s
     from .qa import critique_body, parse_critique, redact_body
     steps = {s.id: s for s in plan.steps}
     for step in [s for s in ready_steps(project, plan)[0] if s.kind == "critique"]:
-        req, subject = step.request, steps[step.request.subject]
+        req, subject = step.request, steps.get(step.request.subject)
+        if subject is None:
+            raise RunError(f"{step.id} refers to no step {step.request.subject}: plan it again")
+        _refuse_resend(project, plan, [step])
         uncertain = False
         for take, src in zip(step.takes, subject.takes):
             g = _load_gen(project, src.gen_id) if src.gen_id else None
@@ -502,15 +549,31 @@ def _settle(project: Project, plan: Plan, on_status: Callable[[str], None]) -> P
 
 def advance(project: Project, plan: Plan, *, backend: Backend, host: Host | None,
             on_status: Callable[[str], None] = print, sleep: Callable[[float], None] | None = None,
-            wait: bool = True, before_first_submit: Callable[[], None] | None = None) -> Plan:
-    """Run waves until the plan is done, failed or waiting for a pick. Call with the plan's lock held."""
+            wait: bool = True, before_first_submit: Callable[[], None] | None = None,
+            max_usd: float | None = None) -> Plan:
+    """Run waves until the plan is done, failed or waiting for a pick. Call with the plan's lock held.
+    With max_usd (the approval's), every paid wave is checked first: spent so far + what is left must fit."""
+    def stop_if_over(kinds: tuple[str, ...]) -> bool:
+        paid = [s for s in ready_steps(project, plan)[0] if s.kind in kinds]
+        why = _over_approval(project, plan, max_usd) if (paid and max_usd is not None) else None
+        if why:
+            plan.status = "paused_at_pick"
+            plan.save(project.plans_dir)
+            on_status(f"⏸ stopped before {', '.join(s.id for s in paid)}: {why}")
+        return bool(why)
+
     while True:
         _run_local(project, plan, on_status)
+        if stop_if_over(("critique", "image", "video")):
+            return plan
         _run_critiques(project, plan, backend, on_status)
         _run_local(project, plan, on_status)
         ready = [s for s in ready_steps(project, plan)[0] if s.kind in ("image", "video")]
         if not ready:
             return _settle(project, plan, on_status)
+        if stop_if_over(("image", "video")):
+            return plan
+        _refuse_resend(project, plan, ready)
         for step in ready:
             bind(project, plan, step)
         uploaded: list[str] = []
@@ -560,15 +623,15 @@ def continue_plan(project: Project, plan: Plan, approval: Approval, *, backend: 
                 raise RunError("inputs changed since approval, plan again")
         ready, _ = ready_steps(project, plan)
         if ready:
-            spent, rest = _spent(project, plan), _remainder(plan)
-            if spent + rest > approval.max_usd + 1e-9:
-                raise RunError(f"the rest would pass what was approved: plan the rest again (spent ${spent:.2f} "
-                               f"+ up to ${rest:.2f} still to run > ${approval.max_usd:.2f} approved)")
+            if why := _over_approval(project, plan, approval.max_usd):
+                raise RunError(why)
+            rest = _remainder(plan)
             over = [(n, v) for n, v in room.caps() if rest > v + 1e-9]
             if over:
                 raise RunError("over budget: " + "; ".join(f"${rest:.2f} is more than the ${max(v, 0):.2f} left "
                                                            f"under the {n}" for n, v in over))
-        return advance(project, plan, backend=backend, host=host, on_status=on_status, sleep=sleep, wait=wait)
+        return advance(project, plan, backend=backend, host=host, on_status=on_status, sleep=sleep, wait=wait,
+                       max_usd=approval.max_usd)
 
 
 def take_seed(step: Step, take: Take) -> int | None:
@@ -671,7 +734,7 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backe
             used.append(True)
 
         out = advance(project, plan, backend=backend, host=host, on_status=on_status, sleep=sleep, wait=wait,
-                      before_first_submit=spend)
+                      before_first_submit=spend, max_usd=approval.max_usd)
         if not used:  # nothing to submit (every step provided or local): the approval is still spent
             mark_used(approval)
         return out

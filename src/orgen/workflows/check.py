@@ -3,7 +3,7 @@ writes nothing."""
 from __future__ import annotations
 
 from ..model import Check
-from .model import PRESET_SLOTS, SLOT, Workflow, WStep, refs_in, slot_name, step_deps
+from .model import PRESET_SLOTS, SLOT, Workflow, WStep, parse_ref, refs_in, slot_name, step_deps
 
 MAX_FOR_EACH = 50
 
@@ -45,6 +45,18 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
     elif st.op == "critique":
         if not st.in_.get("subject"):
             out.append(_bad(f"step {st.id}: a critique needs in.subject (e.g. draft.outputs)"))
+        else:
+            r = parse_ref(st.in_["subject"])
+            src, copy = wf.base(r[1]) if r[0] == "step" else (None, None)
+            if src is not None and (copy is not None or src.for_each is not None or src.when_missing is not None):
+                out.append(_bad(f"step {st.id}: a critique needs the outputs of one step that is always generated "
+                                f"(not a for_each or when_missing step): {st.in_['subject']}"))
+    seed = parse_ref(st.params.get("seed"))
+    if seed[0] == "step" and seed[2] == "picked.seed":
+        src, copy = wf.base(seed[1])
+        if src is not None and (copy is not None or src.for_each is not None):
+            out.append(_bad(f"step {st.id}: takes its seed from {seed[1]}, which has a for_each: take it from "
+                            "a single step's pick (e.g. draft.picked.seed)"))
     elif st.op == "export" and not st.in_:
         out.append(_bad(f"step {st.id}: an export needs at least one input (e.g. final.outputs)"))
     prompt = st.params.get("prompt")

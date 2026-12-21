@@ -184,3 +184,16 @@ def test_cli_workflow_new_list_check_show(p, monkeypatch, capsys):
     (p.dir / "workflows" / "mine.json").write_text(json.dumps(wf))
     assert main(["workflow", "check", "mine"]) == 1
     assert "✗" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("subject", ["stills.outputs", "stills-1.outputs"])
+def test_check_critique_subject_must_be_one_generated_step(subject):
+    w = tmpl()
+    step(w, "critique")["in"]["subject"] = subject
+    assert any("critique needs the outputs of one step that is always generated" in t for t in bad(w))
+
+
+def test_check_seed_from_a_for_each_step_refused():
+    w = tmpl()
+    step(w, "final")["params"]["seed"] = "stills.picked.seed"
+    assert any("takes its seed from stills, which has a for_each" in t for t in bad(w))

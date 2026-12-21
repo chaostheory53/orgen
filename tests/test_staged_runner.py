@@ -288,3 +288,66 @@ def test_studio_continue_submits_then_collect_finishes(p, tmp_path):
     done = st.collect(plan.id, on_status=say)
     assert done.status == "done" and len(fb.submitted) == 7  # resume ran the free export step too
     assert "exported" in next(s for s in done.steps if s.id == "export").bound
+
+
+def test_continue_refuses_resend_after_plan_file_reset(p, tmp_path):
+    plan, appr = approved(p)
+    go(p, plan, appr, Fake(tmp_path, [img()] * 4))
+    pick_stills(p, plan)
+    plan = cont(p, reload(p, plan), appr, Fake(tmp_path, [vid(), vid()]))
+    for t in next(s for s in plan.steps if s.id == "draft").takes:  # someone "fixes" the plan file
+        t.status, t.job_id, t.gen_id = "pending", None, None
+    plan.status = "paused_at_pick"
+    plan.save(p.plans_dir)
+    fb = Fake(tmp_path, [vid(), vid()])
+    with pytest.raises(RunError, match="already sent once|would pass what was approved"):
+        cont(p, reload(p, plan), appr, fb)
+    assert fb.submitted == []
+
+
+def test_replay_stop_refuses_a_take_with_a_request_on_disk(p, tmp_path):
+    from orgen.runner import _refuse_resend
+    plan, appr = approved(p)
+    go(p, plan, appr, Fake(tmp_path, [img()] * 4))
+    edited = reload(p, plan)
+    s1 = next(s for s in edited.steps if s.id == "stills-1")
+    for t in s1.takes:
+        t.status, t.job_id, t.gen_id = "pending", None, None
+    with pytest.raises(RunError, match="stills-1 take 1 was already sent once"):
+        _refuse_resend(p, edited, [s1])
+    draft = next(s for s in edited.steps if s.id == "draft")
+    _refuse_resend(p, edited, [draft])  # never sent: passes
+
+
+def test_spent_counts_the_ledger_when_the_plan_file_forgets(p, tmp_path):
+    from orgen.runner import _spent
+    plan, appr = approved(p)
+    go(p, plan, appr, Fake(tmp_path, [img(cost=0.5)] * 4))
+    before = _spent(p, reload(p, plan))
+    edited = reload(p, plan)
+    for s in edited.steps:
+        for t in s.takes:
+            t.status, t.job_id, t.gen_id = "pending", None, None
+    assert before >= 2.0 and _spent(p, edited) == pytest.approx(before)
+
+
+def test_chained_paid_wave_rechecked_against_approval(p, tmp_path):
+    plan, appr = approved(p, skip=())
+    go(p, plan, appr, Fake(tmp_path, [img()] * 4))
+    pick_stills(p, plan)
+    fb, msgs = Fake(tmp_path, [vid(cost=50), vid(cost=50)]), []
+    out = cont(p, reload(p, plan), appr, fb, msgs=msgs)
+    assert len(fb.submitted) == 2 and fb.chats == []  # the critique was not sent
+    assert out.status == "paused_at_pick" and any("plan the rest again" in m for m in msgs)
+    with pytest.raises(RunError, match="the rest would pass what was approved"):
+        cont(p, reload(p, plan), appr, Fake(tmp_path, []))
+
+
+def test_unknown_step_in_plan_is_run_error(p, tmp_path):
+    plan, appr = approved(p)
+    go(p, plan, appr, Fake(tmp_path, [img()] * 4))
+    pick_stills(p, plan)
+    edited = reload(p, plan)
+    next(s for s in edited.steps if s.id == "draft").seed_from = "nope"
+    with pytest.raises(RunError, match="no step nope"):
+        ready_steps(p, edited)
