@@ -133,3 +133,28 @@ def parse_critique(text: str) -> dict:
                     return {"scores": scores, "notes": str(data.get("notes", ""))[:1000]}
                 break
     return {"scores": {}, "notes": (text or "")[:500]}
+
+
+def drift_text(qa: dict) -> str | None:
+    d = (qa or {}).get("drift")
+    if not isinstance(d, dict) or not isinstance(d.get("score"), (int, float)):
+        return None
+    return f"{'⚑' if d.get('flagged') else '✓'} drift {d['score']:.2f}"
+
+
+def critiques_by_parent(gens) -> dict[str, dict]:
+    """{scored gen id: {"mean": 0–10 | None, "notes": str}} from critique generations."""
+    out = {}
+    for g in gens:
+        c = (g.qa or {}).get("critique")
+        if not isinstance(c, dict) or not g.parents:
+            continue
+        vals = [v for v in (c.get("scores") or {}).values() if isinstance(v, (int, float))]
+        out[g.parents[0]] = {"mean": sum(vals) / len(vals) if vals else None, "notes": str(c.get("notes", ""))}
+    return out
+
+
+def critique_text(c: dict | None) -> str | None:
+    if not c:
+        return None
+    return f"critique {c['mean']:.1f}/10" if c.get("mean") is not None else "critique: no scores"

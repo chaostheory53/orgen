@@ -289,6 +289,21 @@ def _outputs(project: Project, plan: Plan, sid: str) -> list[tuple[Generation, s
     return out
 
 
+def pick_state(project: Project, plan: Plan, step: Step) -> str | None:
+    """What a step waits for, in a few words: a pick among its own takes, or a pick in an earlier step."""
+    steps = {s.id: s for s in plan.steps}
+    what = lambda sid: "image" if steps[sid].kind == "image" else "take"  # noqa: E731
+    if step.pick and _finished(step) and _ok(step):
+        n = len(picked(project, plan, step.id))
+        return (f"✋ waiting: pick one {what(step.id)}" if n == 0 else "★ picked" if n == 1
+                else f"⚠ {n} picks: keep exactly one")
+    if not _started(step) and not _finished(step) and all(_ok(steps[d]) for d in step.depends_on if d in steps):
+        missing = [sid for sid in _needs_pick(step) if sid in steps and not picked(project, plan, sid)]
+        if missing:
+            return f"waiting for a pick of {', '.join(missing)}"
+    return None
+
+
 def ready_steps(project: Project, plan: Plan) -> tuple[list[Step], list[str]]:
     """Steps not started whose dependencies ended well and whose picks are complete (exactly one each),
     and a line for each pick still missing. Two picks where one is needed refuse (RunError)."""

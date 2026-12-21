@@ -159,7 +159,37 @@ def _is_image_request(ref: str) -> bool:
     return isinstance(data, dict) and data.get("kind") == "image"
 
 
+def _workflow_inputs(a) -> dict:
+    inputs: dict = {}
+    if a.inputs:
+        try:
+            data = json.loads(Path(a.inputs).read_text())
+        except ValueError:
+            raise Refused(f"{a.inputs} is not valid JSON") from None
+        if not isinstance(data, dict):
+            raise Refused(f"{a.inputs} must hold an object of slot: value")
+        inputs.update(data)
+    for item in a.inputs_in or []:
+        slot, eq, value = item.partition("=")
+        if not eq or not slot.strip():
+            raise Refused(f"--in takes slot=value (got {item!r})")
+        inputs[slot.strip()] = value
+    return inputs
+
+
 def _plan_from_args(ctx: Ctx, a) -> Plan:
+    if getattr(a, "workflow", None):
+        if a.shot:
+            raise Refused("give either a shot or --workflow, not both")
+        used = [f"--{f.replace('_', '-')}" for f in (*IMAGE_FLAGS, "model", "res", "seed", "compare") if getattr(a, f, None)]
+        if used or a.takes != 1:
+            raise Refused(f"{', '.join(used) or '--takes'}: set these in the workflow file (`orgen workflow new`)")
+        return ctx.studio.plan(PlanSpec(workflow=a.workflow, inputs=_workflow_inputs(a), skip=a.skip or [],
+                                        max_usd=a.max_usd))
+    if getattr(a, "inputs", None) or getattr(a, "inputs_in", None) or getattr(a, "skip", None):
+        raise Refused("--in, --inputs and --skip go with --workflow")
+    if not a.shot:
+        raise Refused("give a shot, `image`, a request file, or --workflow NAME")
     if _is_image_request(a.shot):
         if a.res:
             raise Refused("--res is for video shots; images use --resolution")
@@ -192,15 +222,30 @@ def _approve(ctx: Ctx, plan: Plan) -> bool:
     return True
 
 
+def _ended(ctx: Ctx, done: Plan) -> int:
+    if done.status == "paused_at_pick":
+        ctx.say(f"⏸ plan {done.id}: paused at a pick. Pick (`orgen pick GEN`, or the board), then "
+                f"`orgen continue {done.id}`")
+        return 0
+    ctx.say(f"{'✓' if done.status == 'done' else '✗'} plan {done.id}: {done.status}")
+    return 0 if done.status == "done" else 1
+
+
 def _run(ctx: Ctx, plan: Plan) -> int:
     approval = load_approval(ctx.project.plans_dir, plan.id)
     if approval is None or plan.status == "draft":
         raise Refused(f"plan {plan.id} is not approved: run `orgen approve {plan.id}` yourself first")
     st = ctx.studio
-    st.start(plan.id, on_status=ctx.say)
-    done = st.collect(plan.id, on_status=ctx.say)
-    ctx.say(f"{'✓' if done.status == 'done' else '✗'} plan {done.id}: {done.status}")
-    return 0 if done.status == "done" else 1
+    if plan.workflow is None:  # single-op plans: submit every take, then collect (as before M4)
+        st.start(plan.id, on_status=ctx.say)
+        return _ended(ctx, st.collect(plan.id, on_status=ctx.say))
+    return _ended(ctx, st.finish(st.start(plan.id, on_status=ctx.say, wait=True), on_status=ctx.say))
+
+
+def cmd_continue(a, ctx: Ctx) -> int:
+    plan = _need_plan(ctx, a.plan)
+    st = ctx.studio
+    return _ended(ctx, st.finish(st.continue_(plan.id, on_status=ctx.say, wait=True), on_status=ctx.say))
 
 
 # ---------- commands ----------
@@ -296,9 +341,7 @@ def cmd_resume(a, ctx: Ctx) -> int:
     plan = _need_plan(ctx, a.plan)
     if not (ctx.project.plans_dir / f"{plan.id}.json").exists():  # a plan file given by path: resume saves it there
         plan.save(ctx.project.plans_dir)
-    done = ctx.studio.collect(plan.id, on_status=ctx.say)
-    ctx.say(f"{'✓' if done.status == 'done' else '✗'} plan {done.id}: {done.status}")
-    return 0 if done.status == "done" else 1
+    return _ended(ctx, ctx.studio.collect(plan.id, on_status=ctx.say))
 
 
 def _actual(ctx: Ctx, plan_id: str) -> float:
@@ -645,9 +688,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--prices", action="store_true", help="image: cheapest provider and its price per image")
     p.set_defaults(f=cmd_models)
     for name in ("plan", "check"):
-        p = sub.add_parser(name, help="pre-flight and quote a shot, `image`, or a request file; spends nothing")
-        p.add_argument("shot")
+        p = sub.add_parser(name, help="pre-flight and quote a shot, `image`, a request file or a workflow; "
+                                      "spends nothing")
+        p.add_argument("shot", nargs="?")
         _plan_flags(p)
+        g = p.add_argument_group("workflows (`orgen workflow list`)")
+        g.add_argument("--workflow", help="a workflow in workflows/ or a template, e.g. guide-clip")
+        g.add_argument("--in", action="append", dest="inputs_in", metavar="SLOT=VALUE",
+                       help="an input, e.g. structure_frames=a.png,b.png (repeatable)")
+        g.add_argument("--inputs", help="a JSON file of inputs")
+        g.add_argument("--skip", action="append", help="leave out an optional step (repeatable)")
         p.set_defaults(f=cmd_plan)
     p = sub.add_parser("approve", help="approve a plan on this terminal (signed)")
     p.add_argument("plan")
@@ -656,6 +706,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("target")
     _plan_flags(p)
     p.set_defaults(f=cmd_run)
+    p = sub.add_parser("continue", help="after picks, run a workflow plan's next steps under its approval")
+    p.add_argument("plan")
+    p.set_defaults(f=cmd_continue)
     p = sub.add_parser("resume", help="finish a plan's submitted jobs; never resubmits")
     p.add_argument("plan")
     p.set_defaults(f=cmd_resume)

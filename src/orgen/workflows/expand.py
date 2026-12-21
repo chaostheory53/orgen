@@ -57,6 +57,25 @@ def _inside(project: Project, src: str) -> str:
     return str(full.relative_to(root))
 
 
+def coerce_inputs(wf: Workflow, raw: dict) -> dict:
+    """Inputs typed as text (CLI `--in slot=value`): a comma list for a many-file slot, a number for a
+    number slot. Values that are already lists or numbers (an inputs JSON file) are kept."""
+    out = {}
+    for k, v in raw.items():
+        slot = wf.inputs.get(k)
+        if slot is not None and isinstance(v, str):
+            if slot.kind in MEDIA and slot.many:
+                v = [x.strip() for x in v.split(",") if x.strip()]
+            elif slot.kind == "number":
+                try:
+                    f = float(v)
+                except ValueError:
+                    raise ValueError(f"input {k} must be a number, not {v!r}") from None
+                v = int(f) if f.is_integer() else f
+        out[k] = v
+    return out
+
+
 def resolve_inputs(project: Project, wf: Workflow, given: dict) -> dict[str, Any]:
     """The person's inputs, checked: known names, required slots present, files inside the project."""
     unknown = sorted(set(given) - set(wf.inputs))

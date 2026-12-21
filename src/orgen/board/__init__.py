@@ -16,6 +16,7 @@ from ..project import Project
 from ..provenance import Generation
 
 CSS = """
+img.strip{height:12px;width:auto;display:block;margin:4px 0}
 body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#f6f5f2;color:#1d1d1b}
 header{padding:16px 24px;background:#1d1d1b;color:#f6f5f2}header h1{margin:0;font-size:18px}
 .note{padding:8px 24px;background:#fff6d6;border-bottom:1px solid #e9dca8}
@@ -80,7 +81,21 @@ def _media(g: Generation, picked: list[str], served: bool) -> list[str]:
     return out
 
 
-def _take(project: Project, step, take, picks: dict, comments: dict, served: bool) -> str:
+def _qa(g: Generation, crit: dict) -> list[str]:
+    from ..qa import critique_text, drift_text
+    out = []
+    d = drift_text(g.qa)
+    if d:
+        out.append(f'<div class="meta">{_e(d)}</div>')
+    if "drift" in g.outputs:
+        out.append(f'<img class="strip" src="{_src(g.outputs["drift"])}" alt="drift by moment">')
+    c = crit.get(g.id)
+    if c:
+        out.append(f'<div class="meta">{_e(critique_text(c))}: {_e(c["notes"])}</div>')
+    return out
+
+
+def _take(project: Project, step, take, picks: dict, comments: dict, served: bool, crit: dict | None = None) -> str:
     g = _gen(project, take.gen_id)
     head = f'<div class="meta">take {take.n} · {_e(take.status)} · seed {_e(take.seed)}</div>'
     if g is None:
@@ -90,8 +105,7 @@ def _take(project: Project, step, take, picks: dict, comments: dict, served: boo
              f'<div class="meta">{_e(g.status)} · {_e(g.model)}{" @ " + _e(g.provider) if g.provider else ""} · '
              f'seed {_e(g.seed)} · {_usd(g.cost_actual)} (est {_usd(g.cost_estimate)})</div>',
              f'<div class="meta">gen {_e(g.id)}</div>', *_media(g, picked, served)]
-    if g.qa:
-        lines.append('<div class="meta">QA: ' + " · ".join(f"{_e(k)} {_e(v)}" for k, v in g.qa.items()) + "</div>")
+    lines += _qa(g, crit or {})
     lines += [f'<div class="c">“{_e(c.get("text"))}” <span class="meta">({_e(c.get("by"))})</span></div>'
               for c in comments.get(g.id, [])]
     if served:
@@ -106,12 +120,25 @@ def _take(project: Project, step, take, picks: dict, comments: dict, served: boo
 def _plan(project: Project, plan: Plan, picks: dict, comments: dict, served: bool) -> str:
     out = [f'<section class="plan"><h2>plan {_e(plan.id)}</h2>',
            f'<div class="meta">{_e(plan.status)} · max {_usd(plan.max_usd)} · {_e(plan.created.isoformat())}</div>']
+    from ..qa import critiques_by_parent
+    from ..runner import pick_state
+    gens = [g for s in plan.steps for t in s.takes if t.gen_id and (g := _gen(project, t.gen_id)) is not None]
+    crit = critiques_by_parent(gens)
     for s in plan.steps:
         req = s.request
+        if s.kind == "local":
+            text = (f"provided ({sum(len(v) for v in req.inputs.values())} files, {req.origin})" if req.op == "provided"
+                    else f"{req.op}: " + ("done" if s.bound.get("exported") else "not yet"))
+            out.append(f"<h3>{_e(s.id)} · {_e(text)}</h3>")
+            continue
         where = f" @ {s.endpoint.provider_name}" if s.endpoint is not None else ""
+        state = pick_state(project, plan, s)
+        state = {"✋ waiting: pick one image": "✋ waiting for a pick (one image)",
+                 "✋ waiting: pick one take": "✋ waiting for a pick (one take)"}.get(state, state)
         out += [f"<h3>{_e(s.id)} · {_e(s.kind)} · {_e(req.model)}{_e(where)}</h3>",
+                *([f'<div class="meta">{_e(state)}</div>'] if state else []),
                 f'<div class="prompt">{_e(getattr(req, "prompt", ""))}</div>', '<div class="takes">']
-        out += [_take(project, s, t, picks, comments, served) for t in s.takes]
+        out += [_take(project, s, t, picks, comments, served, crit) for t in s.takes]
         out.append("</div>")
     out.append("</section>")
     return "\n".join(out)

@@ -38,11 +38,14 @@ class PlanSpec(BaseModel):
     seed: int | None = None
     max_usd: float | None = Field(None, gt=0)
     compare: list[str] = []
+    workflow: str | None = None  # a project workflow or a template, expanded with `inputs`
+    inputs: dict = {}
+    skip: list[str] = []
 
     @model_validator(mode="after")
     def _one_target(self):
-        if (self.shot is None) == (self.image is None):
-            raise ValueError("give exactly one of shot or image")
+        if sum(x is not None for x in (self.shot, self.image, self.workflow)) != 1:
+            raise ValueError("give exactly one of shot, image or workflow")
         return self
 
     def image_request(self) -> ImageRequest:
@@ -93,7 +96,22 @@ class Studio:
 
     # ----- plans -----
 
+    def plan_workflow(self, spec: PlanSpec) -> Plan:
+        from .workflows import load_workflow
+        from .workflows.expand import coerce_inputs, expand
+        wf = load_workflow(self.project, spec.workflow)
+        ops = {s.op for s in wf.steps if s.id not in spec.skip}
+        models = {k: fetch_catalog(k, client=self.client) for k, op in (("image", "image"), ("video", "video"),
+                                                                       ("chat", "critique")) if op in ops}
+        plan = expand(self.project, wf, coerce_inputs(wf, spec.inputs), skip=set(spec.skip), models=models,
+                      endpoints_for=self.endpoints_for(), host=pick_host(self.settings, self.client),
+                      ceiling_usd=spec.max_usd)
+        plan.save(self.project.plans_dir)
+        return plan
+
     def plan(self, spec: PlanSpec) -> Plan:
+        if spec.workflow is not None:
+            return self.plan_workflow(spec)
         if spec.image is not None:
             if spec.res:
                 raise ValueError("res is for video shots; images use resolution in the image request")
@@ -118,8 +136,9 @@ class Studio:
 
     # ----- runs -----
 
-    def start(self, plan_id: str, *, on_status: OnStatus) -> Plan:
-        """Verify the approval, check the budget, submit every take; return once they are all submitted."""
+    def start(self, plan_id: str, *, on_status: OnStatus, wait: bool = False) -> Plan:
+        """Verify the approval, check the budget, submit the first wave; return once it is submitted (with
+        wait=True: once the plan is done, failed or paused at a pick)."""
         plan = self.load_plan(plan_id)
         approval = load_approval(self.project.plans_dir, plan.id)
         if approval is None or plan.status == "draft":
@@ -127,17 +146,23 @@ class Studio:
                            f"(`orgen approve {plan.id}` on their terminal, or the approve tool in a chat)")
         return run_plan(self.project, plan, approval, backend=self.backend(),
                         host=pick_host(self.settings, self.client), key=load_or_create_key(),
-                        room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=False)
+                        room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=wait)
 
-    def continue_(self, plan_id: str, *, on_status: OnStatus) -> Plan:
-        """Submit the next wave of a plan paused at a pick, under its approval; return once submitted."""
+    def continue_(self, plan_id: str, *, on_status: OnStatus, wait: bool = False) -> Plan:
+        """Submit the next wave of a plan paused at a pick, under its approval; return once submitted (with
+        wait=True: once the plan is done, failed or paused at the next pick)."""
         plan = self.load_plan(plan_id)
         approval = load_approval(self.project.plans_dir, plan.id)
-        if approval is None:
+        if approval is None and plan.status == "paused_at_pick":
             raise RunError(f"plan {plan.id} has no approval: the person approves it first")
         return continue_plan(self.project, plan, approval, backend=self.backend(),
                              host=pick_host(self.settings, self.client), key=load_or_create_key(),
-                             room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=False)
+                             room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=wait)
+
+    def finish(self, plan: Plan, *, on_status: OnStatus) -> Plan:
+        """After a blocking run or continue: refresh the board."""
+        self._after_collect(on_status)
+        return plan
 
     def collect(self, plan_id: str, *, on_status: OnStatus) -> Plan:
         """Wait for every submitted take, download, write provenance and ledgers. Never resubmits."""
@@ -160,10 +185,34 @@ class Studio:
         return sum(spend_by_job([e for e in self.project.ledger.entries() if e.get("plan") == plan_id]).values())
 
     def status_lines(self, plan: Plan) -> list[str]:
+        from .qa import critique_text, critiques_by_parent, drift_text
+        from .runner import _load_gen, pick_state
         mx = f"${plan.max_usd:.2f}" if plan.max_usd is not None else "?"
-        out = [f"plan {plan.id} · {plan.status} · max {mx}"]
+        out = [f"plan {plan.id} · {plan.status} · max {mx}" + (f" · workflow {plan.workflow}" if plan.workflow else "")]
+        gens = {t.gen_id: g for s in plan.steps for t in s.takes
+                if t.gen_id and (g := _load_gen(self.project, t.gen_id)) is not None}
+        crit = critiques_by_parent(gens.values())
+        workflow = plan.workflow is not None
         for s in plan.steps:
+            if s.kind == "local":
+                r = s.request
+                if r.op == "provided":
+                    out.append(f"  {s.id}: provided ({sum(len(v) for v in r.inputs.values())} files, {r.origin})")
+                else:
+                    done = s.bound.get("exported")
+                    out.append(f"  {s.id} · {r.op} · " + (f"done → {done}" if done else
+                                                         f"after {', '.join(s.depends_on) or 'nothing'}"))
+                continue
+            if workflow:
+                parts = [s.id, s.kind, s.source]
+                if s.depends_on:
+                    parts.append(f"after {', '.join(s.depends_on)}")
+                state = pick_state(self.project, plan, s)
+                out.append("  " + " · ".join(parts + ([state] if state else [])))
             for t in s.takes:
-                out.append(f"  {s.id} take {t.n}: {t.status} job={t.job_id or '-'} seed={t.seed} gen={t.gen_id or '-'}")
+                g = gens.get(t.gen_id)
+                qa = [x for x in ((drift_text(g.qa), critique_text(crit.get(g.id))) if g else ()) if x]
+                out.append(f"  {s.id} take {t.n}: {t.status} job={t.job_id or '-'} seed={t.seed} gen={t.gen_id or '-'}"
+                           + (f"  {' · '.join(qa)}" if qa else ""))
         return out
 
