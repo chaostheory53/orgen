@@ -303,7 +303,7 @@ class _Expander:
         model = self.model(st, "critique")
         raw = next((m for m in self.models.get("chat", []) if m.get("id") == model), None)
         if raw is None:
-            raise ValueError(f"step {st.id}: unknown chat model {model!r}: run `orgen catalog --kind chat`")
+            raise ValueError(f"step {st.id}: unknown chat model {model!r}: run `orgen models --kind chat` (MCP: `catalog` kind chat)")
         caps = chat_caps(raw)
         r = parse_ref(st.in_.get("subject"))
         subject = r[1]

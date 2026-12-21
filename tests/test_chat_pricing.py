@@ -64,5 +64,5 @@ def test_critique_variable_price_is_unknown():
 def test_critique_text_only_model_is_bad_check():
     c = chat_caps(MODELS["prime-intellect/intellect-4"])
     assert [x.text for x in critique_checks(c) if x.status == "bad"] == [
-        "prime-intellect/intellect-4 cannot read images: pick a model with image input (`catalog --kind chat`)"]
+        "prime-intellect/intellect-4 cannot read images: pick a model with image input (`orgen models --kind chat`, or MCP `catalog` kind chat)"]
     assert critique_checks(chat_caps(MODELS["google/gemini-2.5-flash-lite"]))[0].status == "ok"

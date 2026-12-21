@@ -169,9 +169,10 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
 
     @tool(READ_ONLY)
     def catalog(kind: str = "video", refresh: bool = False, project: str | None = None) -> str:
-        """Live models for a kind (video or image): what each takes, its limits and prices. Free."""
-        if kind not in ("video", "image"):
-            raise ValueError("kind is video or image")
+        """Live models for a kind (video, image, or chat for critique models): what each takes, its limits and
+        prices. Free."""
+        if kind not in ("video", "image", "chat"):
+            raise ValueError("kind is video, image or chat")
         return o.cli(["models", f"--kind={kind}", *(["--prices"] if kind == "image" else []),
                       *(["--refresh"] if refresh else [])], project)
 

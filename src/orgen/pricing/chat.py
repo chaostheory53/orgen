@@ -15,7 +15,7 @@ CHARS_PER_TOKEN = 4
 def critique_checks(caps: ChatCaps) -> list[Check]:
     if "image" not in caps.input_modalities:
         return [Check(status="bad", text=f"{caps.id} cannot read images: pick a model with image input "
-                                         "(`catalog --kind chat`)")]
+                                         "(`orgen models --kind chat`, or MCP `catalog` kind chat)")]
     return [Check(status="ok", text=f"{caps.id} reads images")]
 
 
