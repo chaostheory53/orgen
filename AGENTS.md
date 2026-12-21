@@ -12,6 +12,8 @@ orgen MCP server.
    approve page in their browser. Never answer it, never fetch or open the page, never run
    `orgen approve` (it needs the person's own terminal).
 4. **Never call `run` without a fresh approval** of that exact plan. Any change means plan again.
+   `continue_plan` carries a workflow plan on after its picks under the approval it ran with; if it
+   refuses, plan again.
 5. **Respect workflow rules**; files made by other AI tools are registered with origin `ai`.
 6. **Adapt the person's workflow** (their JSON) instead of forcing a template.
 7. **Never print `.env`**, keys, tokens or signed output URLs, and never commit them.
@@ -24,7 +26,7 @@ orgen MCP server.
   `orgen approve` is the person's.
 
 The tool list and the flow are in `skills/orgen/SKILL.md`; prompt patterns are in
-`skills/orgen-images/SKILL.md` and `skills/orgen-video/SKILL.md`.
+`skills/orgen-images/SKILL.md` and `skills/orgen-video/SKILL.md`; the guide-clip workflow is in `skills/orgen-guide-clip/SKILL.md`.
 
 ## Developing orgen
 

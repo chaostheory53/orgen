@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILLS = ["orgen", "orgen-images", "orgen-video"]
+SKILLS = ["orgen", "orgen-images", "orgen-video", "orgen-guide-clip"]
 
 
 def _front(text: str) -> dict[str, str]:

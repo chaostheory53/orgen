@@ -249,3 +249,43 @@ def test_m3_plans_still_load_and_hash_the_same():
     from orgen.plan import plan_hash
     assert plan_hash(plan) == "6546be1992a459bcb980c27b36a70df6cf3af71a72174ac4f4902a81255ccd21"  # as of M3
     assert plan.steps[0].op == "video" and plan.steps[0].source == "generated" and plan.steps[0].bound == {}
+
+
+def frames_mode(first="stills-1.picked", last="stills-2.picked"):
+    def edit(d):
+        for s in d["steps"]:
+            if s["id"] in ("draft", "final"):
+                s["in"] = {"first_frame": first, **({"last_frame": last} if last else {})}
+                s["params"].pop("qa_guide", None)
+    return wf(edit)
+
+
+def test_expand_frames_mode_edit_names_one_copy_each(p):
+    plan = run_expand(p, {"structure_frames": ["frame1.png", "frame2.png"], "look_refs": ["look.png"]},
+                      w=frames_mode())
+    d = st(plan, "draft")
+    assert d.request.first_frame == f"{PICK}stills-1" and d.request.last_frame == f"{PICK}stills-2"
+    assert d.request.mode == "frames" and set(d.depends_on) == {"stills-1", "stills-2"}
+    assert ids(plan).index("draft") > ids(plan).index("stills-2")
+
+
+def test_expand_frames_mode_with_provided_stills(p):
+    for n in ("a", "b"):
+        tiny_png(p.root, size=(640, 360), name=f"still_{n}.png")
+    import_files(p, [p.root / "still_a.png", p.root / "still_b.png"], "ai", "agy")
+    plan = run_expand(p, {"structure_frames": ["frame1.png"], "stills": ["still_a.png", "still_b.png"]},
+                      w=frames_mode())
+    d = st(plan, "draft")
+    assert d.request.first_frame == "still_a.png" and d.request.last_frame == "still_b.png"
+
+
+def test_expand_copy_ref_out_of_range(p):
+    with pytest.raises(ValueError, match="stills has 2 copies: there is no stills-3"):
+        run_expand(p, {"structure_frames": ["frame1.png", "frame2.png"]}, w=frames_mode(last="stills-3.picked"))
+
+
+def test_check_copy_ref_needs_a_for_each_step():
+    from orgen.workflows import check_workflow
+    w = frames_mode(first="draft-1.outputs", last=None)
+    bad = [c.text for c in check_workflow(w) if c.status == "bad"]
+    assert any("there is no step 'draft-1'" in t for t in bad)

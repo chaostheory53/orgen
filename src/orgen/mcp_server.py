@@ -206,7 +206,8 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
 
     @tool(READ_ONLY)
     def list_presets(kind: str | None = None, name: str | None = None, project: str | None = None) -> str:
-        """Image task and style presets (kind: tasks or styles); with a name, that preset in full. Free."""
+        """Image task, style and camera-move presets (kind: tasks, styles or camera); with a name, that preset
+        in full. Free."""
         args = ["presets", *([_word(kind, "kind")] if kind else []), *([_word(name, "name")] if name else [])]
         return o.cli(args, project)
 

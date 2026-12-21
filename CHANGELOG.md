@@ -1,5 +1,28 @@
 # Changelog
 
+## M4: workflows, guide-clip, QA, export
+
+- Workflows: your own JSON of image, video, critique and export steps, planned as one plan with one
+  quote and one approval. `for_each` (one step per input file, up to 50), `when_missing` (a step is
+  skipped and free when you bring its files), `pick` steps, `<step>.picked` / `<step>.outputs` /
+  `<step>-<n>.picked` references, `{camera}` and `{notes}` in prompts. `orgen workflow list|show|new|check`.
+- Staged runs: a workflow plan runs until a pick, `orgen continue` / `continue_plan` carries on under
+  the same approval (exactly one pick per pick step; refused if a picked file changed, the plan
+  changed, or spent + remaining would pass what was approved). The final takes the picked draft's seed.
+- The `guide-clip` template and the `orgen-guide-clip` skill.
+- Assets: `orgen import FILES --origin render|photo|footage|ai|unknown [--made-with X]`; the
+  `structure_must_be_original` rule refuses AI files and orgen outputs as structure.
+- QA: a drift score (mean SSIM of edge maps at 6 moments, flagged under 0.35) and a guide-vs-clip sheet
+  for every video take with a guide, free; a paid critique step (a vision model per take, priced `?`
+  under a per-call ceiling); `orgen qa GEN`. Shown in `status`, `show` and the board.
+- Export: `orgen export PLAN [--all]` and the export step: files to `exports/` with `manifest.json` and
+  `manifest.csv` (where each came from, its cost, QA).
+- Camera-move presets (`orgen presets camera`).
+- MCP: `list_workflows`, `show_workflow`, `save_workflow`, `import_assets`, `continue_plan`, `qa`,
+  `export`; `plan` takes `workflow`, `inputs`, `skip`; resources for the templates and camera presets.
+- Status and board show each step's pick state, drift, critique and local steps.
+- M3 review minors picked up (see the M4 plan, R11).
+
 ## M3: MCP server, approvals in chat, previews, skills, board
 
 - `orgen mcp`: a stdio MCP server (optional extra: `pip install 'orgen[mcp]'`). Tools: `catalog`,

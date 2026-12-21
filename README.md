@@ -70,6 +70,40 @@ from published figures (for example a model billed per token whose tokens per im
 published) shows as `?`; approve it with a ceiling, `--max-usd`. Video shots compare too:
 `orgen plan s01 --compare <model-b>`.
 
+## Workflows
+
+A workflow is your own JSON: steps (image, video, critique, export), where people pick, and rules. It is
+planned as **one** plan with one quote and one approval, runs until the first pick, and carries on under
+the same approval after you pick. Start from the built-in template and make it yours:
+
+```bash
+orgen workflow list                               # yours and the templates
+orgen workflow new my-clip --from guide-clip      # copies the template into workflows/my-clip.json
+orgen workflow check my-clip                      # free: unknown ops, bad references, missing inputs
+orgen import renders/*.png --origin render --made-with Blender   # register inputs and where they came from
+orgen import stills/*.png --origin ai --made-with <tool>          # files from other AI tools are `ai`
+orgen plan --workflow my-clip --in structure_frames=renders/f1.png,renders/f2.png \
+    --in guide_video=move.mp4 --in look_refs=look.jpg [--skip critique]
+orgen approve <plan-id> && orgen run <plan-id>    # stops at the first pick: ⏸ paused at a pick
+orgen pick <gen-id> image_1                       # one pick per pick step (board, terminal or agent)
+orgen continue <plan-id>                          # the next steps, under the same approval
+orgen qa <gen-id> [--guide move.mp4]              # drift score and contact sheet against the guide (free)
+orgen export <plan-id> [--all]                    # picks to exports/ with manifest.json and .csv
+orgen presets camera                              # camera-move presets for {camera}
+```
+
+**guide-clip** (structure frames + an optional guide video → AI stills → a drafted, then finished,
+reference clip): one image pass per structure frame, a pick each; a 480p draft with 2 takes, each scored
+for drift against the guide (mean SSIM of edge maps, flagged under 0.35) and optionally critiqued by a
+cheap vision model; a pick; a 1080p final with the picked draft's seed; an export. Stills you already
+have skip the stills step (`--in stills=a.png,b.png`) and cost nothing. A structure frame must be an
+original (render, photo, footage): a file registered as `ai`, or an orgen output, is refused.
+
+`continue` refuses if a picked file changed, the plan changed, or what was spent plus what is left
+would pass what you approved: then plan again. The critique's price is `?` (its tokens are not
+known in advance) under a per-call ceiling set in the workflow. Inputs with a comma in the file name go
+in `--inputs inputs.json` instead of `--in`.
+
 ## Use from an agent (MCP)
 
 `orgen mcp` runs a stdio MCP server over the same core as the CLI, so a chat and a terminal show the
@@ -111,10 +145,12 @@ write `~/.config/orgen/config.json` (to add its own client to the elicitation li
 ## Skills
 
 `skills/orgen` (the rules and the tool flow), `skills/orgen-images` and `skills/orgen-video` (prompt
-patterns) are Claude Code skills. Copy or symlink them into `~/.claude/skills/`:
+patterns) and `skills/orgen-guide-clip` (the guide-clip workflow) are Claude Code skills. Copy or
+symlink them into `~/.claude/skills/`:
 
 ```bash
-ln -s "$PWD/skills/orgen" "$PWD/skills/orgen-images" "$PWD/skills/orgen-video" ~/.claude/skills/
+ln -s "$PWD/skills/orgen" "$PWD/skills/orgen-images" "$PWD/skills/orgen-video" \
+    "$PWD/skills/orgen-guide-clip" ~/.claude/skills/
 ```
 
 `AGENTS.md` carries the same rules for other agents.

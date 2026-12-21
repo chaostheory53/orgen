@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from ..model import safe_id
 
 OPS = ("image", "video", "critique", "export")
+COPY = re.compile(r"^(.+)-(\d+)$")
 STEP_REF = re.compile(r"^([\w.@-]+?)\.(outputs|picked|picked\.seed)$")
 SLOT = re.compile(r"\{(\w+)\}")
 PRESET_SLOTS = {"camera", "style"}
@@ -53,6 +54,17 @@ class Workflow(BaseModel):
     def step(self, sid: str) -> WStep | None:
         return next((s for s in self.steps if s.id == sid), None)
 
+    def base(self, sid: str) -> tuple[WStep | None, int | None]:
+        """The step a reference names, and the copy: `stills` → (stills, None); `stills-2` → (stills, 2) when
+        stills has a for_each (copy 2 is the plan's step stills-2)."""
+        st = self.step(sid)
+        if st is not None:
+            return st, None
+        m = COPY.match(sid)
+        if m and (st := self.step(m.group(1))) is not None and st.for_each is not None and int(m.group(2)) >= 1:
+            return st, int(m.group(2))
+        return None, None
+
 
 Ref = tuple  # ("input", slot) | ("each",) | ("step", id, "outputs" | "picked" | "picked.seed") | ("literal", value)
 
@@ -75,12 +87,18 @@ def refs_in(value: Any) -> list[Ref]:
     return [r for x in items if (r := parse_ref(x))[0] != "literal"]
 
 
-def step_deps(st: WStep) -> list[str]:
+def step_deps(st: WStep, wf: "Workflow | None" = None) -> list[str]:
+    """The workflow steps a step uses (a copy reference such as stills-2 counts as its step, stills)."""
     deps: list[str] = []
     for v in [*st.in_.values(), *st.params.values()]:
         for r in refs_in(v):
-            if r[0] == "step" and r[1] not in deps:
-                deps.append(r[1])
+            if r[0] != "step":
+                continue
+            sid = r[1]
+            if wf is not None and (b := wf.base(sid)[0]) is not None:
+                sid = b.id
+            if sid not in deps:
+                deps.append(sid)
     return deps
 
 

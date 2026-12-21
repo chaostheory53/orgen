@@ -23,14 +23,14 @@ def _refs(wf: Workflow, st: WStep) -> list[Check]:
                 elif r[0] == "each" and st.for_each is None:
                     out.append(_bad(f"step {st.id}: {where}.{key} uses `each` but the step has no for_each"))
                 elif r[0] == "step":
-                    src = wf.step(r[1])
+                    src, _ = wf.base(r[1])
                     if src is None:
                         out.append(_bad(f"step {st.id}: {where}.{key} refers to {r[1]}.{r[2]}, but there is no "
                                         f"step {r[1]!r}"))
                     elif r[2].startswith("picked") and not src.pick:
                         out.append(_bad(f"step {st.id}: {where}.{key} uses {r[1]}.picked, but step {r[1]} has no "
                                         f"`pick: true`"))
-                    elif r[1] == st.id:
+                    elif src.id == st.id:
                         out.append(_bad(f"step {st.id}: {where}.{key} refers to its own outputs"))
     return out
 
@@ -74,7 +74,7 @@ def _slots(wf: Workflow, st: WStep) -> list[Check]:
 
 def _cycle(wf: Workflow) -> list[Check]:
     ids = {s.id for s in wf.steps}
-    deps = {s.id: [d for d in step_deps(s) if d in ids and d != s.id] for s in wf.steps}
+    deps = {s.id: [d for d in step_deps(s, wf) if d in ids and d != s.id] for s in wf.steps}
     indeg = {i: len(d) for i, d in deps.items()}
     ready = [i for i, n in indeg.items() if n == 0]
     while ready:
@@ -99,7 +99,7 @@ def _cycle(wf: Workflow) -> list[Check]:
 def order(wf: Workflow) -> list[str]:
     """Step ids in an order where every step comes after the steps it uses (file order breaks ties)."""
     ids = [s.id for s in wf.steps]
-    deps = {s.id: [d for d in step_deps(s) if d in ids and d != s.id] for s in wf.steps}
+    deps = {s.id: [d for d in step_deps(s, wf) if d in ids and d != s.id] for s in wf.steps}
     done: list[str] = []
     while len(done) < len(ids):
         nxt = next((i for i in ids if i not in done and all(d in done for d in deps[i])), None)

@@ -13,7 +13,6 @@ from orgen.mcp_server import build_server  # noqa: E402
 from orgen.project import Project  # noqa: E402
 
 from .conftest import tiny_png, tiny_video  # noqa: E402
-from .test_cli import plans  # noqa: E402
 from .test_cli_workflow import wproj  # noqa: E402,F401
 from .test_cli_image import iproj, proj  # noqa: E402,F401
 from .test_mcp_approve import Opener, answer, approve, client  # noqa: E402

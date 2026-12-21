@@ -148,22 +148,35 @@ class _Expander:
         if r[0] == "input":
             return self.inputs.get(r[1])
         sid, what = r[1], r[2]
+        base, copy = self.wf.base(sid)
+        sid = base.id if base is not None else sid
         if sid in self.skip:
-            raise ValueError(f"step {st.id} uses {sid}.{what}, but {sid} is skipped")
+            raise ValueError(f"step {st.id} uses {r[1]}.{what}, but {sid} is skipped")
         if what == "picked.seed":
             return None  # bound at run time from the picked take (Step.seed_from)
-        if sid in self.provided:
-            return list(self.provided[sid])
         mark = PICK if what == "picked" else OUT
-        return [f"{mark}{s.id}" for s in self.instances[sid]]
+        got = list(self.provided[sid]) if sid in self.provided else [f"{mark}{s.id}" for s in self.instances[sid]]
+        if copy is None:
+            return got
+        if copy > len(got):
+            raise ValueError(f"step {st.id} uses {r[1]}.{what}, but {sid} has {len(got)} "
+                             f"cop{'y' if len(got) == 1 else 'ies'}: there is no {r[1]}")
+        return got[copy - 1]
 
     def deps(self, st: WStep) -> list[str]:
         out: list[str] = []
         for v in [*st.in_.values(), *st.params.values()]:
             for x in (v if isinstance(v, list) else [v]):
                 r = parse_ref(x)
-                if r[0] == "step" and r[1] in self.instances:
-                    out += [s.id for s in self.instances[r[1]] if s.id not in out]
+                if r[0] != "step":
+                    continue
+                base, copy = self.wf.base(r[1])
+                if base is None or base.id not in self.instances:
+                    continue
+                made = self.instances[base.id]
+                for s in (made if copy is None else made[copy - 1:copy]):
+                    if s.id not in out:
+                        out.append(s.id)
         return out
 
     def seed_from(self, st: WStep) -> str | None:

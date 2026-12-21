@@ -406,6 +406,24 @@ with agy)` and costs nothing for that step.
   AI tools with origin `ai`.
 - **If no guide video is given**, step 2 uses frames mode (start + end still) or a camera-move preset.
 
+**As built in M4** (rulings R1–R10 of `docs/plans/2026-12-19-orgen-m4-workflows.md`):
+- A workflow plan is one plan, one quote and one approval. It runs in waves and pauses at each pick;
+  `continue` carries on under the same approval while spent + the rest stays within what was approved
+  and the project and rolling caps (R1). Steps that need no pick (the critique) run on by themselves.
+- The critique is the only paid QA: a chat call per take of its subject, priced `?` under a per-call
+  ceiling the workflow sets, and stored as its own generation (R2).
+- Exactly one pick per pick step, each `for_each` copy on its own (R4). Picked refs and seeds are
+  placeholders (`orgen-pick:<step>`, `seed_from`) bound at run time in `Step.bound`, which is not hashed,
+  so the approval still verifies after the picks (R5). `<step>-<n>.picked` names copy n.
+- Imports record origin and tool, and copy outside files into `assets/` (R6). `in` takes `inputs.<slot>`,
+  `<step>.outputs`, `<step>.picked`, `each` or a literal; prompts fill `{slot}`, `{camera}`, `{style}`
+  and nothing else (R7).
+- With no guide video the draft runs in reference mode with the camera preset's words; frames mode is a
+  one-line edit of the person's copy (`first_frame`/`last_frame` from `stills-1.picked`/`stills-2.picked`),
+  documented in the `orgen-guide-clip` skill (R8).
+- QA in M4 is the free sheet and drift score plus the paid critique (R9). The generic `--draft`/`--final`
+  profiles, casts, T2/T3 and more video ops wait (R10).
+
 **T2 `product-ugc`** (product photo → ad set).
 - **Inputs:** packshot(s) (any source), product brief, formats, hooks (list), aspects (9:16, 1:1,
   4:5), languages (list), and optional `scene_stills`.
