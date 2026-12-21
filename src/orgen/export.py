@@ -15,7 +15,7 @@ from .media import sha256_file
 from .picks import Picks
 from .plan import OUT, PICK, Plan, Step
 from .project import Project
-from .provenance import Generation, _secrets
+from .provenance import Generation, _secrets, media_keys
 from .redact import redact_text, scrub
 
 COLUMNS = ("file", "group", "step", "take", "gen_id", "model", "provider", "seed", "cost", "cost_kind", "sha256",
@@ -83,9 +83,8 @@ class _Exporter:
             if g.status != "completed":
                 continue
             chosen = set(self.picks.get(g.id, {}).get("outputs", []))
-            for key, rel in g.outputs.items():
-                if key == "job" or key.startswith(("sheet", "qa")):
-                    continue
+            for key in media_keys(step.kind, g):
+                rel = g.outputs[key]
                 if only_picked and key not in chosen:
                     continue
                 src = self.project.dir / rel

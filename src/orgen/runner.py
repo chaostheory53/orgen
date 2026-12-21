@@ -4,7 +4,12 @@ ledgers.
 
 A take moves pending → submitting → submitted (has a job id) → completed | failed | …, or ends as
 not_sent (no job can exist) or uncertain (a job may exist and may be billed). orgen never resends an
-uncertain take, and `resume` collects every take that has a job id."""
+uncertain take, and `resume` collects every take that has a job id.
+
+A workflow plan runs in waves: the steps that are ready are submitted and collected, free local steps
+(export) run at once, and the plan pauses where a person picks (`paused_at_pick`). `continue_plan` binds
+the picks and runs the next wave under the same approval: the approval must still verify, every picked
+file must be the output its generation recorded, and the rest must fit what was approved."""
 from __future__ import annotations
 
 import json
@@ -29,10 +34,12 @@ from .media import sha256_file
 from .ops.image_body import build_image_body, ref_urls_for
 from .ops.video_body import build_video_body
 from .paths import global_ledger_path
-from .plan import Plan, Step, Take, refresh_inputs_sha
+from .picks import Picks
+from .plan import OUT, PICK, Plan, Step, Take, is_placeholder, refresh_inputs_sha
 from .preflight.video import is_url
 from .project import Project
-from .provenance import Generation, write_generation
+from .model import ImageRequest, Ref, VideoRequest
+from .provenance import Generation, media_keys, write_generation
 from .redact import redact_json
 
 ACTIVITY = "check openrouter.ai/activity before resubmitting"
@@ -99,12 +106,13 @@ def _lock(project: Project, plan: Plan) -> Iterator[None]:
         os.close(fd)
 
 
-def _host_all(project: Project, plan: Plan, host: Host | None, uploaded: list[str]) -> dict[str, str]:
+def _host_all(project: Project, steps: list[Step], host: Host | None, uploaded: list[str]) -> dict[str, str]:
     urls: dict[str, str] = {}
-    for step in plan.steps:
+    for step in steps:
         if step.kind != "video":  # image references travel inline as data URLs
             continue
-        for src in [*step.request.videos, *step.request.audios]:
+        req = effective_request(step)
+        for src in [*req.videos, *req.audios]:
             if is_url(src) or src in urls:
                 continue
             if host is None:
@@ -185,37 +193,316 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
     on_status(f"  {step.id} take {take.n}: {st.status}" + (f" → {shown}" if shown else ""))
 
 
-def _close(project: Project, plan: Plan) -> Plan:
-    plan.status = "done" if any(t.status == "completed" for _, t in _takes(plan)) else "failed"
+RUNNING = ("pending", "submitting", "submitted")
+
+
+def _started(step: Step) -> bool:
+    return any(t.status != "pending" or t.job_id for t in step.takes)
+
+
+def _finished(step: Step) -> bool:
+    """Nothing more will happen to the step: every take ended, or a free local step ran."""
+    if step.kind == "local":
+        return step.source == "provided" or "exported" in step.bound
+    if step.kind == "critique":
+        return "critiqued" in step.bound
+    return bool(step.takes) and all(t.status not in RUNNING for t in step.takes)
+
+
+def _ok(step: Step) -> bool:
+    return _finished(step) and (step.kind in ("local", "critique") or any(t.status == "completed" for t in step.takes))
+
+
+def _load_gen(project: Project, gen_id: str) -> Generation | None:
+    f = project.gens_dir / gen_id / "gen.json"
+    return Generation.model_validate_json(f.read_text()) if f.exists() else None
+
+
+def _sources(req) -> list[str]:
+    if isinstance(req, ImageRequest):
+        return [r.source for r in req.refs] + ([req.markup] if req.markup else [])
+    if isinstance(req, VideoRequest):
+        return [*(getattr(req, k) for k in req.frames), *req.images, *req.videos, *req.audios]
+    if getattr(req, "kind", None) == "local":
+        return [x for v in req.inputs.values() for x in v]
+    if getattr(req, "kind", None) == "critique":
+        return [f"{OUT}{req.subject}"]
+    return []
+
+
+def _needs_pick(step: Step) -> list[str]:
+    out = [src[len(PICK):] for src in _sources(step.request) if src.startswith(PICK)]
+    if step.seed_from:
+        out.append(step.seed_from)
+    return list(dict.fromkeys(out))
+
+
+def picked(project: Project, plan: Plan, sid: str) -> list[tuple[Generation, str]]:
+    """The picked outputs of a step of this plan: (generation, output key). Picks of other plans' or other
+    steps' generations are not counted."""
+    step = next((s for s in plan.steps if s.id == sid), None)
+    if step is None:
+        return []
+    picks = Picks(project).picks()
+    out = []
+    for t in step.takes:
+        entry = picks.get(t.gen_id or "")
+        if not entry:
+            continue
+        g = _load_gen(project, t.gen_id)
+        if g is None or g.plan_id != plan.id or g.step_id != sid:
+            continue
+        chosen = set(entry.get("outputs", []))
+        out += [(g, k) for k in media_keys(step.kind, g) if k in chosen]
+    return out
+
+
+def _outputs(project: Project, plan: Plan, sid: str) -> list[tuple[Generation, str]]:
+    step = next(s for s in plan.steps if s.id == sid)
+    out = []
+    for t in step.takes:
+        g = _load_gen(project, t.gen_id) if t.gen_id else None
+        if g is not None and g.status == "completed":
+            out += [(g, k) for k in media_keys(step.kind, g)]
+    return out
+
+
+def ready_steps(project: Project, plan: Plan) -> tuple[list[Step], list[str]]:
+    """Steps not started whose dependencies ended well and whose picks are complete (exactly one each),
+    and a line for each pick still missing. Two picks where one is needed refuse (RunError)."""
+    steps = {s.id: s for s in plan.steps}
+    ready, waiting = [], []
+    for step in plan.steps:
+        if _started(step) or _finished(step):
+            continue
+        deps = [steps[d] for d in step.depends_on if d in steps]
+        if not all(_ok(d) for d in deps):
+            continue
+        missing = []
+        for sid in _needs_pick(step):
+            n = len(picked(project, plan, sid))
+            if n > 1:
+                raise RunError(f"{sid} has {n} picks: {step.id} needs exactly one; unpick the others "
+                               f"(`orgen pick GEN --unpick`)")
+            if n == 0:
+                missing.append(sid)
+        for sid in missing:
+            line = f"  waiting: pick one {'image' if steps[sid].kind == 'image' else 'take'} of {sid}"
+            if line not in waiting:
+                waiting.append(line)
+        if not missing:
+            ready.append(step)
+    return ready, waiting
+
+
+def bind(project: Project, plan: Plan, step: Step) -> None:
+    """Fill step.bound with the files (and seed) its placeholders stand for. Every file must be the output
+    its generation recorded (by sha256); otherwise RunError and nothing is bound."""
+    refs: dict[str, list[str]] = {}
+    for src in _sources(step.request):
+        if not is_placeholder(src) or src in refs:
+            continue
+        sid = src.split(":", 1)[1]
+        pairs = picked(project, plan, sid) if src.startswith(PICK) else _outputs(project, plan, sid)
+        if src.startswith(PICK) and len(pairs) != 1:
+            raise RunError(f"{sid} has {len(pairs)} picks: {step.id} needs exactly one")
+        paths = []
+        for g, key in pairs:
+            f = project.dir / g.outputs[key]
+            if not f.is_file() or sha256_file(f) != g.output_sha.get(key):
+                raise RunError(f"picked file changed since it was made: {g.outputs[key]} (plan again)")
+            paths.append(str(f))
+        refs[src] = paths
+    seed = None
+    if step.seed_from:
+        pairs = picked(project, plan, step.seed_from)
+        if len(pairs) != 1:
+            raise RunError(f"{step.seed_from} has {len(pairs)} picks: {step.id} needs exactly one")
+        seed = pairs[0][0].seed
+    step.bound = {**step.bound, "refs": refs, "seed": seed}
+
+
+def effective_request(step: Step):
+    """The request with placeholders replaced by the files bound to them (the request itself is unchanged)."""
+    req, refs = step.request, step.bound.get("refs") or {}
+    if not refs:
+        return req
+    if isinstance(req, ImageRequest):
+        new: list[Ref] = []
+        for r in req.refs:
+            new += ([r.model_copy(update={"source": f}) for f in refs[r.source]] if r.source in refs else [r])
+        new = [r.model_copy(update={"label": f"@Image{i}"}) for i, r in enumerate(new, 1)]
+        markup = refs.get(req.markup, [req.markup])[0] if req.markup else None
+        return req.model_copy(update={"refs": new, "markup": markup})
+    if isinstance(req, VideoRequest):
+        upd = {k: [f for x in getattr(req, k) for f in refs.get(x, [x])] for k in ("images", "videos", "audios")}
+        for k in req.frames:
+            upd[k] = refs.get(getattr(req, k), [getattr(req, k)])[0]
+        return req.model_copy(update=upd)
+    return req
+
+
+def _spent(project: Project, plan: Plan) -> float:
+    """What this plan's takes cost so far: the billed cost, else the estimate (also for takes that may
+    have been sent)."""
+    total = 0.0
+    for step, t in _takes(plan):
+        g = _load_gen(project, t.gen_id) if t.gen_id else None
+        if g is not None:
+            total += g.cost_actual if g.cost_actual is not None else (g.cost_estimate or 0.0)
+        elif t.job_id or t.status in ("submitting", "uncertain"):
+            total += _take_est(step) or 0.0
+    return total
+
+
+def _remainder(plan: Plan) -> float:
+    return sum(s.max_usd or 0.0 for s in plan.steps if not _started(s) and not _finished(s))
+
+
+def _run_local(project: Project, plan: Plan, on_status: Callable[[str], None]) -> None:
+    from .export import run_export_step
+    ready, _ = ready_steps(project, plan)
+    for step in ready:
+        if step.kind == "local" and step.request.op == "export":
+            try:
+                r = run_export_step(project, plan, step)
+            except ValueError as e:
+                raise RunError(str(e)) from None
+            step.bound = {**step.bound, "exported": str(r.manifest.relative_to(project.dir))}
+            plan.save(project.plans_dir)
+            on_status(f"  {step.id}: exported {len(r.files)} file(s) to {r.dir}")
+
+
+def _settle(project: Project, plan: Plan, on_status: Callable[[str], None]) -> Plan:
+    """Nothing is running: the plan is done, failed, or paused until a pick (or a `continue`)."""
+    try:
+        ready, waiting = ready_steps(project, plan)
+    except RunError as e:
+        ready, waiting = [], [f"  {e}"]
+    left = [s for s in plan.steps if not _started(s) and not _finished(s)]
+    if not left:
+        plan.status = "done" if any(t.status == "completed" for _, t in _takes(plan)) or not _takes(plan) else "failed"
+    elif ready or waiting:
+        plan.status = "paused_at_pick"
+        for line in waiting:
+            on_status(line)
+        if ready:
+            on_status(f"  ready: {', '.join(s.id for s in ready)}")
+        on_status(f"  then: `orgen continue {plan.id}` (or the `continue_plan` tool) runs the next steps "
+                  f"under the same approval")
+    else:
+        plan.status = "failed"
+        steps = {s.id: s for s in plan.steps}
+        for s in left:
+            bad = [d for d in s.depends_on if d in steps and _finished(steps[d]) and not _ok(steps[d])]
+            if bad:
+                on_status(f"  {s.id}: not run: {', '.join(bad)} has no completed take")
     plan.save(project.plans_dir)
     return plan
 
 
+def advance(project: Project, plan: Plan, *, backend: Backend, host: Host | None,
+            on_status: Callable[[str], None] = print, sleep: Callable[[float], None] | None = None,
+            wait: bool = True, before_first_submit: Callable[[], None] | None = None) -> Plan:
+    """Run waves until the plan is done, failed or waiting for a pick. Call with the plan's lock held."""
+    while True:
+        _run_local(project, plan, on_status)
+        ready = [s for s in ready_steps(project, plan)[0] if s.kind in ("image", "video")]
+        if not ready:
+            return _settle(project, plan, on_status)
+        for step in ready:
+            bind(project, plan, step)
+        uploaded: list[str] = []
+        first = not _maybe_sent(plan)
+        try:
+            urls = _host_all(project, ready, host, uploaded)
+            builders = _builders(project, ready, urls)
+            if before_first_submit is not None:
+                before_first_submit()
+                before_first_submit = None
+            plan.status, plan.hosted = "running", [*plan.hosted, *uploaded]
+            plan.save(project.plans_dir)
+            _submit_all(project, plan, ready, backend, builders, on_status)
+            if not wait:
+                return plan
+            for step in ready:
+                for take in step.takes:
+                    if take.job_id and take.gen_id is None:
+                        _finish_take(project, plan, step, take, backend, on_status, sleep)
+        except BaseException:
+            wave_sent = any(t.job_id or t.status in ("submitting", "uncertain") for s in ready for t in s.takes)
+            if not wave_sent:  # nothing of this wave can be running at the provider: clean up now
+                _delete_hosted(plan, host, uploaded)
+                if plan.status == "running":
+                    plan.status = "failed" if first else "paused_at_pick"
+                plan.save(project.plans_dir)
+            # otherwise the hosted refs stay listed in the plan; resume deletes them when every take ends
+            raise
+        _delete_hosted(plan, host, uploaded)
+
+
+def continue_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backend, host: Host | None,
+                  key: bytes, room: Room, now: datetime, on_status: Callable[[str], None] = print,
+                  sleep: Callable[[float], None] | None = None, wait: bool = True) -> Plan:
+    """The next wave of a plan paused at a pick, under the approval it ran with (R1)."""
+    if plan.status != "paused_at_pick":
+        hint = {"approved": f"run it first (`orgen run {plan.id}`)",
+                "running": f"takes are still running: `orgen resume {plan.id}` collects them"}.get(plan.status, "")
+        raise RunError(f"plan {plan.id} is {plan.status}: only a plan paused at a pick continues"
+                       + (f"; {hint}" if hint else ""))
+    with _lock(project, plan):
+        reasons = verify(approval, plan, key, now)
+        if reasons:
+            raise RunError("approval not valid: " + "; ".join(reasons))
+        for step in plan.steps:
+            if refresh_inputs_sha(step, project.root) != step.inputs_sha:
+                raise RunError("inputs changed since approval, plan again")
+        ready, _ = ready_steps(project, plan)
+        if ready:
+            spent, rest = _spent(project, plan), _remainder(plan)
+            if spent + rest > approval.max_usd + 1e-9:
+                raise RunError(f"the rest would pass what was approved: plan the rest again (spent ${spent:.2f} "
+                               f"+ up to ${rest:.2f} still to run > ${approval.max_usd:.2f} approved)")
+            over = [(n, v) for n, v in room.caps() if rest > v + 1e-9]
+            if over:
+                raise RunError("over budget: " + "; ".join(f"${rest:.2f} is more than the ${max(v, 0):.2f} left "
+                                                           f"under the {n}" for n, v in over))
+        return advance(project, plan, backend=backend, host=host, on_status=on_status, sleep=sleep, wait=wait)
+
+
+def take_seed(step: Step, take: Take) -> int | None:
+    """The seed sent for a take: its own, or the picked take's seed (+ n − 1) for a `seed_from` step."""
+    if step.seed_from and step.bound.get("seed") is not None:
+        return step.bound["seed"] + take.n - 1
+    return take.seed
+
+
 def _bodies(project: Project, step: Step, urls: dict[str, str]) -> Callable[[Take], dict]:
-    req = step.request
+    req = effective_request(step)
     if step.kind == "image":
         if step.endpoint is None:
             raise RunError(f"step {step.id} has no provider endpoint: plan it again")
         refs = ref_urls_for(req, project.root)  # encoded once, sent with every take
-        return lambda take: build_image_body(req, step.endpoint, root=project.root, ref_urls=refs, seed=take.seed)
+        return lambda take: build_image_body(req, step.endpoint, root=project.root, ref_urls=refs,
+                                             seed=take_seed(step, take))
     if step.caps is None:
         raise RunError(f"step {step.id} has no model capabilities: plan it again")
-    return lambda take: build_video_body(req, step.caps, root=project.root, res=step.res, seed=take.seed,
+    return lambda take: build_video_body(req, step.caps, root=project.root, res=step.res, seed=take_seed(step, take),
                                          video_urls=[urls.get(v, v) for v in req.videos],
                                          audio_urls=[urls.get(a, a) for a in req.audios])
 
 
-def _builders(project: Project, plan: Plan, urls: dict[str, str]) -> list[Callable[[Take], dict]]:
+def _builders(project: Project, steps: list[Step], urls: dict[str, str]) -> list[Callable[[Take], dict]]:
     """One body builder per step, in order. References are encoded here, before the approval is spent."""
     try:
-        return [_bodies(project, step, urls) for step in plan.steps]
+        return [_bodies(project, step, urls) for step in steps]
     except (subprocess.CalledProcessError, OSError, ValueError) as e:
         raise RunError(f"could not encode a reference image ({type(e).__name__}: {e}); nothing was sent") from None
 
 
-def _submit_all(project: Project, plan: Plan, backend: Backend, builders: list[Callable[[Take], dict]],
-                on_status: Callable[[str], None]) -> None:
-    for step, build in zip(plan.steps, builders):
+def _submit_all(project: Project, plan: Plan, steps: list[Step], backend: Backend,
+                builders: list[Callable[[Take], dict]], on_status: Callable[[str], None]) -> None:
+    for step, build in zip(steps, builders):
         submit = backend.submit_image if step.kind == "image" else backend.submit_video
         for take in step.takes:
             body = build(take)
@@ -275,32 +562,18 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backe
         bad = [c.text for c in check_budget(plan, room) if c.status == "bad"]
         if bad:
             raise RunError("over budget: " + "; ".join(bad))
-        uploaded: list[str] = []
-        try:
-            # 4. host local references
-            urls = _host_all(project, plan, host, uploaded)
-            builders = _builders(project, plan, urls)
+        # 4–8. host, submit, wait, collect, provenance, ledgers: wave by wave, pausing at picks
+        used = []
+
+        def spend():
             mark_used(approval)
-            plan.status, plan.hosted = "running", list(uploaded)
-            plan.save(project.plans_dir)
-            # 5. submit every take, saving its state before and after each POST
-            _submit_all(project, plan, backend, builders, on_status)
-            if not wait:
-                return plan
-            # 6–7. wait, collect, provenance, ledgers
-            for step, take in _takes(plan):
-                _finish_take(project, plan, step, take, backend, on_status, sleep)
-        except BaseException:
-            if not _maybe_sent(plan):  # nothing can be running at the provider: clean up now
-                _delete_hosted(plan, host, uploaded)
-                if plan.status == "running":
-                    plan.status = "failed"
-                plan.save(project.plans_dir)
-            # otherwise the hosted refs stay listed in the plan; resume deletes them when every take ends
-            raise
-        # 8. every take is terminal: refs can go
-        _delete_hosted(plan, host, uploaded)
-        return _close(project, plan)
+            used.append(True)
+
+        out = advance(project, plan, backend=backend, host=host, on_status=on_status, sleep=sleep, wait=wait,
+                      before_first_submit=spend)
+        if not used:  # nothing to submit (every step provided or local): the approval is still spent
+            mark_used(approval)
+        return out
 
 
 def resume_plan(project: Project, plan: Plan, *, backend: Backend, host: Host | None = None,
@@ -328,7 +601,11 @@ def resume_plan(project: Project, plan: Plan, *, backend: Backend, host: Host | 
         for step, take in _takes(plan):
             if take.status == "uncertain":
                 on_status(f"  {step.id} take {take.n}: may have been submitted; {ACTIVITY}. orgen will not resend it")
-            elif take.status in ("pending", "not_sent"):
+            elif take.status in ("pending", "not_sent") and _started(step):
                 on_status(f"  {step.id} take {take.n}: never sent; plan again to make it")
         _delete_hosted(plan, host, list(plan.hosted))
-        return _close(project, plan)
+        try:  # free local steps (export) that are now ready run here: they submit nothing
+            _run_local(project, plan, on_status)
+        except RunError as e:
+            on_status(f"  ! {e}")
+        return _settle(project, plan, on_status)

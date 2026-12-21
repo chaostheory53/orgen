@@ -110,7 +110,7 @@ def _plan(project: Project, plan: Plan, picks: dict, comments: dict, served: boo
         req = s.request
         where = f" @ {s.endpoint.provider_name}" if s.endpoint is not None else ""
         out += [f"<h3>{_e(s.id)} · {_e(s.kind)} · {_e(req.model)}{_e(where)}</h3>",
-                f'<div class="prompt">{_e(req.prompt)}</div>', '<div class="takes">']
+                f'<div class="prompt">{_e(getattr(req, "prompt", ""))}</div>', '<div class="takes">']
         out += [_take(project, s, t, picks, comments, served) for t in s.takes]
         out.append("</div>")
     out.append("</section>")

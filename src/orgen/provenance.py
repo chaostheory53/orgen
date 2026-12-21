@@ -37,6 +37,14 @@ class Generation(BaseModel):
     created: datetime
 
 
+def media_keys(kind: str, gen: Generation) -> list[str]:
+    """The outputs a pick, a later step or an export uses: the clip of a video take, the images of an image
+    take (not job.json, the last frame or the contact sheet)."""
+    if kind == "video":
+        return [k for k in ("clip",) if k in gen.outputs]
+    return [k for k in gen.outputs if k.startswith("image_")]
+
+
 def _secrets(project: Project) -> list[str]:
     s = load_settings(project.dir)
     return [x.get_secret_value() for x in (s.openrouter_key, s.holder_token) if x is not None]

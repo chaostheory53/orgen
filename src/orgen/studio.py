@@ -22,7 +22,7 @@ from .ops.video import plan_shot
 from .paths import global_ledger_path
 from .plan import Plan
 from .project import Project
-from .runner import RunError, resume_plan, run_plan
+from .runner import RunError, continue_plan, resume_plan, run_plan
 
 Backend = VideoBackend | ImageBackend
 OnStatus = Callable[[str], None]
@@ -128,6 +128,16 @@ class Studio:
         return run_plan(self.project, plan, approval, backend=self.backend(),
                         host=pick_host(self.settings, self.client), key=load_or_create_key(),
                         room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=False)
+
+    def continue_(self, plan_id: str, *, on_status: OnStatus) -> Plan:
+        """Submit the next wave of a plan paused at a pick, under its approval; return once submitted."""
+        plan = self.load_plan(plan_id)
+        approval = load_approval(self.project.plans_dir, plan.id)
+        if approval is None:
+            raise RunError(f"plan {plan.id} has no approval: the person approves it first")
+        return continue_plan(self.project, plan, approval, backend=self.backend(),
+                             host=pick_host(self.settings, self.client), key=load_or_create_key(),
+                             room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=False)
 
     def collect(self, plan_id: str, *, on_status: OnStatus) -> Plan:
         """Wait for every submitted take, download, write provenance and ledgers. Never resubmits."""

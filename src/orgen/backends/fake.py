@@ -46,6 +46,7 @@ class FakeBackend:
         paths = []
         for i, _ in enumerate(status.urls, 1):
             p = outdir / f"image-{i}.png"
-            Image.new("RGB", (16, 16), (40 * i % 255, 90, 160)).save(p)
+            tint = sum(map(ord, status.id)) * 37 % 255  # each job's images differ, like real takes
+            Image.new("RGB", (16, 16), (40 * i % 255, 90, tint)).save(p)
             paths.append(p)
         return paths
