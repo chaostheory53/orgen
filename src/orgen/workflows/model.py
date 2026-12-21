@@ -54,16 +54,18 @@ class Workflow(BaseModel):
     def step(self, sid: str) -> WStep | None:
         return next((s for s in self.steps if s.id == sid), None)
 
-    def base(self, sid: str) -> tuple[WStep | None, int | None]:
-        """The step a reference names, and the copy: `stills` → (stills, None); `stills-2` → (stills, 2) when
-        stills has a for_each (copy 2 is the plan's step stills-2)."""
-        st = self.step(sid)
-        if st is not None:
-            return st, None
+    def base_of_copy(self, sid: str) -> tuple[WStep | None, int | None]:
+        """A for_each step whose copy n is named sid (stills-1 → stills, 1), whatever else is named sid."""
         m = COPY.match(sid)
         if m and (st := self.step(m.group(1))) is not None and st.for_each is not None and int(m.group(2)) >= 1:
             return st, int(m.group(2))
         return None, None
+
+    def base(self, sid: str) -> tuple[WStep | None, int | None]:
+        """The step a reference names, and the copy: `stills` → (stills, None); `stills-2` → (stills, 2) when
+        stills has a for_each (copy 2 is the plan's step stills-2)."""
+        st = self.step(sid)
+        return (st, None) if st is not None else self.base_of_copy(sid)
 
 
 Ref = tuple  # ("input", slot) | ("each",) | ("step", id, "outputs" | "picked" | "picked.seed") | ("literal", value)

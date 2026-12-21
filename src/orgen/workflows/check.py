@@ -129,6 +129,11 @@ def check_workflow(wf: Workflow) -> list[Check]:
             out.append(_bad(f"duplicate step id {st.id!r}: each step needs its own id"))
         seen.add(st.id)
     for st in wf.steps:
+        base, n = wf.base_of_copy(st.id)
+        if base is not None:
+            out.append(_bad(f"step id {st.id}: {st.id} is also the name of copy {n} of the for_each step "
+                            f"{base.id}: rename one of them"))
+    for st in wf.steps:
         out += _refs(wf, st) + _needs(wf, st) + _slots(wf, st)
     out += _cycle(wf)
     if not out:

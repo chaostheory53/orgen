@@ -341,6 +341,17 @@ class _Expander:
         self.provided[st.id] = files
         return step
 
+    def literal_paths(self, st: WStep) -> None:
+        """File paths written into the workflow itself (in values, qa_guide) are held to the project root,
+        like inputs."""
+        for v in [*st.in_.values(), st.params.get("qa_guide")]:
+            for x in (v if isinstance(v, list) else [v]):
+                if isinstance(x, str) and x and parse_ref(x)[0] == "literal" and not is_url(x):
+                    try:
+                        _inside(self.project, x)
+                    except ValueError as e:
+                        raise ValueError(f"step {st.id}: {e}") from None
+
     def run(self) -> list[Step]:
         steps: list[Step] = []
         for sid in order(self.wf):
@@ -358,6 +369,7 @@ class _Expander:
                     raise ValueError(f"step {st.id}: for_each over {len(items)} items: at most {MAX_FOR_EACH}")
                 if not items:
                     raise ValueError(f"step {st.id}: for_each over {st.for_each}, which is empty")
+            self.literal_paths(st)
             made = []
             for i, item in enumerate(items, 1):
                 iid = f"{st.id}-{i}" if st.for_each else st.id

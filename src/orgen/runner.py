@@ -519,6 +519,12 @@ def _run_critiques(project: Project, plan: Plan, backend, on_status: Callable[[s
         plan.save(project.plans_dir)
 
 
+def auto_ready(project: Project, plan: Plan) -> list[Step]:
+    """Ready steps that need no pick (a critique after the draft): the only ones run on without a
+    `continue`. A step that waits on a pick starts only from continue_plan, even once the pick is made."""
+    return [s for s in ready_steps(project, plan)[0] if not _needs_pick(s)]
+
+
 def _settle(project: Project, plan: Plan, on_status: Callable[[str], None]) -> Plan:
     """Nothing is running: the plan is done, failed, or paused until a pick (or a `continue`)."""
     try:
@@ -540,9 +546,14 @@ def _settle(project: Project, plan: Plan, on_status: Callable[[str], None]) -> P
         plan.status = "failed"
         steps = {s.id: s for s in plan.steps}
         for s in left:
-            bad = [d for d in s.depends_on if d in steps and _finished(steps[d]) and not _ok(steps[d])]
-            if bad:
-                on_status(f"  {s.id}: not run: {', '.join(bad)} has no completed take")
+            deps = [steps[d] for d in s.depends_on if d in steps and not _ok(steps[d])]
+            done_bad = [d.id for d in deps if _finished(d)]
+            unfinished = [d.id for d in deps if not _finished(d)]
+            if done_bad:
+                on_status(f"  {s.id}: not run: {', '.join(done_bad)} has no completed take")
+            if unfinished:
+                on_status(f"  {s.id}: not run: {', '.join(unfinished)} did not finish (a call failed or may "
+                          f"have been sent; nothing is resent)")
     plan.save(project.plans_dir)
     return plan
 
@@ -615,6 +626,9 @@ def continue_plan(project: Project, plan: Plan, approval: Approval, *, backend: 
         raise RunError(f"plan {plan.id} is {plan.status}: only a plan paused at a pick continues"
                        + (f"; {hint}" if hint else ""))
     with _lock(project, plan):
+        plan = _reload(project, plan)  # another process may have continued it since this copy was read
+        if plan.status != "paused_at_pick":
+            raise RunError(f"plan {plan.id} is {plan.status}: only a plan paused at a pick continues")
         reasons = verify(approval, plan, key, now)
         if reasons:
             raise RunError("approval not valid: " + "; ".join(reasons))
@@ -632,6 +646,11 @@ def continue_plan(project: Project, plan: Plan, approval: Approval, *, backend: 
                                                            f"under the {n}" for n, v in over))
         return advance(project, plan, backend=backend, host=host, on_status=on_status, sleep=sleep, wait=wait,
                        max_usd=approval.max_usd)
+
+
+def _reload(project: Project, plan: Plan) -> Plan:
+    f = project.plans_dir / f"{plan.id}.json"
+    return Plan.load(f) if f.exists() else plan
 
 
 def take_seed(step: Step, take: Take) -> int | None:
@@ -705,6 +724,9 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backe
         raise RunError(f"plan {plan.id} is {plan.status}: only an approved plan runs "
                        f"(a started plan is finished with `orgen resume {plan.id}`)")
     with _lock(project, plan):
+        plan = _reload(project, plan)  # another process may have run it since this copy was read
+        if plan.status != "approved":
+            raise RunError(f"plan {plan.id} is {plan.status}: only an approved plan runs")
         # 1. the approval: valid, and not used before
         reasons = verify(approval, plan, key, now)
         if reasons:

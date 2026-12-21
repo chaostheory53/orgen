@@ -449,10 +449,17 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
     @tool(WRITES_LOCAL)
     def import_assets(paths: list[str], origin: str, made_with: str | None = None, project: str | None = None) -> str:
         """Register files with their origin (render, photo, footage, ai, unknown) and the tool that made them.
-        Paths are relative to the project root; files outside it are copied into assets/. Spends nothing."""
+        Paths are relative to the project root and must be inside it. Spends nothing."""
         from .assets import import_files
         p = o.project(project)
-        files = [Path(x) if Path(x).is_absolute() else p.root / x for x in paths]
+        root = p.root.resolve()
+        files = []
+        for x in paths:
+            full = (p.root / x).resolve()
+            if Path(x).is_absolute() or (full != root and root not in full.parents):
+                raise ValueError(f"{x}: the agent imports only files inside the project folder ({root}); for a "
+                                 "file elsewhere the person runs `orgen import` on their terminal")
+            files.append(full)
         return "\n".join(import_files(p, files, origin, made_with))
 
     @tool(WRITES_LOCAL)
@@ -480,11 +487,12 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
 
     def _collector(st: Studio, plan_id: str) -> None:
         def work():
-            from .runner import ready_steps
+            from .runner import auto_ready
             try:
                 plan = st.collect(plan_id, on_status=lambda m: None)
-                # steps that need no pick (a critique after the draft) run on under the same approval
-                if plan.status == "paused_at_pick" and ready_steps(st.project, plan)[0]:
+                # steps that need no pick (a critique after the draft) run on under the same approval;
+                # a step that waits on a pick starts only from continue_plan
+                if plan.status == "paused_at_pick" and auto_ready(st.project, plan):
                     st.finish(st.continue_(plan_id, on_status=lambda m: None, wait=True), on_status=lambda m: None)
             except Exception as e:  # noqa: BLE001 — reported by status
                 o.collect_errors[plan_id] = _msg(e)

@@ -197,3 +197,12 @@ def test_check_seed_from_a_for_each_step_refused():
     w = tmpl()
     step(w, "final")["params"]["seed"] = "stills.picked.seed"
     assert any("takes its seed from stills, which has a for_each" in t for t in bad(w))
+
+
+def test_check_step_id_clashing_with_a_copy_id():  # M4
+    w = tmpl()
+    extra = copy.deepcopy(step(w, "draft"))
+    extra["id"] = "stills-1"
+    extra["pick"] = False
+    w["steps"].append(extra)
+    assert any("stills-1 is also the name of copy 1 of the for_each step stills" in t for t in bad(w))

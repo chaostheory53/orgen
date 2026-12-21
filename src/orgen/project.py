@@ -93,11 +93,12 @@ class Project:
         return out
 
     def held_plans(self, now: datetime | None = None) -> list[Plan]:
-        """Plans that still reserve budget: running ones, and approved ones whose approval can still run."""
+        """Plans that still reserve budget: running ones, ones paused at a pick (their approval does not expire
+        while paused), and approved ones whose approval can still run."""
         now = now or datetime.now(timezone.utc)
         held = []
         for p in self.plans():
-            if p.status == "running":
+            if p.status in ("running", "paused_at_pick"):
                 held.append(p)
             elif p.status == "approved":
                 f = self.plans_dir / f"{p.id}.approval.json"

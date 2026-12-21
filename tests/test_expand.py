@@ -289,3 +289,21 @@ def test_check_copy_ref_needs_a_for_each_step():
     w = frames_mode(first="draft-1.outputs", last=None)
     bad = [c.text for c in check_workflow(w) if c.status == "bad"]
     assert any("there is no step 'draft-1'" in t for t in bad)
+
+
+def test_expand_literal_path_outside_root_refused(p, tmp_path):  # M5
+    (tmp_path / "secret.png").write_bytes((p.root / "frame1.png").read_bytes())
+    def edit(d):
+        next(s for s in d["steps"] if s["id"] == "stills")["in"]["style"] = str(tmp_path / "secret.png")
+    with pytest.raises(ValueError, match="outside the project folder"):
+        run_expand(p, w=wf(edit))
+    def edit2(d):
+        next(s for s in d["steps"] if s["id"] == "draft")["params"]["qa_guide"] = "../elsewhere.mp4"
+    with pytest.raises(ValueError, match="outside the project folder"):
+        run_expand(p, w=wf(edit2))
+
+
+def test_image_pick_line_says_one_image(p):  # M8
+    text = render_plan_text(run_expand(p), None)
+    assert "✋ one image is picked before the plan continues" in text  # the stills
+    assert "✋ one take is picked before the plan continues" in text  # the draft

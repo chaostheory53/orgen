@@ -35,7 +35,8 @@ def _flow_lines(step: Step) -> list[str]:
     if step.seed_from:
         out.append(f"  seed      the picked take's seed from {step.seed_from}")
     if step.pick:
-        out.append("  pick      ✋ one take is picked before the plan continues")
+        what = "image" if step.kind == "image" else "take"
+        out.append(f"  pick      ✋ one {what} is picked before the plan continues")
     return out
 
 

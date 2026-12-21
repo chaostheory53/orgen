@@ -154,6 +154,7 @@ def test_replay_of_finished_plan_refuses(tmp_path, video_catalog):
     replay.status = "approved"
     for t in replay.steps[0].takes:
         t.job_id, t.gen_id, t.status = None, None, "pending"
+    replay.save(p.plans_dir)  # the replay rewrites the plan file (run reloads it under the lock)
     with pytest.raises(RunError, match="already used"):
         run(p, replay, appr, fb, host)
     assert len(fb.submitted) == 1

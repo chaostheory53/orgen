@@ -185,3 +185,13 @@ def test_mcp_stdio_lists_m4_tools(tmp_path):
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60).stdout
     names = set(out.split("TOOLS ", 1)[1].split()[0].split(","))
     assert M4 <= names
+
+
+async def test_mcp_import_assets_only_inside_the_project(wproj, tmp_path):  # noqa: F811  (M7)
+    outside = tmp_path / "elsewhere.png"
+    tiny_png(tmp_path, size=(64, 64), name="elsewhere.png")
+    s = build_server(project_dir=wproj.dir)
+    for path in (str(outside), "../elsewhere.png"):
+        r = await call(s, "import_assets", {"paths": [path], "origin": "photo"})
+        assert r.is_error and "inside the project folder" in text(r), path
+    assert not (wproj.dir / "assets" / "elsewhere.png").exists()

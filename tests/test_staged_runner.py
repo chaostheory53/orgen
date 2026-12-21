@@ -351,3 +351,51 @@ def test_unknown_step_in_plan_is_run_error(p, tmp_path):
     next(s for s in edited.steps if s.id == "draft").seed_from = "nope"
     with pytest.raises(RunError, match="no step nope"):
         ready_steps(p, edited)
+
+
+def test_auto_ready_leaves_out_steps_that_need_a_pick(p, tmp_path):  # M1
+    from orgen.runner import auto_ready
+    plan, appr = approved(p, skip=())
+    go(p, plan, appr, Fake(tmp_path, [img()] * 4))
+    pick_stills(p, plan)
+    plan = reload(p, plan)
+    assert [s.id for s in ready_steps(p, plan)[0]] == ["draft"] and auto_ready(p, plan) == []
+    plan = cont(p, plan, appr, Fake(tmp_path, [vid(), vid()]))
+    Picks(p).pick(gid(plan, "draft", 1), by="cli")
+    assert "final" in [s.id for s in ready_steps(p, reload(p, plan))[0]]
+    assert auto_ready(p, reload(p, plan)) == []  # the final needs the pick: only continue_plan starts it
+
+
+def test_paused_plan_holds_what_is_left_of_its_approval(p, tmp_path):  # M2
+    plan, appr = approved(p)
+    go(p, plan, appr, Fake(tmp_path, [img()] * 4))
+    assert reload(p, plan).status == "paused_at_pick"
+    assert plan.id in [h.id for h in p.held_plans()]
+
+
+def test_continue_with_a_stale_plan_reloads_under_the_lock(p, tmp_path):  # M3
+    plan, appr = approved(p)
+    go(p, plan, appr, Fake(tmp_path, [img()] * 4))
+    pick_stills(p, plan)
+    stale = reload(p, plan)
+    cont(p, reload(p, plan), appr, Fake(tmp_path, [vid(), vid()]), wait=False)  # another process got there first
+    fb = Fake(tmp_path, [vid(), vid()])
+    with pytest.raises(RunError, match="is running"):
+        cont(p, stale, appr, fb)
+    assert fb.submitted == []
+
+
+def test_settle_says_why_a_dependent_did_not_run(p, tmp_path):  # M6
+    from orgen.runner import _settle
+    plan = run_expand(p, FRAMES)
+    crit = next(s for s in plan.steps if s.id == "critique")
+    crit.takes = crit.takes[:1]
+    crit.takes[0].status = "uncertain"  # started, never finished
+    for s in plan.steps:
+        if s.id != "critique":
+            s.depends_on = ["critique"]
+            for t in s.takes:
+                t.status = "pending"
+    msgs = []
+    out = _settle(p, plan, msgs.append)
+    assert out.status == "failed" and any("did not finish" in m and "critique" in m for m in msgs)

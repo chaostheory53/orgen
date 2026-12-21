@@ -22,6 +22,10 @@
   `export`; `plan` takes `workflow`, `inputs`, `skip`; resources for the templates and camera presets.
 - Status and board show each step's pick state, drift, critique and local steps.
 - M3 review minors picked up (see the M4 plan, R11).
+- From the M4 review: a take that left a request or a ledger line is never sent again, and spend counts
+  the ledger, whatever the plan file says; every paid wave is checked against the approval; check
+  refuses references that would strand a part-paid plan; a paused plan holds what is left of its approval;
+  run and continue reload the plan under its lock; workflow paths and MCP imports stay inside the project.
 
 ## M3: MCP server, approvals in chat, previews, skills, board
 
