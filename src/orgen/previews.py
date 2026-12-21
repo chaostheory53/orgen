@@ -58,6 +58,9 @@ def previews_for_plan(project: Project, plan: Plan, *, limit: int = 8, max_px: i
     shown: list[Preview] = []
     more = 0
     for g in gens:
+        if len(shown) >= limit:  # count the rest without decoding them
+            more += len(_keys(g))
+            continue
         for p in previews_for_gen(project, g.id, max_px=max_px):
             if len(shown) < limit:
                 shown.append(p)

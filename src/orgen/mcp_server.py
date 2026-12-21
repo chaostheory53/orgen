@@ -44,6 +44,7 @@ from .render import render_plan_markdown, render_plan_text
 from .runner import RunError
 from .studio import PlanSpec, Studio
 
+MAX_PAGES = 5
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITES_LOCAL = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 ERRORS = (KeyError, ValueError, RunError, FileNotFoundError, FileExistsError, CatalogUnavailable, ApprovalRefused,
@@ -154,6 +155,8 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
                     raise ToolError(scrub(str(e), secrets)) from None
                 except ERRORS as e:
                     raise ToolError(scrub("✗ " + _msg(e), secrets)) from None
+                except Exception as e:  # noqa: BLE001 — never let the SDK format an unscrubbed error
+                    raise ToolError(scrub(f"✗ unexpected error: {type(e).__name__}: {_msg(e)}", secrets)) from None
                 if isinstance(out, str):
                     return scrub(out, secrets)
                 return [scrub(x, secrets) if isinstance(x, str) else x for x in out]
@@ -282,7 +285,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         cp = ctx.session.client_params
         name = cp.client_info.name if cp is not None and cp.client_info is not None else None
         caps = ctx.session.client_capabilities
-        return name, bool(caps is not None and caps.elicitation is not None)
+        return name, form_capable(caps.elicitation if caps is not None else None)
 
     def _elicit_ok(ctx: Context) -> bool:
         name, form = _client(ctx)
@@ -291,6 +294,12 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         except ValueError:
             listed = []
         return form and name is not None and name in listed
+
+    def _status(plan_id: str, project: str | None) -> str | None:
+        try:
+            return o.studio(o.project(project)).load_plan(plan_id).status
+        except Exception:  # noqa: BLE001 — the body reports it
+            return None
 
     def _shown(plan_id: str, project: str | None = None) -> str:
         """The hash of the plan as it is shown now ('' if it cannot be shown). Never raises: the tool body
@@ -305,6 +314,8 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         """Ask the person, when this client is one they trust to show them a form; else nothing."""
         if not shown or not _elicit_ok(ctx):
             return None
+        if _status(plan_id, project) == "approved":
+            return None
         try:
             p = o.project(project)
             st = o.studio(p)
@@ -315,7 +326,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
             return None
         mx = f"${plan.max_usd:.2f}"
         msg = (f"{render_plan_markdown(plan, None)}\n\nThe budget caps are checked again when you approve. "
-               f"(plan hash {shown[:12]})\n\nApprove only if you, the person, want this spend: up to {mx} on "
+               f"(plan hash {shown})\n\nApprove only if you, the person, want this spend: up to {mx} on "
                f"plan {plan.id}.")
         form = type("ApproveForm", (BaseModel,), {
             "__annotations__": {"approve": bool},
@@ -336,12 +347,19 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         p = o.project(project)
         st = o.studio(p)
         plan = st.load_plan(plan_id)
+        if plan.status == "approved":
+            return (f"plan {plan.id} is already approved (up to ${plan.max_usd:.2f}): call `run` with this "
+                    "plan_id")
         room = st.room(exclude=plan.id)
         blockers = approval_blockers(plan, room)
         if blockers:
             raise ApprovalRefused("not approved: " + "; ".join(blockers))
         name, form = _client(ctx)
         if _elicit_ok(ctx):
+            if answer is None or (isinstance(answer, AcceptedElicitation) and answer.data is None):
+                # the question was not asked (a resolver's None arrives as an empty accept): the plan moved
+                # or became blocked meanwhile
+                return f"not approved: the plan changed or can't be approved now: ask again (plan {plan.id})"
             if not _accepted(answer):
                 return f"not approved: the person did not approve plan {plan.id}; nothing will be spent"
             a = sign_shown(p, plan.id, shown, channel="elicitation", client=name, room=st.room(exclude=plan.id),
@@ -356,8 +374,13 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
 
     def _page(p: Project, st: Studio, plan, name: str | None) -> ApprovePage:
         with o.lock:
+            for pid in [k for k, pg in o.pages.items() if not pg.open]:  # forget closed pages
+                del o.pages[pid]
             page = o.pages.get(plan.id)
             fresh = page is None or not page.open or page.plan.hash != plan.hash
+            if fresh and page is None and len(o.pages) >= MAX_PAGES:
+                raise ApprovalRefused(f"{MAX_PAGES} approve pages are open already: close an approve page first "
+                                      "(answer or wait 10 minutes)")
             if fresh:
                 if page is not None:
                     page.close()
@@ -414,7 +437,10 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
             raise RunError(f"plan {plan_id} is already being collected: call `status`")
         lines: list[str] = []
         plan = st.start(plan_id, on_status=lines.append)
-        _collector(st, plan.id)
+        try:
+            _collector(st, plan.id)
+        except RunError:  # a concurrent resume got there first: it collects these takes
+            pass
         return "\n".join([f"✓ submitted plan {plan.id}:", *lines,
                           f"collecting in the background: call `status` with plan_id `{plan.id}` to follow"])
 
@@ -431,22 +457,37 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
 
     p_default = project_dir
 
-    @server.resource("orgen://ops/{name}")
+    def resource(uri: str):
+        """Register a resource whose text is scrubbed of secrets, like every tool result."""
+        def deco(fn):
+            @functools.wraps(fn)
+            def wrapped(*args, **kwargs):
+                return scrub(fn(*args, **kwargs), o.secrets(None))
+            server.resource(uri)(wrapped)
+            return wrapped
+        return deco
+
+    @resource("orgen://ops/{name}")
     def op_doc(name: str) -> str:
         if name not in OPS:
             raise ValueError(f"no op {name!r} (ops: {', '.join(OPS)})")
         return OPS[name]
 
-    @server.resource("orgen://presets/tasks")
+    @resource("orgen://presets/tasks")
     def preset_tasks() -> str:
         proj = _maybe_project(p_default)
         return json.dumps([load_task(n, proj).model_dump() for n, _, _ in _list_presets("tasks", proj)], indent=1)
 
-    @server.resource("orgen://presets/styles/{name}")
+    @resource("orgen://presets/styles/{name}")
     def preset_style(name: str) -> str:
         return json.dumps(load_style(name, _maybe_project(p_default)).model_dump(), indent=1)
 
     return server
+
+
+def form_capable(elicitation) -> bool:
+    """The SDK's rule: a client shows forms if it declared form mode, or declared no mode at all."""
+    return elicitation is not None and (elicitation.form is not None or elicitation.url is None)
 
 
 def _maybe_project(d: Path | None) -> Project | None:

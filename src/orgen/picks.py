@@ -6,6 +6,7 @@ import json
 import os
 import secrets
 import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -15,6 +16,26 @@ from .provenance import Generation
 
 MAX_COMMENT = 2000
 _LOCK = threading.Lock()  # one writer at a time in this process (board server threads, MCP threads)
+
+try:
+    import fcntl
+except ImportError:  # Windows: in-process lock only
+    fcntl = None
+
+
+@contextmanager
+def _locked(project: Project):
+    """One writer at a time across processes too: the CLI, the MCP server and `board --serve`."""
+    with _LOCK:
+        if fcntl is None:
+            yield
+            return
+        fd = os.open(project.dir / ".picks.lock", os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(fd)
 
 
 def _now() -> str:
@@ -63,7 +84,7 @@ class Picks:
         keys = [k for k in gen.outputs if k != "job"]
         if output is not None and output not in keys:
             raise KeyError(f"generation {gen_id} has no output {output!r} (it has {', '.join(keys) or 'none'})")
-        with _LOCK:
+        with _locked(self.project):
             data = self.picks()
             cur = set(data.get(gen.id, {}).get("outputs", []))
             want = {output} if output else set(keys)
@@ -83,7 +104,7 @@ class Picks:
         if len(text) > MAX_COMMENT:
             raise ValueError(f"a comment holds at most {MAX_COMMENT} characters")
         entry = {"text": text, "at": _now(), "by": by}
-        with _LOCK:
+        with _locked(self.project):
             data = self.comments()
             data.setdefault(gen.id, []).append(entry)
             _write(self.comments_path, data)

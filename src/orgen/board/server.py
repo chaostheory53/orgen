@@ -3,7 +3,6 @@ needs the per-start token embedded in the served page, a 127.0.0.1 Host, and a s
 from __future__ import annotations
 
 import json
-import mimetypes
 import secrets
 from urllib.parse import unquote, urlsplit
 
@@ -11,6 +10,10 @@ from .. import localhttp
 from ..picks import Picks
 from ..project import Project
 from . import render_board
+
+
+MEDIA = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+         ".gif": "image/gif", ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime"}
 
 
 class _Handler(localhttp.LocalHandler):
@@ -39,8 +42,10 @@ class _Handler(localhttp.LocalHandler):
         f = (gens / rel).resolve()
         if not f.is_relative_to(gens) or not f.is_file():
             return self.send(404, b"not found")
-        ctype = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
-        return self.send(200, f.read_bytes(), ctype)
+        ctype = MEDIA.get(f.suffix.lower())
+        if ctype is None:  # only media: an SVG or HTML file could run script on the board's origin
+            return self.send(404, b"not found")
+        return self.send(200, f.read_bytes(), ctype, csp="sandbox; default-src 'none'")
 
     def do_POST(self):
         if not self.host_ok() or not self.origin_ok():

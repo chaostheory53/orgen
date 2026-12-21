@@ -31,11 +31,14 @@ class LocalHandler(BaseHTTPRequestHandler):
 
     def body(self) -> bytes:
         n = int(self.headers.get("Content-Length") or 0)
+        if n < 0:
+            raise ValueError("bad Content-Length")
         if n > MAX_BODY:
             raise ValueError("request too large")
         return self.rfile.read(n) if n else b""
 
-    def send(self, status: int, body: bytes = b"", ctype: str = "text/plain; charset=utf-8") -> None:
+    def send(self, status: int, body: bytes = b"", ctype: str = "text/plain; charset=utf-8",
+             csp: str | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -43,7 +46,7 @@ class LocalHandler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", self.csp)
+        self.send_header("Content-Security-Policy", csp or self.csp)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)

@@ -121,6 +121,8 @@ class ApprovePage:
                     self.state, self.message = "approved", f"✓ {self._approve()}"
                 except ApprovalRefused as e:
                     self.state, self.message = "refused", f"✗ not approved: {e}"
+                except Exception as e:  # noqa: BLE001 — a broken plan file, a full disk: the person sees it
+                    self.state, self.message = "refused", f"✗ not approved: {type(e).__name__}: {e}"
         t = threading.Timer(GRACE_S, self.close)
         t.daemon = True
         t.start()

@@ -105,8 +105,8 @@ The `approve` tool has no "yes" argument: you answer it, not the agent.
 
 Whichever way, orgen signs only the plan you were shown: if the plan file changed while you were
 looking, the approval is refused. Limits: this stops mistakes, not a determined agent. An agent that can
-drive your browser, read the process table, fake a terminal or read `~/.config/orgen/approval.key` can
-get around it.
+drive your browser, read the process table, fake a terminal, read `~/.config/orgen/approval.key`, or
+write `~/.config/orgen/config.json` (to add its own client to the elicitation list) can get around it.
 
 ## Skills
 
