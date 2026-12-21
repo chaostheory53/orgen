@@ -486,6 +486,43 @@ def cmd_show(a, ctx: Ctx) -> int:
     return 0
 
 
+def cmd_qa(a, ctx: Ctx) -> int:
+    """Drift score and contact sheet of a video take against its guide (or --guide). Free; writes qa.json."""
+    from .media import contact_sheet
+    from .qa import FLAG_UNDER, drift_score, heat_strip
+    from .runner import _guide
+    proj = ctx.project
+    try:
+        gen = Picks(proj).gen(a.gen)
+    except KeyError as e:
+        raise Refused(str(e.args[0])) from None
+    if "clip" not in gen.outputs:
+        raise Refused(f"{gen.id} has no clip: qa scores video takes")
+    if a.guide:
+        guide = proj.resolve(a.guide)
+        if not guide.is_file():
+            raise Refused(f"no guide video at {a.guide}")
+    else:
+        plan = _load_plan(ctx, gen.plan_id)
+        step = next((s for s in plan.steps if s.id == gen.step_id), None) if plan else None
+        guide = _guide(proj, step) if step is not None else None
+        if guide is None:
+            raise Refused(f"{gen.id} has no guide video on record: give one with --guide PATH")
+    outdir = proj.gens_dir / gen.id
+    clip = proj.dir / gen.outputs["clip"]
+    d = drift_score(clip, guide)
+    strip = heat_strip(d, outdir / "qa-drift.png")
+    sheet = contact_sheet(clip, outdir / "qa-sheet.jpg", guide=guide)
+    shown = str(guide.relative_to(proj.root)) if guide.is_relative_to(proj.root) else guide.name
+    rel = lambda f: str(f.relative_to(proj.dir))  # noqa: E731
+    (outdir / "qa.json").write_text(json.dumps({"drift": d.model_dump(), "guide": shown, "sheet": rel(sheet),
+                                                "strip": rel(strip)}, indent=1) + "\n")
+    ctx.say(f"drift {d.score:.2f} vs {shown}  (moments {' '.join(f'{m:.2f}' for m in d.moments)})",
+            *([f"! flagged: under {FLAG_UNDER}: lines or edges moved; look at the sheet"] if d.flagged else []),
+            f"  sheet {rel(sheet)} · strip {rel(strip)}")
+    return 0
+
+
 def cmd_export(a, ctx: Ctx) -> int:
     from .export import export_plan
     try:
@@ -696,6 +733,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("show", help="a generation's model, cost, files, pick and comments")
     p.add_argument("gen")
     p.set_defaults(f=cmd_show)
+    p = sub.add_parser("qa", help="drift score and contact sheet of a video take against its guide (free)")
+    p.add_argument("gen")
+    p.add_argument("--guide", help="the guide video (default: the one the take was made with)")
+    p.set_defaults(f=cmd_qa)
     p = sub.add_parser("export", help="copy a plan's picks (or --all takes) to exports/ with a manifest")
     p.add_argument("plan")
     p.add_argument("--all", action="store_true", help="every finished take, not only the picks")

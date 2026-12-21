@@ -58,5 +58,9 @@ class ImageBackend(Protocol):
     def download_images(self, status: JobStatus, outdir: Path) -> list[Path]: ...
 
 
+class ChatBackend(Protocol):
+    def chat(self, body: dict) -> Any: ...  # qa.ChatResult
+
+
 class NotSubmitted(BackendError):
     """The provider definitely did not create a job (connection refused, 4xx, rate limit exhausted)."""

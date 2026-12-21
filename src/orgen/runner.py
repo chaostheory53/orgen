@@ -147,6 +147,27 @@ def _maybe_sent(plan: Plan) -> bool:
     return any(t.job_id or t.status in ("submitting", "uncertain") for _, t in _takes(plan))
 
 
+def _guide(project: Project, step: Step):
+    """The guide a video take is compared with: the step's qa_guide, else its first local guide video."""
+    srcs = ([step.qa_guide] if step.qa_guide else []) + list(step.request.videos)
+    return next((project.resolve(v) for v in srcs if not is_url(v) and not is_placeholder(v)
+                 and project.resolve(v).exists()), None)
+
+
+def _free_qa(outputs: dict, guide, outdir, on_status: Callable[[str], None]) -> dict:
+    """Drift score and its heat strip, when there is a clip and a guide. Never blocks recording a paid take."""
+    from .qa import drift_score, heat_strip
+    if guide is None or "clip" not in outputs:
+        return {}
+    try:
+        d = drift_score(outputs["clip"], guide)
+        outputs["drift"] = heat_strip(d, outdir / "drift.png")
+    except (subprocess.CalledProcessError, OSError, ValueError) as e:
+        on_status(f"  ! drift score not computed: {type(e).__name__}")
+        return {}
+    return {"drift": d.model_dump()}
+
+
 def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: Backend,
                  on_status: Callable[[str], None], sleep: Callable[[float], None] | None) -> None:
     def report(st):
@@ -161,9 +182,9 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
     if image:
         outputs = collect_images(backend, st, outdir)
     else:
-        guide = next((project.resolve(v) for v in step.request.videos
-                      if not is_url(v) and project.resolve(v).exists()), None)
+        guide = _guide(project, step)
         outputs = collect_take(backend, st, outdir, guide=guide)
+    qa = _free_qa(outputs, guide, outdir, on_status) if not image else {}
     req_file = outdir / "request.json"
     request = json.loads(req_file.read_text()) if req_file.exists() else {}
     cost = (st.usage or {}).get("cost")
@@ -184,6 +205,7 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
                      provider=step.endpoint.provider_slug if step.endpoint is not None else None, seed=take.seed,
                      job_id=take.job_id, cost_estimate=est, cost_actual=cost, outputs=rel,
                      output_sha={k: sha256_file(v) for k, v in outputs.items() if k != "job"}, status=st.status,
+                     qa={**qa, **({"sheet": rel["sheet"]} if "sheet" in rel else {})},
                      requested_n=requested_n, returned_n=returned_n, downloaded_n=downloaded_n, created=datetime.now(timezone.utc))
     write_generation(project, gen)
     take.gen_id, take.status = gen_id, st.status
@@ -373,6 +395,68 @@ def _run_local(project: Project, plan: Plan, on_status: Callable[[str], None]) -
             on_status(f"  {step.id}: exported {len(r.files)} file(s) to {r.dir}")
 
 
+def _run_critiques(project: Project, plan: Plan, backend, on_status: Callable[[str], None]) -> None:
+    """Ready critique steps: one chat call per take of the subject, sending its contact sheet. Advisory: a
+    call that may have been sent is never resent, and the plan carries on."""
+    from .media import contact_sheet
+    from .qa import critique_body, parse_critique, redact_body
+    steps = {s.id: s for s in plan.steps}
+    for step in [s for s in ready_steps(project, plan)[0] if s.kind == "critique"]:
+        req, subject = step.request, steps[step.request.subject]
+        uncertain = False
+        for take, src in zip(step.takes, subject.takes):
+            g = _load_gen(project, src.gen_id) if src.gen_id else None
+            if uncertain or g is None or g.status != "completed":
+                take.status = "not_sent"
+                continue
+            gen_id = _gen_id(plan, step, take)
+            outdir = project.gens_dir / gen_id
+            outdir.mkdir(parents=True, exist_ok=True)
+            sheet = project.dir / g.outputs["sheet"] if "sheet" in g.outputs else None
+            try:
+                if sheet is None or not sheet.exists():
+                    sheet = contact_sheet(project.dir / g.outputs["clip"], outdir / "sheet.jpg", guide=_guide(project, subject))
+                body = critique_body(req.model, sheet, req.checklist, req.brief, req.max_tokens)
+            except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as e:
+                take.status = "not_sent"
+                on_status(f"  {step.id} take {take.n}: no contact sheet ({type(e).__name__}): not sent")
+                continue
+            stored = redact_body(body)
+            (outdir / "request.json").write_text(json.dumps(stored, indent=1) + "\n")
+            take.status = "submitting"
+            plan.save(project.plans_dir)
+            try:
+                res = backend.chat(body)
+            except NotSubmitted as e:
+                take.status = "not_sent"
+                plan.save(project.plans_dir)
+                on_status(f"  {step.id} take {take.n}: not sent ({e}); nothing is billed for it")
+                continue
+            except Exception as e:  # noqa: BLE001 - the call may have run: never resend it
+                take.status, uncertain = "uncertain", True
+                plan.save(project.plans_dir)
+                _ledger(project, plan, step, take, "uncertain", None)
+                on_status(f"  {step.id} take {take.n}: may have been sent ({e}): {ACTIVITY}. orgen will not "
+                          f"resend it; the rest of the critique is skipped")
+                continue
+            parsed = parse_critique(res.text)
+            out = outdir / "critique.json"
+            out.write_text(json.dumps({"reply": res.text, **parsed}, indent=1, ensure_ascii=False) + "\n")
+            rel = str(out.relative_to(project.dir))
+            take.job_id, take.gen_id, take.status = res.raw_id or gen_id, gen_id, "completed"
+            write_generation(project, Generation(
+                id=gen_id, plan_id=plan.id, step_id=step.id, take=take.n, request=stored, inputs={},
+                parents=[g.id], model=req.model, provider=None, seed=None, job_id=take.job_id,
+                cost_estimate=_take_est(step), cost_actual=res.cost_usd, outputs={"critique": rel},
+                output_sha={"critique": sha256_file(out)}, status="completed", qa={"critique": parsed},
+                created=datetime.now(timezone.utc)))
+            _ledger(project, plan, step, take, "completed", res.cost_usd)
+            scores = ", ".join(f"{v:g}" for v in parsed["scores"].values()) or "no scores"
+            on_status(f"  {step.id} take {take.n} ({g.id}): {scores}")
+        step.bound = {**step.bound, "critiqued": True}
+        plan.save(project.plans_dir)
+
+
 def _settle(project: Project, plan: Plan, on_status: Callable[[str], None]) -> Plan:
     """Nothing is running: the plan is done, failed, or paused until a pick (or a `continue`)."""
     try:
@@ -406,6 +490,8 @@ def advance(project: Project, plan: Plan, *, backend: Backend, host: Host | None
             wait: bool = True, before_first_submit: Callable[[], None] | None = None) -> Plan:
     """Run waves until the plan is done, failed or waiting for a pick. Call with the plan's lock held."""
     while True:
+        _run_local(project, plan, on_status)
+        _run_critiques(project, plan, backend, on_status)
         _run_local(project, plan, on_status)
         ready = [s for s in ready_steps(project, plan)[0] if s.kind in ("image", "video")]
         if not ready:

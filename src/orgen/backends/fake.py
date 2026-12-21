@@ -12,6 +12,8 @@ class FakeBackend:
         self.script = [list(s) for s in script]
         self.clip = Path(clip)
         self.submitted: list[dict] = []
+        self.chats: list[dict] = []
+        self.chat_script: list[tuple[str, float | None]] = []  # (reply, cost) per chat call; a default after
         self._seqs: dict[str, list[dict]] = {}
         self._pos: dict[str, int] = {}
 
@@ -31,6 +33,12 @@ class FakeBackend:
 
     def download_video(self, status: JobStatus, dest: Path) -> None:
         shutil.copyfile(self.clip, dest)
+
+    def chat(self, body: dict):
+        from ..qa import ChatResult
+        self.chats.append(body)
+        text, cost = self.chat_script.pop(0) if self.chat_script else ('{"scores": {}, "notes": "fake"}', 0.0004)
+        return ChatResult(text=text, cost_usd=cost, raw_id=f"fake-chat-{len(self.chats)}")
 
     def submit_image(self, body: dict) -> Job:
         job = self.submit_video(body)

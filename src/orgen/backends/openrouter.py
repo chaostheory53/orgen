@@ -80,6 +80,36 @@ class OpenRouterBackend:
             raise NotSubmitted(scrub(f"submit refused {r.status_code}: {r.text[:800]}", [self._key]))
         raise NotSubmitted("still rate limited after 4 tries: nothing was sent")
 
+    def chat(self, body: dict):
+        """One chat completion (the critique). Raises NotSubmitted when it surely did not run,
+        DispatchUncertain when it may have run (and been billed)."""
+        from ..qa import ChatResult
+        for attempt in range(4):
+            try:
+                r = self._keyed("POST", API + "/chat/completions", json=body, timeout=120, raw_errors=True)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                raise NotSubmitted(f"could not reach OpenRouter ({type(e).__name__}): nothing was sent") from None
+            except httpx.HTTPError as e:
+                raise self._uncertain(type(e).__name__) from None
+            if r.status_code == 200:
+                try:
+                    j = r.json()
+                    text = j["choices"][0]["message"]["content"] or ""
+                except (ValueError, KeyError, IndexError, TypeError):
+                    raise self._uncertain("200 without a reply") from None
+                cost = (j.get("usage") or {}).get("cost")
+                return ChatResult(text=str(text), cost_usd=float(cost) if isinstance(cost, (int, float)) else None,
+                                  raw_id=str(j.get("id")) if j.get("id") else None)
+            if r.status_code == 429:
+                if attempt < 3:
+                    self.sleep(_retry_after(r.headers.get("Retry-After"), 20 * (attempt + 1)))
+                    continue
+                raise NotSubmitted("still rate limited after 4 tries: nothing was sent")
+            if r.status_code >= 500 or r.status_code == 408:
+                raise self._uncertain(str(r.status_code))
+            raise NotSubmitted(scrub(f"chat refused {r.status_code}: {r.text[:800]}", [self._key]))
+        raise NotSubmitted("still rate limited after 4 tries: nothing was sent")
+
     def get_video(self, job: Job) -> JobStatus:
         return self._poll(job.polling_url or f"{API}/videos/{job.id}", job)
 

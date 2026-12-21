@@ -14,7 +14,7 @@ from orgen.runner import RunError, continue_plan, ready_steps, resume_plan, run_
 
 from .conftest import tiny_png, tiny_video
 from .test_expand import INPUTS, p, run_expand  # noqa: F401
-from .test_runner import KEY, NOW, ROOMY, FakeHost, script
+from .test_runner import KEY, NOW, ROOMY, FakeHost
 
 FRAMES = {**INPUTS, "structure_frames": ["frame1.png", "frame2.png"]}
 
@@ -93,7 +93,7 @@ def test_continue_after_picks_submits_draft_with_bound_files(p, tmp_path):
     assert sent == want and want[0] != want[1]
     assert plan.hash == h
     draft = next(s for s in plan.steps if s.id == "draft")
-    assert draft.bound["refs"][f"orgen-pick:stills-1"] == [str(p.dir / gen(p, plan, "stills-1", 2)["outputs"]["image_1"])]
+    assert draft.bound["refs"]["orgen-pick:stills-1"] == [str(p.dir / gen(p, plan, "stills-1", 2)["outputs"]["image_1"])]
 
 
 def test_continue_waits_without_pick(p, tmp_path):
