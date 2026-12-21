@@ -37,6 +37,7 @@ from .backends.base import BackendError
 from .picks import Picks
 from .presets import list_presets as _list_presets
 from .presets import load_style, load_task
+from .media import thumbnail
 from .previews import Preview, previews_for_gen, previews_for_plan
 from .project import Project
 from .redact import scrub
@@ -217,14 +218,23 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
     @tool(WRITES_LOCAL)
     def plan(shot: str | None = None, image: dict | None = None, model: str | None = None, res: str | None = None,
              takes: int = 1, seed: int | None = None, max_usd: float | None = None, compare: list[str] | None = None,
+             workflow: str | None = None, inputs: dict | None = None, skip: list[str] | None = None,
              project: str | None = None) -> str:
-        """Pre-flight and quote, saved as a plan; spends nothing. Give `shot` (a shots/<id>.json) or `image`
+        """Pre-flight and quote, saved as a plan; spends nothing. Give `shot` (a shots/<id>.json), `image`
         (an image request: {model, prompt, refs: [path or {source, role}], n, resolution, aspect_ratio, task,
-        style, …}). max_usd sets a ceiling for a step whose price orgen cannot compute. compare plans the same
-        request on other models. Show the returned quote to the person verbatim."""
+        style, …}) or `workflow` (a project workflow or template, with `inputs` {slot: value or [files]} and
+        optional `skip` [optional step ids]). max_usd sets a ceiling for a step whose price orgen cannot compute.
+        compare plans the same request on other models. Show the returned quote to the person verbatim."""
         p = o.project(project)
-        spec = PlanSpec(shot=shot, image=image, model=model, res=res, takes=takes, seed=seed, max_usd=max_usd,
-                        compare=compare or [])
+        if workflow is not None:
+            if any(v is not None for v in (shot, image, model, res, seed)) or takes != 1 or compare:
+                raise ValueError("a workflow plan takes only inputs, skip and max_usd: the rest is in the workflow")
+            spec = PlanSpec(workflow=workflow, inputs=inputs or {}, skip=skip or [], max_usd=max_usd)
+        else:
+            if inputs or skip:
+                raise ValueError("inputs and skip go with workflow")
+            spec = PlanSpec(shot=shot, image=image, model=model, res=res, takes=takes, seed=seed, max_usd=max_usd,
+                            compare=compare or [])
         st = o.studio(p)
         pl = st.plan(spec)
         md = render_plan_markdown(pl, st.room(exclude=pl.id))
@@ -411,12 +421,69 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
                        key=load_or_create_key(), now=datetime.now(timezone.utc))
         return f"approved: plan {plan_id}, up to ${a.max_usd:.2f}. You can go back to the chat."
 
+    # ----- workflows, assets, QA, export -----
+
+    @tool(READ_ONLY)
+    def list_workflows(project: str | None = None) -> str:
+        """The project's workflows and the built-in templates (copy one with save_workflow to adapt it). Free."""
+        return o.cli(["workflow", "list"], project)
+
+    @tool(READ_ONLY)
+    def show_workflow(name: str, as_json: bool = False, project: str | None = None) -> str:
+        """A workflow's inputs and steps; as_json gives its JSON, to edit and pass to save_workflow. Free."""
+        from .workflows import load_workflow
+        if as_json:
+            wf = load_workflow(_maybe_project(o.project_dir if project is None else Path(project)), name, checked=False)
+            return json.dumps(wf.model_dump(by_alias=True, exclude_defaults=True), indent=1, ensure_ascii=False)
+        return o.cli(["workflow", "show", _word(name, "name")], project)
+
+    @tool(WRITES_LOCAL)
+    def save_workflow(name: str, workflow: dict, project: str | None = None) -> str:
+        """Check a workflow and save it as workflows/<name>.json. Nothing is written if it has a ✗ problem."""
+        from .workflows import save_workflow as _save
+        path = _save(o.project(project), {**workflow, "name": name})
+        return f"✓ saved {path.parent.name}/{path.name} (checked); plan it with `plan` workflow={name!r}"
+
+    @tool(WRITES_LOCAL)
+    def import_assets(paths: list[str], origin: str, made_with: str | None = None, project: str | None = None) -> str:
+        """Register files with their origin (render, photo, footage, ai, unknown) and the tool that made them.
+        Paths are relative to the project root; files outside it are copied into assets/. Spends nothing."""
+        from .assets import import_files
+        p = o.project(project)
+        files = [Path(x) if Path(x).is_absolute() else p.root / x for x in paths]
+        return "\n".join(import_files(p, files, origin, made_with))
+
+    @tool(WRITES_LOCAL)
+    def qa(gen_id: str, guide: str | None = None, project: str | None = None) -> list:
+        """Drift score and contact sheet of a video take against its guide (or `guide`, a project file). Free;
+        writes qa.json, qa-sheet.jpg and qa-drift.png beside the take."""
+        p = o.project(project)
+        out = o.cli(["qa", _word(gen_id, "gen_id"), *(["--guide", _word(guide, "guide")] if guide else [])], project)
+        if out.startswith("✗"):
+            raise ValueError(out[2:])
+        sheet = p.gens_dir / gen_id / "qa-sheet.jpg"
+        prev = [Preview(gen_id=gen_id, key="qa-sheet", path=str(sheet.relative_to(p.dir)), data=thumbnail(sheet, 1024))] \
+            if sheet.exists() else []
+        return _content(out, prev)
+
+    @tool(WRITES_LOCAL)
+    def export(plan_id: str, all: bool = False, project: str | None = None) -> str:
+        """Copy a plan's picks (all=True: every finished take) to exports/ with manifest.json and .csv."""
+        out = o.cli(["export", _word(plan_id, "plan_id"), *(["--all"] if all else [])], project)
+        if out.startswith("✗"):
+            raise ValueError(out[2:])
+        return out
+
     # ----- run and resume -----
 
     def _collector(st: Studio, plan_id: str) -> None:
         def work():
+            from .runner import ready_steps
             try:
-                st.collect(plan_id, on_status=lambda m: None)
+                plan = st.collect(plan_id, on_status=lambda m: None)
+                # steps that need no pick (a critique after the draft) run on under the same approval
+                if plan.status == "paused_at_pick" and ready_steps(st.project, plan)[0]:
+                    st.finish(st.continue_(plan_id, on_status=lambda m: None, wait=True), on_status=lambda m: None)
             except Exception as e:  # noqa: BLE001 — reported by status
                 o.collect_errors[plan_id] = _msg(e)
         with o.lock:
@@ -443,6 +510,27 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
             pass
         return "\n".join([f"✓ submitted plan {plan.id}:", *lines,
                           f"collecting in the background: call `status` with plan_id `{plan.id}` to follow"])
+
+    @tool(ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
+    def continue_plan(plan_id: str, project: str | None = None) -> str:
+        """After the picks a workflow plan paused for, submit its next steps under the approval it ran with
+        (this spends, within what the person approved), return the job ids, and collect in the background.
+        Refuses unless the plan is paused at a pick, the approval still verifies, every picked file is the
+        output it was, and the rest fits what was approved."""
+        p = o.project(project)
+        st = o.studio(p)
+        if _collecting(o, plan_id):
+            raise RunError(f"plan {plan_id} is still being collected: call `status`")
+        lines: list[str] = []
+        plan = st.continue_(plan_id, on_status=lines.append)
+        if plan.status == "running":
+            try:
+                _collector(st, plan.id)
+            except RunError:
+                pass
+            return "\n".join([f"✓ continued plan {plan.id}:", *lines,
+                              f"collecting in the background: call `status` with plan_id `{plan.id}` to follow"])
+        return "\n".join([f"plan {plan.id}: {plan.status}", *lines])
 
     @tool(ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
     def resume(plan_id: str, project: str | None = None) -> str:
@@ -477,6 +565,17 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
     def preset_tasks() -> str:
         proj = _maybe_project(p_default)
         return json.dumps([load_task(n, proj).model_dump() for n, _, _ in _list_presets("tasks", proj)], indent=1)
+
+    @resource("orgen://workflows/templates/{name}")
+    def workflow_template(name: str) -> str:
+        from .workflows import load_template
+        return json.dumps(load_template(name).model_dump(by_alias=True, exclude_defaults=True), indent=1)
+
+    @resource("orgen://presets/camera")
+    def preset_camera() -> str:
+        from .presets import load_camera_move
+        proj = _maybe_project(p_default)
+        return json.dumps([load_camera_move(n, proj).model_dump() for n, _, _ in _list_presets("camera", proj)], indent=1)
 
     @resource("orgen://presets/styles/{name}")
     def preset_style(name: str) -> str:

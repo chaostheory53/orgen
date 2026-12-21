@@ -20,8 +20,10 @@ from .test_previews import _img, make_gen  # noqa: E402
 
 pytestmark = pytest.mark.anyio
 
-FREE = {"catalog", "suggest", "budget", "project_status", "list_presets", "list_ops", "status", "show"}
-ALL = FREE | {"plan", "pick", "comment", "board", "approve", "run", "resume"}
+FREE = {"catalog", "suggest", "budget", "project_status", "list_presets", "list_ops", "status", "show", "list_workflows",
+        "show_workflow"}
+ALL = FREE | {"plan", "pick", "comment", "board", "approve", "run", "resume", "list_workflows", "show_workflow",
+                "save_workflow", "import_assets", "qa", "export", "continue_plan"}
 KEY = "sk-or-v1-" + "c" * 24  # the fixture's fake key
 
 
