@@ -454,7 +454,9 @@ with agy)` and costs nothing for that step.
   camera words. A first frame whose shape is not the clip's aspect is warned about, never refused.
 - Captions are the script's lines timed over the voice's real length (free). The manifest's `matrix` joins
   the groups on their shared axes (500 rows at most) and is also written as `manifest-matrix.csv`.
-- Deferred: captions timed by transcription.
+- **Since M8:** captions timed by transcription: an optional `timing` transcribe step per voice; the export
+  aligns the script's caption words to the transcript's words (difflib) and starts each line when its first
+  word is heard, falling back to even timing under a half match.
 - **Since M8:** product-drift critique: `CritiqueRequest.reference` (files, hashed when set), a critique per
   matrix copy of its subject, and product-ugc's optional `drift` step against the packshots.
 - **Since M8:** per-cell redo (`orgen redo PLAN STEP`): a new plan (`redo_of`, hashed when set) holding the step

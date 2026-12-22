@@ -44,8 +44,9 @@ def build_transcribe_body(req: TranscribeRequest, caps: SttCaps, root: Path, url
         body["language"] = req.language
     if "verbose_json" in caps.response_formats:
         body["response_format"] = "verbose_json"
-        if "segment" in caps.timestamps:
-            body["timestamp_granularities"] = ["segment"]
+        grains = [g for g in ("word", "segment") if g in caps.timestamps]  # words time captions closely
+        if grains:
+            body["timestamp_granularities"] = grains
     if req.diarize:
         body["diarize"] = True
     return body

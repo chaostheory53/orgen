@@ -75,7 +75,8 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
             r = parse_ref(st.in_.get("source"))
             src, _ = wf.base(r[1]) if r[0] == "step" else (None, None)
             n = src.params.get("takes", 1) if src is not None else 1
-            if r[0] == "step" and r[2] == "outputs" and isinstance(n, int) and n > 1:
+            # a step that may be left out (only_if) is checked when it is planned (expand.transcribe)
+            if r[0] == "step" and r[2] == "outputs" and isinstance(n, int) and n > 1 and not st.only_if:
                 out.append(_bad(f"step {st.id}: in.source is {r[1]}.outputs, which has {n} takes: transcribe one "
                                 f"file (use {r[1]}.picked, with `pick: true` on {r[1]})"))
         task = st.params.get("task", "shotlist")

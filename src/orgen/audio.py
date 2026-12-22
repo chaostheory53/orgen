@@ -51,6 +51,85 @@ def caption_segments(captions: list[str], seconds: float) -> list[dict]:
     return out
 
 
+def _norm(w: str) -> str:
+    import re
+    return re.sub(r"[^\w]+", "", w.lower())
+
+
+def transcript_words(transcript: dict) -> list[tuple[str, float, float]]:
+    """(word, start, end) from a transcript: its word timestamps when it has them, else each segment's words
+    spread over the segment by their characters."""
+    words = transcript.get("words") or [w for s in transcript.get("segments") or [] for w in (s.get("words") or [])]
+    out = []
+    for w in words:
+        try:
+            out.append((_norm(str(w.get("word") or w.get("text") or "")), float(w["start"]), float(w["end"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if out:
+        return [w for w in out if w[0]]
+    for seg in transcript.get("segments") or []:
+        try:
+            a, b = float(seg["start"]), float(seg["end"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        toks = [t for t in str(seg.get("text", "")).split() if _norm(t)]
+        total = sum(len(t) for t in toks) or 1
+        at = a
+        for t in toks:
+            end = at + (b - a) * len(t) / total
+            out.append((_norm(t), at, end))
+            at = end
+    return out
+
+
+def timed_caption_segments(captions: list[str], transcript: dict, seconds: float) -> list[dict] | None:
+    """The script's caption lines (its words, not the transcript's) timed by when they are spoken: each line
+    starts when its first word is heard, and stays until the next one starts; the last ends with the voice.
+    None when the transcript matches fewer than half of the words (then the even timing is used)."""
+    from difflib import SequenceMatcher
+    lines = [c for c in captions if c.strip()]
+    heard = transcript_words(transcript)
+    cap = [(_norm(w), i) for i, line in enumerate(lines) for w in line.split() if _norm(w)]
+    if not lines or not heard or not cap:
+        return None
+    times: list[float | None] = [None] * len(cap)
+    matched = 0
+    sm = SequenceMatcher(None, [w for w, _ in cap], [w for w, _, _ in heard], autojunk=False)
+    for a, b, n in sm.get_matching_blocks():
+        for k in range(n):
+            times[a + k] = heard[b + k][1]
+            matched += 1
+    if matched * 2 < len(cap):
+        return None
+    known = [i for i, t in enumerate(times) if t is not None]
+    for i, t in enumerate(times):  # words not heard: placed between their heard neighbours
+        if t is not None:
+            continue
+        lo = max((k for k in known if k < i), default=None)
+        hi = min((k for k in known if k > i), default=None)
+        t_lo = times[lo] if lo is not None else 0.0
+        t_hi = times[hi] if hi is not None else seconds
+        i_lo = lo if lo is not None else -1
+        i_hi = hi if hi is not None else len(cap)
+        times[i] = t_lo + (t_hi - t_lo) * (i - i_lo) / (i_hi - i_lo)
+    starts = []
+    for line in range(len(lines)):
+        first = next(k for k, (_, ln) in enumerate(cap) if ln == line) if any(ln == line for _, ln in cap) else None
+        starts.append(times[first] if first is not None else None)
+    for i, t in enumerate(starts):
+        if t is None:
+            starts[i] = starts[i - 1] if i else 0.0
+    starts = [max(0.0, min(t, seconds)) for t in starts]
+    for i in range(1, len(starts)):
+        starts[i] = max(starts[i], starts[i - 1])
+    out = []
+    for i, line in enumerate(lines):
+        end = starts[i + 1] if i + 1 < len(lines) else seconds
+        out.append({"start": round(starts[i], 3), "end": round(max(end, starts[i]), 3), "text": line})
+    return out
+
+
 def extract_audio(video: Path, out: Path) -> Path:
     """The audio track of a video, encoded by the output's extension (.wav, .mp3, .m4a)."""
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-vn", str(out)], check=True)

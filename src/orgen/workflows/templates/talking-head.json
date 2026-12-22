@@ -10,13 +10,15 @@
   "presenter": {"kind": "text", "optional": true, "default": "a friendly presenter in their thirties, casual clothes, bright plain room", "description": "who the fictional presenter is"},
   "portrait": {"kind": "image", "optional": true, "description": "a portrait you already have: the portrait step is skipped (needs consent)"},
   "consent": {"kind": "text", "optional": true, "description": "for a real person's portrait: self (it is you) or permission (you have their written permission)"},
-  "scripts": {"kind": "file", "many": true, "optional": true, "description": "script.json files you already have, one per hook x language, in matrix order: the scripts are skipped"}
+  "scripts": {"kind": "file", "many": true, "optional": true, "description": "script.json files you already have, one per hook x language, in matrix order: the scripts are skipped"},
+  "timed_captions": {"kind": "text", "optional": true, "description": "any word (e.g. yes): time the captions by a transcript of each voice, with word timings (a cheap paid call per voice); left out, they are timed evenly over the voice"}
  },
  "defaults": {
   "image_model": "bytedance-seed/seedream-5-5",
   "video_model": "heygen/avatar-iv",
   "text_model": "google/gemini-2.5-flash-lite",
-  "speech_model": "hexgrad/kokoro-82m"
+  "speech_model": "hexgrad/kokoro-82m",
+  "transcribe_model": "cohere/transcribe-2-nano"
  },
  "steps": [
   {"id": "portrait", "op": "image", "when_missing": "portrait", "pick": true,
@@ -34,7 +36,10 @@
    "in": {"images": "portrait.picked", "audios": "voice.outputs[each]"},
    "params": {"prompt": "Speaks to the camera with natural small head movements and a relaxed, friendly face.",
               "aspect_ratio": "inputs.aspect", "resolution": "720p", "duration": "inputs.seconds", "consent": "inputs.consent", "takes": 1}},
-  {"id": "export", "op": "export",
+  {"id": "timing", "op": "transcribe", "optional": true, "only_if": "inputs.timed_captions",
+   "matrix": {"hook": "inputs.hooks", "language": "inputs.languages"},
+   "in": {"source": "voice.outputs[each]"}, "params": {"language": "each.language", "ceiling_usd": 0.01}},
+  {"id": "export", "op": "export", "after": ["timing"],
    "in": {"clip": "talk.outputs", "voice": "voice.outputs", "portrait": "portrait.picked"},
    "params": {"assemble": {"video": "clip"}}}
  ]

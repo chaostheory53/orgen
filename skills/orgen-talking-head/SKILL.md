@@ -15,7 +15,9 @@ one approval:
 3. **voice** (hook × language): the picked script, spoken by the voice for its language.
 4. **talk** (hook × language): the avatar model (default `heygen/avatar-iv`) animates the portrait to speak
    that voice. The clip lasts **as long as the voice**: there is no duration to choose.
-5. **export**: the clips, the voices, the portrait, a manifest and one finished clip per take with the
+5. **timing** (optional, only with `timed_captions`): each voice is transcribed with word timings, so the
+   burned-in captions start when their words are spoken. A cheap paid call per voice.
+6. **export**: the clips, the voices, the portrait, a manifest and one finished clip per take with the
    script's captions burned in (the avatar's own voice is kept). Made here with ffmpeg, free.
 
 The first wave makes the portrait and the scripts; after the picks, `continue_plan` sends the voices and

@@ -650,6 +650,11 @@ class _Expander:
         src = [x for x in (src if isinstance(src, list) else [src]) if not _empty(x)]
         if len(src) != 1:
             raise ValueError(f"step {st.id}: in.source must be one audio file, got {len(src)}")
+        if is_placeholder(src[0]) and src[0].startswith(OUT) and "#" not in src[0]:
+            made = next((s for ss in self.instances.values() for s in ss if s.id == ph_target(src[0])[1]), None)
+            if made is not None and len(made.takes) > 1:
+                raise ValueError(f"step {st.id}: in.source is {made.id}'s outputs, which has {len(made.takes)} "
+                                 f"takes: transcribe one file (pick one with `pick: true` on it)")
         lang = self.value(st.params.get("language"), item, st)
         req = TranscribeRequest(id=sid, model=model, source=src[0], language=lang or None,
                                 diarize=bool(st.params.get("diarize", False)))

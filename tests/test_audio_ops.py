@@ -54,7 +54,7 @@ def test_transcribe_body_inline_base64_under_20mb(project, tmp_path):
     assert body["model"] == "a/stt" and body["language"] == "en"
     assert body["input_audio"]["format"] == "wav"
     assert base64.b64decode(body["input_audio"]["data"]) == src.read_bytes()
-    assert body["response_format"] == "verbose_json" and body["timestamp_granularities"] == ["segment"]
+    assert body["response_format"] == "verbose_json" and body["timestamp_granularities"] == ["word", "segment"]  # words time captions
 
 
 def test_transcribe_body_hosted_url_over_20mb(project, monkeypatch):

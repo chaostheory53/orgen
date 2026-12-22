@@ -2,6 +2,11 @@
 
 ## Since M8
 
+- Captions timed by transcription: with `timed_captions` set, product-ugc and talking-head transcribe each voice
+  (`cohere/transcribe-2-nano`, word timings, a cheap paid call per voice) and the export places each of the
+  script's caption lines when its first word is heard (the script's words, never the transcript's). A
+  transcript that matches under half the words falls back to even timing, with a note. Transcribe bodies now
+  ask for word timestamps when the model offers them.
 - Product drift: a critique can hold the clip to reference images (`in.reference`, e.g. the packshots, sent
   after the contact sheet), and a critique with the same matrix as its subject scores each copy
   (`subject: clips.outputs[each]`). product-ugc gains an optional `drift` step: one critique per clip against

@@ -19,6 +19,8 @@ def all_models():
     m = models()
     m["speech"] = json.loads((CAT_DIR / "audio_speech_models.json").read_text())
     m["speech_listing"] = json.loads((CAT_DIR / "speech_listing.json").read_text())["data"]
+    m["stt"] = json.loads((CAT_DIR / "audio_transcriptions_models.json").read_text())
+    m["stt_listing"] = json.loads((CAT_DIR / "transcription_listing.json").read_text())["data"]
     return m
 
 

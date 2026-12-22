@@ -21,7 +21,9 @@ one approval. The pieces are made on a **matrix**: every combination of the list
    second) and its caption lines (42 characters at most). The person **picks** each script. These words
    go public in an ad, so they are read before the voice is paid for.
 4. **voice** (hook × language): the picked script's voice-over, spoken by the voice for its language.
-5. **export**: the clips, the voices, an `.srt` of captions per voice (timed over the voice's real length,
+5. **timing** (optional, only with `timed_captions`): each voice is transcribed with word timings, so the
+   captions start when their words are heard instead of being spread evenly. A cheap paid call per voice.
+6. **export**: the clips, the voices, an `.srt` of captions per voice (timed over the voice's real length,
    here and free), the picked stills, and a manifest whose `matrix` lists every combination of format,
    aspect, hook and language with its clip, voice and captions files (also as `manifest-matrix.csv`).
    It also makes **one finished ad per combination** (`ad-<n>-….mp4`, here with ffmpeg, free): the clip, its

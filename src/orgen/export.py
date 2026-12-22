@@ -161,12 +161,39 @@ class _Exporter:
             except Exception:  # noqa: BLE001 - unreadable audio: no timing to give
                 self.notes.append(f"{step.id}: no captions ({v.src.name} has no readable length)")
                 continue
+            segs = None
+            heard = self.transcript_of(v.src)
+            if heard is not None:
+                from .audio import timed_caption_segments
+                segs = timed_caption_segments(script.captions, heard, secs)
+                if segs is None:
+                    self.notes.append(f"{step.id}: the transcript of {v.src.name} does not match its script: "
+                                      f"captions timed evenly")
             tmp = self.project.dir / "exports" / ".captions" / f"captions-{Path(v.name).stem}.srt"
             tmp.parent.mkdir(parents=True, exist_ok=True)
-            tmp.write_text(srt_from_segments(caption_segments(script.captions, secs)))
+            tmp.write_text(srt_from_segments(segs or caption_segments(script.captions, secs)))
             out.append(_Item(src=tmp, name=tmp.name, row={**v.row, "group": "captions", "cost": 0.0,
                                                           "cost_kind": "free", "source": "", "picked": True}))
         return out
+
+    def transcript_of(self, audio: Path) -> dict | None:
+        """The transcript a transcribe step of this plan made of exactly this audio file (its bound source),
+        read from a finished take whose file is unchanged."""
+        for st in self.plan.steps:
+            if st.kind != "transcribe":
+                continue
+            bound = [Path(f).resolve() for f in (st.bound.get("refs") or {}).get(st.request.source, [])]
+            if bound != [audio.resolve()]:
+                continue
+            for g in self.gens(st):
+                f = self.project.dir / g.outputs.get("transcript", "")
+                if g.status == "completed" and f.is_file() and sha256_file(f) == g.output_sha.get("transcript"):
+                    try:
+                        data = json.loads(f.read_text())
+                    except ValueError:
+                        return None
+                    return data if isinstance(data, dict) else None
+        return None
 
     def provided(self, path: str, group: str) -> _Item:
         src = self.project.resolve(path)

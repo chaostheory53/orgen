@@ -11,13 +11,15 @@
   "seconds": {"kind": "number", "optional": true, "default": 5, "description": "seconds per clip and per voice-over"},
   "scene_stills": {"kind": "image", "many": true, "optional": true, "description": "stills you already have, one per format x aspect, in matrix order: the scenes are skipped"},
   "scripts": {"kind": "file", "many": true, "optional": true, "description": "script.json files you already have, one per hook x language, in matrix order: the scripts are skipped"},
-  "music": {"kind": "audio", "optional": true, "description": "a music bed under every ad (ducked under the voice): left out when empty"}
+  "music": {"kind": "audio", "optional": true, "description": "a music bed under every ad (ducked under the voice): left out when empty"},
+  "timed_captions": {"kind": "text", "optional": true, "description": "any word (e.g. yes): time the captions by a transcript of each voice, with word timings (a cheap paid call per voice); left out, they are timed evenly over the voice"}
  },
  "defaults": {
   "image_model": "bytedance-seed/seedream-5-5",
   "video_model": "bytedance/seedance-2.0",
   "text_model": "google/gemini-2.5-flash-lite",
   "speech_model": "hexgrad/kokoro-82m",
+  "transcribe_model": "cohere/transcribe-2-nano",
   "critique_model": "google/gemini-2.5-flash-lite"
  },
  "steps": [
@@ -44,7 +46,10 @@
    "params": {"text_from": "script.picked[each]", "seconds": "inputs.seconds",
               "voice": {"by": "language", "en": "af_heart", "es": "ef_dora", "fr": "ff_siwis", "pt": "pf_dora",
                         "it": "if_sara"}}},
-  {"id": "export", "op": "export",
+  {"id": "timing", "op": "transcribe", "optional": true, "only_if": "inputs.timed_captions",
+   "matrix": {"hook": "inputs.hooks", "language": "inputs.languages"},
+   "in": {"source": "voice.outputs[each]"}, "params": {"language": "each.language", "ceiling_usd": 0.01}},
+  {"id": "export", "op": "export", "after": ["timing"],
    "in": {"clip": "clips.outputs", "voice": "voice.outputs", "scene": "scenes.picked", "music": "inputs.music"},
    "params": {"assemble": {"video": "clip", "voice": "voice", "music": "music"}}}
  ]
