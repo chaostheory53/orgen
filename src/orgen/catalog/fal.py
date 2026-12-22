@@ -1,0 +1,92 @@
+"""fal's public model catalogue: which models exist and what they take (from each model's OpenAPI input
+schema). It needs no key, so none is ever sent. Prices are not in it (fal's pricing endpoint needs FAL_KEY),
+so caps from here carry no SKUs and any quote over them is `?` until a priced source exists."""
+from __future__ import annotations
+
+import json
+import time
+
+import httpx
+
+from ..paths import cache_dir
+from .fetch import CatalogUnavailable
+from .video import VideoCaps
+
+FAL_API = "https://api.fal.ai/v1"
+IMAGE_FIELDS = ("image_urls", "image_url", "start_image_url", "reference_image_urls")
+FRAME_FIELDS = {"image_url": "first_frame", "start_image_url": "first_frame", "end_image_url": "last_frame"}
+
+
+def _page(client: httpx.Client, params: dict) -> dict:
+    try:
+        r = client.get(FAL_API + "/models", params=params, timeout=30, follow_redirects=False)
+        if r.status_code == 404 and "endpoint_id" in params:  # fal's answer for an endpoint it does not have
+            return {"models": [], "has_more": False}
+        r.raise_for_status()
+        data = r.json()
+    except (httpx.HTTPError, ValueError) as e:
+        raise CatalogUnavailable(f"could not read fal's model catalogue ({type(e).__name__})") from None
+    if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+        raise CatalogUnavailable("fal's model catalogue answered in a shape orgen does not know")
+    return data
+
+
+def fetch_fal_models(client: httpx.Client, *, category: str | None = None, endpoint_id: str | None = None,
+                     schema: bool = False, limit: int = 100, max_pages: int = 20, max_age_s: int = 21600,
+                     cache: bool = True, refresh: bool = False) -> list[dict]:
+    """Every model on fal (or one category, or one endpoint), following `next_cursor` up to `max_pages`."""
+    params: dict = {"limit": str(limit)}
+    if category:
+        params.update(category=category, status="active")
+    if endpoint_id:
+        params = {"endpoint_id": endpoint_id}
+    if schema:
+        params["expand"] = "openapi-3.0"
+    key = "-".join(f"{k}={v}" for k, v in sorted(params.items())).replace("/", "_")
+    path = cache_dir() / f"catalog-fal-{key}.json"
+    if cache and not refresh and path.exists() and time.time() - path.stat().st_mtime < max_age_s:
+        return json.loads(path.read_text())
+    models: list[dict] = []
+    page = _page(client, params)
+    for _ in range(max_pages):
+        models += [m for m in page["models"] if isinstance(m, dict) and m.get("endpoint_id")]
+        if not page.get("has_more") or not page.get("next_cursor") or _ + 1 >= max_pages:
+            break
+        page = _page(client, {"cursor": page["next_cursor"]})
+    if cache:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(models, indent=1))
+    return models
+
+
+def _input_schema(entry: dict) -> dict:
+    schemas = ((entry.get("openapi") or {}).get("components") or {}).get("schemas") or {}
+    for name, s in schemas.items():
+        if name.endswith("Input") and isinstance(s, dict) and isinstance(s.get("properties"), dict):
+            return s["properties"]
+    return {}
+
+
+def _enum(prop: dict | None) -> list[str]:
+    return [str(v) for v in (prop or {}).get("enum") or [] if str(v) != "auto"]
+
+
+def fal_video_caps(entry: dict) -> VideoCaps:
+    """What a fal video endpoint takes, read from its input schema; nothing is assumed where it is silent."""
+    props = _input_schema(entry)
+    meta = entry.get("metadata") or {}
+    inputs = ({"image"} if any(f in props for f in IMAGE_FIELDS) else set()) | \
+             ({"video"} if "video_urls" in props or "video_url" in props else set()) | \
+             ({"audio"} if "audio_urls" in props or "audio_url" in props else set())
+    return VideoCaps(
+        id=entry["endpoint_id"],
+        name=meta.get("display_name") or entry["endpoint_id"],
+        durations=[int(d) for d in _enum(props.get("duration")) if d.isdigit()],
+        resolutions=_enum(props.get("resolution")),
+        aspects=_enum(props.get("aspect_ratio")),
+        frame_types=sorted({t for f, t in FRAME_FIELDS.items() if f in props}),
+        inputs=inputs,
+        tasks=_enum(props.get("task")),
+        seed="seed" in props,
+        audio="generate_audio" in props,
+    )

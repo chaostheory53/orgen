@@ -355,7 +355,31 @@ def _audio_caps(ctx: Ctx, kind: str, refresh: bool = False) -> list:
     return [make(m, by_id.get(m.get("id"))) for m in fetch_catalog(kind, client=ctx.client, refresh=refresh)]
 
 
+def _fal_models(a, ctx: Ctx) -> int:
+    from .catalog.fal import fal_video_caps, fetch_fal_models
+    unpriced = "price ? (fal prices need FAL_KEY; orgen cannot quote fal yet)"
+    if a.model_id:
+        found = fetch_fal_models(ctx.client, endpoint_id=a.model_id, schema=True, refresh=a.refresh)
+        if not found:
+            raise Refused(f"fal has no endpoint {a.model_id!r}: `orgen models --source fal --category …` lists them")
+        c = fal_video_caps(found[0])
+        d = c.durations or [0]
+        ctx.say(f"{c.id}  ({c.name})",
+                f"  {','.join(c.resolutions) or '-'}  {min(d)}-{max(d)}s  aspects={','.join(c.aspects) or '-'}",
+                f"  in={','.join(sorted(c.inputs)) or '-'}  frames={','.join(c.frame_types) or '-'}  "
+                f"tasks={','.join(c.tasks) or '-'}  seed={'yes' if c.seed else 'no'}  audio={'yes' if c.audio else 'no'}",
+                f"  {unpriced}")
+        return 0
+    for m in fetch_fal_models(ctx.client, category=a.category, refresh=a.refresh):
+        meta = m.get("metadata") or {}
+        ctx.say(f"{m['endpoint_id']:56} {meta.get('display_name', '')}")
+    ctx.say(unpriced)
+    return 0
+
+
 def cmd_models(a, ctx: Ctx) -> int:
+    if a.source == "fal":
+        return _fal_models(a, ctx)
     if a.kind in ("speech", "stt", "music"):
         from .suggest import audio_unit
         for c in _audio_caps(ctx, a.kind, a.refresh):
@@ -851,6 +875,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--all", action="store_true", help="video: include models that take no video input")
     p.add_argument("--refresh", action="store_true")
     p.add_argument("--prices", action="store_true", help="image: cheapest provider and its price per image")
+    p.add_argument("--source", default="openrouter", choices=["openrouter", "fal"],
+                   help="fal: fal's public catalogue (models and what they take; no prices without FAL_KEY)")
+    p.add_argument("--category", default="text-to-video", help="fal: a catalogue category, e.g. image-to-video")
+    p.add_argument("--id", dest="model_id", help="fal: one endpoint, with what it takes")
     p.set_defaults(f=cmd_models)
     for name in ("plan", "check"):
         p = sub.add_parser(name, help="pre-flight and quote a shot, `image`, a request file or a workflow; "

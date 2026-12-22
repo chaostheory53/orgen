@@ -26,6 +26,7 @@ Requires Python 3.11+ and `ffmpeg`/`ffprobe` on your PATH.
 ```bash
 orgen init --name myfilm            # makes orgen.json, shots/, plans/, gens/ …; asks for a project budget
 orgen models --kind video           # live models, what they take, and their prices (free)
+orgen models --source fal --id <endpoint>   # a fal model and what it takes (free; no fal prices or runs yet)
 orgen plan s01                      # pre-flight and quote shots/s01.json; spends nothing
 orgen approve <plan-id>             # you, on your own terminal: signs the approval
 orgen run <plan-id>                 # runs only a signed, unchanged, in-budget plan

@@ -1,5 +1,14 @@
 # Changelog
 
+## Since M8
+
+- `orgen models --source fal`: fal's public catalogue (`--category`, or `--id` for one endpoint and what it
+  takes, read from its OpenAPI input schema). No key is sent. fal prices need `FAL_KEY`, so they show as `?`,
+  and orgen cannot plan or run on fal yet.
+- A price under a cent is never shown as `$0.00`: status, the budget check, the approval prompt and page,
+  MCP messages, runner refusals, the ledger and the board print every amount like the quote.
+- `orgen init` and `orgen adopt` gitignore `.env`.
+
 ## M8: effects, a live board, MCP over HTTP
 
 - Effects presets (`orgen presets effects`, MCP `list_presets` kind `effects`): eight built in, overridable
