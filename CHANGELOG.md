@@ -1,5 +1,18 @@
 # Changelog
 
+## M8: effects, a live board, MCP over HTTP
+
+- Effects presets (`orgen presets effects`, MCP `list_presets` kind `effects`): eight built in, overridable
+  per project; a step's `params.effect` fills `{effect}`, several joined with `+`.
+- The served board is live: it polls a cheap stamp and reloads when a take lands or a pick changes, never
+  while you type a comment.
+- `orgen mcp --http`: streamable HTTP on 127.0.0.1, behind a bearer token (`ORGEN_MCP_TOKEN`, or one made
+  and printed once per run).
+- From the M6/M7 review: the voices on offer in a missing-language ✗; captions skipped when the picked
+  script changed after its voice; the Worker reads uploads as a capped stream, cuts long content types and
+  sends `nosniff`; the adopt wrapper makes output paths absolute too; `holder/wrangler.local.jsonc` is
+  gitignored and used with `--config`; a script take's status names `script.json`.
+
 ## M7: the holder Worker, orgen adopt
 
 - `holder/`: the hosting Worker, in this repo. Per-project prefixes (`/f/<project>/<key>/<name>`), a 25 MB

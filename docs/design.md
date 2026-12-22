@@ -634,6 +634,11 @@ pushes follow each one.
 
 Later: avatar/lipsync workflow, effects presets, a fal backend, streamable HTTP, a live web board.
 
+**As built in M8** (`docs/plans/2026-12-22-orgen-m8-later-offline.md`): effects presets, the live board
+(the served page polls a stamp of stats) and streamable HTTP (127.0.0.1, bearer token, approval unchanged).
+The fal backend and the avatar/lipsync workflow wait: both need new provider endpoints recorded, and fal an
+account, which need the user's yes.
+
 ## 7. Left to the builder
 
 - CLI library, module boundaries inside each package, and internal names.

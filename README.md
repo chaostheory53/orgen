@@ -91,6 +91,7 @@ orgen qa <gen-id> [--guide move.mp4]              # drift score and contact shee
 orgen export <plan-id> [--all]                    # picks to exports/ with manifest.json and .csv
 orgen presets camera                              # camera-move presets for {camera}
 orgen presets formats                             # faceless ad formats for {scene} / {action}
+orgen presets effects                             # effect words for {effect} (slow-motion + film-grain)
 ```
 
 **storyboard-film** (a brief → a shot list → a storyboard grid → one clip per shot, each starting on the
@@ -166,6 +167,15 @@ Claude Desktop (`claude_desktop_config.json`):
 ```json
 {"mcpServers": {"orgen": {"command": "/path/to/orgen/.venv/bin/orgen",
                           "args": ["mcp", "--project", "/path/to/your/project"]}}}
+```
+
+Clients that speak streamable HTTP instead can use `orgen mcp --http [--port 8765]`. It listens on
+127.0.0.1 only, and every request needs `Authorization: Bearer <token>`: set `ORGEN_MCP_TOKEN` in `.env`, or
+use the one printed once when it starts. Approval works exactly as below: on your screen, never in the
+agent's hands.
+
+```bash
+orgen mcp --project /path/to/your/project --http      # http://127.0.0.1:8765/mcp
 ```
 
 Tools: `catalog`, `suggest`, `list_ops`, `list_presets`, `budget`, `project_status` (free); `plan`

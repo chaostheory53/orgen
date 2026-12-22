@@ -43,7 +43,7 @@ from .studio import PlanSpec, Studio
 from .suggest import SuggestResult, suggest_image, suggest_video
 
 SETTING_NAMES = {"openrouter_key": "OPENROUTER_API_KEY", "holder_url": "ORGEN_HOLDER_URL",
-                 "holder_token": "ORGEN_HOLDER_TOKEN", "r2_bucket": "R2_BUCKET", "r2_public_base": "R2_PUBLIC_BASE"}
+                 "holder_token": "ORGEN_HOLDER_TOKEN", "mcp_token": "ORGEN_MCP_TOKEN", "r2_bucket": "R2_BUCKET", "r2_public_base": "R2_PUBLIC_BASE"}
 LIMITS_STALE_DAYS = 60
 
 
@@ -65,7 +65,7 @@ class Ctx:
 
     def secrets(self) -> list[str]:
         s = self.settings
-        return [x.get_secret_value() for x in (s.openrouter_key, s.holder_token) if x is not None]
+        return [x.get_secret_value() for x in (s.openrouter_key, s.holder_token, s.mcp_token) if x is not None]
 
     @property
     def project(self) -> Project:
@@ -737,6 +737,9 @@ def cmd_mcp(a, ctx: Ctx) -> int:
         from .mcp_server import main as mcp_main
     except ImportError:
         raise Refused("the MCP server needs the mcp extra: pip install 'orgen[mcp]'") from None
+    if a.http:
+        from .mcp_server import serve_http
+        return serve_http(Path(a.project) if a.project else None, a.port)
     return mcp_main(Path(a.project) if a.project else None)
 
 
@@ -970,6 +973,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(f=cmd_board)
     p = sub.add_parser("mcp", help="run the MCP server on stdio (for Claude Code, Claude Desktop, other clients)")
     p.add_argument("--project", help="the project folder (default: the nearest orgen.json above here)")
+    p.add_argument("--http", action="store_true",
+                   help="serve streamable HTTP on 127.0.0.1 instead, behind a bearer token (ORGEN_MCP_TOKEN or a fresh one)")
+    p.add_argument("--port", type=int, default=8765)
     p.set_defaults(f=cmd_mcp)
     p = sub.add_parser("doctor", help="check settings (names only), tools, caches and the approval key")
     p.set_defaults(f=cmd_doctor)

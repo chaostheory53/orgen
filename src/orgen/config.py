@@ -14,6 +14,7 @@ _KEYS = {
     "OPENROUTER_API_KEY": "openrouter_key",
     "ORGEN_HOLDER_URL": "holder_url",
     "ORGEN_HOLDER_TOKEN": "holder_token",
+    "ORGEN_MCP_TOKEN": "mcp_token",
     "R2_BUCKET": "r2_bucket",
     "R2_PUBLIC_BASE": "r2_public_base",
 }
@@ -23,6 +24,7 @@ class Settings(BaseModel):
     openrouter_key: SecretStr | None = None
     holder_url: str | None = None
     holder_token: SecretStr | None = None
+    mcp_token: SecretStr | None = None
     r2_bucket: str | None = None
     r2_public_base: str | None = None
 

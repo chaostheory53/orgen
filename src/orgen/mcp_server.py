@@ -670,6 +670,58 @@ def _collecting(o: OrgenServer, plan_id: str) -> bool:
     return t is not None and t.is_alive()
 
 
+def http_app(project_dir: Path | None, token: str, *, port: int = 8765, server=None):
+    """The MCP server as streamable HTTP for 127.0.0.1:<port>: every request needs `Authorization: Bearer
+    <token>` and a 127.0.0.1 or localhost Host (a page on another site can neither guess the token nor rebind
+    a name to this port)."""
+    import secrets as _secrets
+    inner = (server or build_server(project_dir=project_dir)).streamable_http_app(host="127.0.0.1")
+    allowed = {f"127.0.0.1:{port}".encode(), f"localhost:{port}".encode()}
+    want = f"Bearer {token}".encode()
+
+    async def refuse(send, status: int, text: bytes, extra: list | None = None):
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", b"text/plain; charset=utf-8"), *(extra or [])]})
+        await send({"type": "http.response.body", "body": text})
+
+    async def app(scope, receive, send):
+        if scope["type"] == "http":
+            headers = dict(scope.get("headers") or [])
+            if headers.get(b"host", b"") not in allowed:
+                return await refuse(send, 403, b"forbidden\n")
+            if not _secrets.compare_digest(headers.get(b"authorization", b""), want):
+                return await refuse(send, 401, b"token required\n", [(b"www-authenticate", b"Bearer")])
+        await inner(scope, receive, send)
+    return app
+
+
+def serve_http(project_dir: Path | None = None, port: int = 8765, *, err=None, runner=None) -> int:
+    """`orgen mcp --http`: the token comes from ORGEN_MCP_TOKEN (never printed) or is made now and printed
+    once, to this terminal only."""
+    import secrets as _secrets
+    import sys
+
+    from .config import load_settings
+    err = err or sys.stderr
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+    configured = load_settings(project_dir).mcp_token
+    token = configured.get_secret_value() if configured is not None else _secrets.token_urlsafe(32)
+    where = ("token: from ORGEN_MCP_TOKEN" if configured is not None else
+             f"token: {token}  (made for this run; set ORGEN_MCP_TOKEN in .env to keep one)")
+    err.write(f"orgen MCP over streamable HTTP at http://127.0.0.1:{port}/mcp\n{where}\n"
+              "send it as `Authorization: Bearer <token>`; approval still happens on your screen\n")
+    err.flush()
+    app = http_app(project_dir, token, port=port)
+    if runner is None:
+        import uvicorn
+
+        def runner(app, port):
+            uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning", access_log=False)
+    runner(app, port)
+    return 0
+
+
 def main(project_dir: Path | None = None) -> int:
     for name in ("httpx", "httpcore"):  # they log request URLs at INFO; a download URL may be signed
         logging.getLogger(name).setLevel(logging.WARNING)
