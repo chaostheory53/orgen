@@ -85,10 +85,20 @@ OPS = {
         "price: ≈ per second of audio when published; ? otherwise.\n"
         "plan it with: plan(audio={kind: \"transcribe\", model, source})."),
     "text": (
-        "text: a shot list from a brief (workflows only): a chat model writes shots.json, {\"shots\": [{prompt,\n"
-        "camera}]}, exactly `count` shots, camera moves from the presets. The person reads it at its pick and may\n"
-        "edit a copy and plan again with `shots` provided.\n"
+        "text: a chat model writes text orgen reads back (workflows only). params.task:\n"
+        "  shotlist (default): shots.json, {\"shots\": [{prompt, camera}]}, exactly `count` shots, camera moves from\n"
+        "  the presets. The person reads it at its pick and may edit a copy and plan again with `shots` provided.\n"
+        "  script: script.json, {\"voiceover\", \"captions\": [lines ≤ 42 characters]}, from params brief, hook,\n"
+        "  language and seconds (at most 3 words a second). A speech step speaks it with\n"
+        "  params.text_from: \"script.picked[each]\"; the export times its captions as an .srt.\n"
         "price: ? with a small ceiling (≈ from the token prices)."),
+    "matrix": (
+        "matrix (a workflow construct, not an op): \"matrix\": {\"format\": \"inputs.formats\", \"aspect\":\n"
+        "\"inputs.aspects\"} copies a step once per combination of list inputs (at most 50), row-major. In the step,\n"
+        "each.<axis> is the copy's value and {<axis>} fills prompts; <step>.picked[each] pairs copies of two steps\n"
+        "over the same matrix. A speech voice may be a map keyed by an axis: {\"by\": \"language\", \"en\": …}.\n"
+        "Provided files for a matrix step (when_missing) are one per cell, in matrix order.\n"
+        "The export manifest lays the files out per combination (manifest.json \"matrix\", manifest-matrix.csv)."),
 }
 
 
@@ -231,8 +241,8 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
 
     @tool(READ_ONLY)
     def list_presets(kind: str | None = None, name: str | None = None, project: str | None = None) -> str:
-        """Image task, style and camera-move presets (kind: tasks, styles or camera); with a name, that preset
-        in full. Free."""
+        """Image task, style, camera-move and ad-format presets (kind: tasks, styles, camera or formats); with a
+        name, that preset in full. Free."""
         args = ["presets", *([_word(kind, "kind")] if kind else []), *([_word(name, "name")] if name else [])]
         return o.cli(args, project)
 
@@ -546,6 +556,9 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
             raise RunError(f"plan {plan_id} is already being collected: call `status`")
         lines: list[str] = []
         plan = st.start(plan_id, on_status=lines.append)
+        if plan.status != "running":  # sync calls only (audio, a shot list): it ran in this call
+            return "\n".join([f"✓ ran plan {plan.id}: {plan.status}", *lines,
+                              "call `status` with this plan_id to see the takes"])
         try:
             _collector(st, plan.id)
         except RunError:  # a concurrent resume got there first: it collects these takes
@@ -618,6 +631,12 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         from .presets import load_camera_move
         proj = _maybe_project(p_default)
         return json.dumps([load_camera_move(n, proj).model_dump() for n, _, _ in _list_presets("camera", proj)], indent=1)
+
+    @resource("orgen://presets/formats")
+    def preset_formats() -> str:
+        from .presets import load_format
+        proj = _maybe_project(p_default)
+        return json.dumps([load_format(n, proj).model_dump() for n, _, _ in _list_presets("formats", proj)], indent=1)
 
     @resource("orgen://presets/styles/{name}")
     def preset_style(name: str) -> str:

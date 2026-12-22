@@ -101,6 +101,10 @@ class Step(BaseModel):
     shots_from: str | None = None  # fill {shot} / {shots} from the shot list picked in that step (at run time)
     shot_n: int | None = None  # which shot {shot} is: copy n of a repeat step
     after_pick: list[str] = []  # steps this one waits for (workflow `after`) whose pick must be made first
+    text_from: str | None = None  # speak the voiceover of the script picked in that step (bound at run time)
+    script_file: str | None = None  # a provided script these words came from (its captions are exported)
+    est_chars: int | None = None  # what the quote assumed for text bound later; more is refused at bind
+    cell: dict[str, str] | None = None  # a matrix copy's values ({"format": "pov", "aspect": "9:16"})
     bound: dict = {}  # files and seeds bound to placeholders after picks: not hashed
 
     @property
@@ -201,6 +205,10 @@ def _request_dump(req) -> dict:
         for k in ("layout", "count"):
             if d.get(k) is None:
                 d.pop(k, None)
+    if isinstance(req, TextRequest):  # M6 script fields
+        for k in ("hook", "language", "seconds", "format"):
+            if d.get(k) is None:
+                d.pop(k, None)
     return d
 
 
@@ -224,6 +232,14 @@ def _workflow_fields(s: Step) -> dict:
         out["shot_n"] = s.shot_n
     if s.after_pick:
         out["after_pick"] = s.after_pick
+    if s.cell:
+        out["cell"] = s.cell
+    if s.text_from is not None:
+        out["text_from"] = s.text_from
+    if s.est_chars is not None:
+        out["est_chars"] = s.est_chars
+    if s.script_file is not None:
+        out["script_file"] = s.script_file
     return out
 
 

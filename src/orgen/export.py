@@ -19,6 +19,7 @@ from .provenance import Generation, _secrets, media_keys
 from .redact import redact_text, scrub
 
 EXPORT_KINDS = ("image", "video", "speech", "music", "transcribe")
+MATRIX_MAX = 500
 COLUMNS = ("file", "group", "step", "take", "gen_id", "model", "provider", "seed", "cost", "cost_kind", "sha256",
            "source", "prompt", "qa", "picked")
 
@@ -28,6 +29,8 @@ class ExportResult:
     dir: Path
     files: list[Path] = field(default_factory=list)
     sequence: list[dict] = field(default_factory=list)
+    matrix: list[dict] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
     manifest: Path | None = None
     csv: Path | None = None
 
@@ -60,6 +63,7 @@ class _Exporter:
         self.secrets = _secrets(project)
         self.steps = {s.id: s for s in plan.steps}
         self.counts: dict[str, int] = {}
+        self.notes: list[str] = []
 
     def gens(self, step: Step) -> list[Generation]:
         out = []
@@ -97,8 +101,40 @@ class _Exporter:
                     "group": group, "step": step.id, "take": g.take, "gen_id": g.id, "model": g.model,
                     "provider": g.provider, "seed": g.seed, "cost": cost, "cost_kind": kind if cost is not None else "",
                     "source": rel, "prompt": self.prompt(g, step), "qa": qa_summary(g.qa), "picked": key in chosen,
-                    "_continuity": (g.qa.get("continuity") or {}).get("score") if g.qa else None}))
+                    "_continuity": (g.qa.get("continuity") or {}).get("score") if g.qa else None,
+                    "_cell": step.cell}))
         return items
+
+    def captions(self, step: Step, voices: list[_Item]) -> list[_Item]:
+        """An SRT per voice-over of a step whose words came from a script: the script's captions timed over the
+        voice's real length (R8)."""
+        from .audio import audio_duration, caption_segments, srt_from_segments
+        from .ops.text import load_script
+        script = None
+        try:
+            if step.text_from and step.text_from in self.steps:
+                for g in self.gens(self.steps[step.text_from]):
+                    if self.picks.get(g.id) and "script" in g.outputs:
+                        script = load_script(self.project.dir / g.outputs["script"])
+            elif step.script_file:
+                script = load_script(self.project.root / step.script_file)
+        except ValueError:
+            script = None
+        if script is None or not script.captions:
+            return []
+        out = []
+        for v in voices:
+            try:
+                secs = audio_duration(v.src)
+            except Exception:  # noqa: BLE001 - unreadable audio: no timing to give
+                self.notes.append(f"{step.id}: no captions ({v.src.name} has no readable length)")
+                continue
+            tmp = self.project.dir / "exports" / ".captions" / f"captions-{Path(v.name).stem}.srt"
+            tmp.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(srt_from_segments(caption_segments(script.captions, secs)))
+            out.append(_Item(src=tmp, name=tmp.name, row={**v.row, "group": "captions", "cost": 0.0,
+                                                          "cost_kind": "free", "source": "", "picked": True}))
+        return out
 
     def provided(self, path: str, group: str) -> _Item:
         src = self.project.resolve(path)
@@ -128,6 +164,21 @@ class _Exporter:
         if res.sequence:
             doc["sequence"] = res.sequence
             doc["film_seconds"] = round(sum(r["out"] - r["in"] for r in res.sequence), 3)
+        groups: dict[str, list[tuple[dict, str]]] = {}
+        for it in items:
+            if it.row.get("_cell"):
+                groups.setdefault(it.row["group"], []).append((it.row["_cell"], placed[id(it)].name))
+        axes: list[str] = []
+        if groups:
+            res.matrix, axes, cut = matrix_rows(groups)
+            if cut:
+                self.notes.append(f"the matrix has more than {MATRIX_MAX} combinations: not expanded here "
+                                  f"(groups: {', '.join(groups)})")
+            else:
+                doc["matrix"] = res.matrix
+        res.notes = list(self.notes)
+        if res.notes:
+            doc["notes"] = res.notes
         res.manifest = out / "manifest.json"
         _atomic(res.manifest, json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         res.csv = out / "manifest.csv"
@@ -137,7 +188,42 @@ class _Exporter:
             w.writeheader()
             w.writerows(rows)
         os.replace(tmp, res.csv)
+        if res.matrix:
+            cols = axes + list(groups)
+            tmp = out / f".manifest-matrix.{secrets.token_hex(4)}.tmp"
+            with tmp.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=cols)
+                w.writeheader()
+                w.writerows({c: r.get(c, "") for c in cols} for r in res.matrix)
+            os.replace(tmp, out / "manifest-matrix.csv")
         return res
+
+
+def matrix_rows(groups: dict[str, list[tuple[dict, str]]], cap: int = MATRIX_MAX
+                ) -> tuple[list[dict], list[str], bool]:
+    """One row per combination of the groups' cells, joined on the axes they share (no shared axis: every
+    pairing), each with its axis values and the file of each group. Returns (rows, axes in order, cut), with
+    no rows when there would be more than `cap` (R9)."""
+    axes: list[str] = []
+    for entries in groups.values():
+        for cell, _ in entries:
+            axes += [a for a in cell if a not in axes]
+    rows: list[dict] = [{}]
+    for name, entries in groups.items():
+        by_cell: dict[tuple, list[str]] = {}
+        for cell, f in entries:
+            by_cell.setdefault(tuple(cell.items()), []).append(f)
+        nxt = []
+        for r in rows:
+            for key, files in by_cell.items():
+                cell = dict(key)
+                if all(r.get(a, v) == v for a, v in cell.items()):
+                    nxt.append({**r, **cell, name: " ".join(files)})
+                    if len(nxt) > cap:
+                        return [], axes, True
+        rows = nxt
+    rows = [{**{a: r.get(a, "") for a in axes}, **{g: r.get(g, "") for g in groups}} for r in rows]
+    return rows, axes, False
 
 
 def _sequence(items: list[tuple[_Item, Path]]) -> list[dict]:
@@ -219,6 +305,11 @@ def run_export_step(project: Project, plan: Plan, step: Step) -> ExportResult:
                 if src.startswith(PICK) and not got:
                     raise ValueError(f"export: {sid} has no pick yet")
                 items += got
+                if ex.steps[sid].kind == "speech":
+                    caps = ex.captions(ex.steps[sid], got)
+                    items += caps
+                    if not got and (ex.steps[sid].text_from or ex.steps[sid].script_file):
+                        ex.notes.append(f"{sid}: no captions (the voice take did not complete)")
                 if seq and ex.steps[sid].kind == "video":
                     sequence += [it for it in got if it.src.suffix.lower() == ".mp4"][:1]
             else:

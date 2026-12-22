@@ -21,11 +21,22 @@ def _refs(wf: Workflow, st: WStep) -> list[Check]:
                     out.append(_bad(f"step {st.id}: {where}.{key} refers to inputs.{r[1]}, which the workflow does "
                                     f"not declare (inputs: {', '.join(wf.inputs) or 'none'})"))
                 elif r[0] == "each" and not st.copies:
-                    out.append(_bad(f"step {st.id}: {where}.{key} uses `each` but the step has no for_each or repeat"))
+                    out.append(_bad(f"step {st.id}: {where}.{key} uses `each` but the step has no for_each, repeat "
+                                    f"or matrix"))
+                elif r[0] == "each" and len(r) > 1 and r[1] not in (st.matrix or {}):
+                    out.append(_bad(f"step {st.id}: {where}.{key} uses each.{r[1]}, but the step's matrix has no "
+                                    f"axis {r[1]} (axes: {', '.join(st.matrix or {}) or 'none'})"))
+                elif r == ("each",) and st.matrix:
+                    out.append(_bad(f"step {st.id}: {where}.{key} uses `each` in a matrix step: name the axis "
+                                    f"(each.{next(iter(st.matrix))})"))
                 if indexed(r) and not st.copies:
                     out.append(_bad(f"step {st.id}: {where}.{key} uses [each] outside a repeat or for_each step"))
                 elif r[0] == "step":
                     src, _ = wf.base(r[1])
+                    if src is not None and indexed(r) and st.matrix and src.matrix and src.matrix != st.matrix:
+                        out.append(_bad(f"step {st.id}: {where}.{key} uses {r[1]}.{r[2]}[each], but [each] pairs "
+                                        f"copies of the same matrix, and {r[1]}'s matrix is "
+                                        f"{', '.join(src.matrix)}, not {', '.join(st.matrix)}"))
                     if src is None:
                         out.append(_bad(f"step {st.id}: {where}.{key} refers to {r[1]}.{r[2]}, but there is no "
                                         f"step {r[1]!r}"))
@@ -47,9 +58,23 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
         if not (st.params.get("model") or wf.defaults.get(f"{st.op}_model")):
             out.append(_bad(f"step {st.id}: no model (set params.model, or defaults.{st.op}_model)"))
         where, key = NEEDS[st.op]
-        if not (st.params if where == "params" else st.in_).get(key):
+        if st.op == "speech" and st.params.get("text_from"):
+            pass  # the words come from a picked script
+        elif not (st.params if where == "params" else st.in_).get(key):
             out.append(_bad(f"step {st.id}: no {key} ({where}.{key})"))
-        if st.op == "text" and not st.params.get("count"):
+        if st.op == "transcribe":
+            r = parse_ref(st.in_.get("source"))
+            src, _ = wf.base(r[1]) if r[0] == "step" else (None, None)
+            n = src.params.get("takes", 1) if src is not None else 1
+            if r[0] == "step" and r[2] == "outputs" and isinstance(n, int) and n > 1:
+                out.append(_bad(f"step {st.id}: in.source is {r[1]}.outputs, which has {n} takes: transcribe one "
+                                f"file (use {r[1]}.picked, with `pick: true` on {r[1]})"))
+        task = st.params.get("task", "shotlist")
+        if st.op == "text" and task not in ("shotlist", "script"):
+            out.append(_bad(f"step {st.id}: params.task is {task!r}: shotlist or script"))
+        elif st.op == "text" and task == "script" and not st.params.get("hook"):
+            out.append(_bad(f"step {st.id}: a script needs params.hook (e.g. each.hook)"))
+        elif st.op == "text" and task == "shotlist" and not st.params.get("count"):
             out.append(_bad(f"step {st.id}: a shot list needs params.count (e.g. inputs.shot_count)"))
     elif st.op == "split" and not st.in_.get("grid"):
         out.append(_bad(f"step {st.id}: split needs in.grid (e.g. board.picked)"))
@@ -62,6 +87,13 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
             if src is not None and (copy is not None or src.copies or src.when_missing is not None):
                 out.append(_bad(f"step {st.id}: a critique needs the outputs of one step that is always generated "
                                 f"(not a for_each or when_missing step): {st.in_['subject']}"))
+    voice = st.params.get("voice")
+    if isinstance(voice, dict) and voice.get("by") not in (st.matrix or {}):
+        out.append(_bad(f"step {st.id}: the voice map is keyed by {voice.get('by')}, which is not an axis of the "
+                        f"step's matrix ({', '.join(st.matrix or {}) or 'none'})"))
+    takes = st.params.get("takes", 1)
+    if not (isinstance(takes, int) and not isinstance(takes, bool) and 1 <= takes <= 8):
+        out.append(_bad(f"step {st.id}: takes must be a whole number 1–8 (got {takes!r})"))
     seed = parse_ref(st.params.get("seed"))
     if seed[0] == "step" and seed[2] == "picked.seed":
         src, copy = wf.base(seed[1])
@@ -85,7 +117,7 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
             elif name == "grid":
                 if not st.params.get("count"):
                     out.append(_bad(f"step {st.id}: the prompt uses {{grid}} but has no params.count"))
-            elif name not in wf.inputs and name not in PRESET_SLOTS:
+            elif name not in wf.inputs and name not in PRESET_SLOTS and name not in (st.matrix or {}):
                 out.append(_bad(f"step {st.id}: the prompt uses {{{name}}}, which is neither an input nor "
                                 f"{{camera}} / {{style}}"))
     return out
@@ -110,6 +142,17 @@ def _slots(wf: Workflow, st: WStep) -> list[Check]:
             out.append(_bad(f"step {st.id}: repeat {st.repeat} must name a number input (inputs.<slot>)"))
         if st.for_each is not None:
             out.append(_bad(f"step {st.id}: a step takes repeat or for_each, not both"))
+    if st.matrix is not None:
+        if st.for_each is not None or st.repeat is not None:
+            out.append(_bad(f"step {st.id}: a step takes one of matrix or for_each or repeat"))
+        if not st.matrix:
+            out.append(_bad(f"step {st.id}: matrix needs at least one axis"))
+        for axis, v in st.matrix.items():
+            slot = wf.inputs.get(slot_name(v)) if isinstance(v, str) else None
+            if not axis.isidentifier() or not isinstance(v, str) or not v.startswith("inputs.") or slot is None \
+                    or not slot.many:
+                out.append(_bad(f"step {st.id}: matrix axis {axis}: {v} must name a list input (inputs.<slot> "
+                                "with \"many\": true)"))
     if st.chain:
         if st.repeat is None:
             out.append(_bad(f"step {st.id}: chain needs repeat (copy n starts where copy n−1 ends)"))

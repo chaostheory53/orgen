@@ -22,6 +22,7 @@ from .ops.video import plan_shot
 from .paths import global_ledger_path
 from .plan import Plan
 from .project import Project
+from .render import step_label
 from .runner import RunError, continue_plan, resume_plan, run_plan
 
 Backend = VideoBackend | ImageBackend
@@ -259,7 +260,7 @@ class Studio:
                                                          f"after {', '.join(s.depends_on) or 'nothing'}"))
                 continue
             if workflow:
-                parts = [s.id, s.kind, s.source]
+                parts = [step_label(s), s.kind, s.source]
                 if s.depends_on:
                     parts.append(f"after {', '.join(s.depends_on)}")
                 state = pick_state(self.project, plan, s)
@@ -268,7 +269,7 @@ class Studio:
                 g = gens.get(t.gen_id)
                 qa = [x for x in ((drift_text(g.qa), continuity_text(g.qa), critique_text(crit.get(g.id)))
                                   if g else ()) if x]
-                out.append(f"  {s.id} take {t.n}: {t.status} job={t.job_id or '-'} seed={t.seed} gen={t.gen_id or '-'}"
+                out.append(f"  {step_label(s)} take {t.n}: {t.status} job={t.job_id or '-'} seed={t.seed} gen={t.gen_id or '-'}"
                            + (f"  {' · '.join(qa)}" if qa else ""))
                 if g is not None:
                     from .audio import output_notes

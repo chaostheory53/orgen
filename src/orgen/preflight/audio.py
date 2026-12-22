@@ -6,9 +6,9 @@ from pathlib import Path
 
 from ..catalog.audio import MusicCaps, SpeechCaps, SttCaps
 from ..model import Check, MusicRequest, SpeechRequest, TranscribeRequest
+from ..ops.audio_body import INLINE_MAX
 from .video import RefLine, is_url, placeholder_detail, resolve
 
-INLINE_MAX = 20 * 2**20  # bigger files go as a hosted URL (the API takes 25 MB; base64 adds a third)
 TEXT_MAX = 10_000
 AUDIO_FORMATS = ("wav", "mp3", "flac", "m4a", "ogg", "aac", "opus", "webm")
 VIDEO_EXT = (".mp4", ".mov", ".mkv", ".avi", ".m4v")
@@ -76,6 +76,9 @@ def check_transcribe(req: TranscribeRequest, caps: SttCaps, *, root: Path,
     if is_url(src):
         return [_ok("sent as its https URL")], [RefLine(label="audio", source=src, detail="URL")], None
     p = resolve(root, src)
+    if not p.resolve().is_relative_to(root.resolve()):
+        return ([_bad(f"{src} is outside the project: copy it into {root} first")],
+                [RefLine(label="audio", source=src, detail="outside")], None)
     if not p.is_file():
         return [_bad(f"{src} is missing")], [RefLine(label="audio", source=src, detail="MISSING")], None
     if p.suffix.lower() in VIDEO_EXT:

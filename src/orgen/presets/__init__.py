@@ -1,4 +1,4 @@
-"""Image task and style presets: editable JSON, built in and overridable per project by name.
+"""Image task, style, camera-move and format presets: editable JSON, built in and overridable per project by name.
 
 Templates fill `{prompt}` and `{refs}` only. There is no logic: anything else is reported, not guessed."""
 from __future__ import annotations
@@ -59,6 +59,31 @@ def camera_prompt(names: str, project=None) -> str:
     return f"{moves[0].start} {motion} {moves[-1].end} Camera speed: {speed}and smooth.".replace("  ", " ")
 
 
+class Format(BaseModel):
+    """A faceless ad format: words for the scene still, for the clip's action, and a camera move."""
+    name: str
+    description: str
+    scene: str
+    action: str
+    camera: str = ""  # a camera-move preset name, or empty
+
+
+def _formats(project) -> dict[str, Format]:
+    raw = json.loads((resources.files(__name__) / "formats.json").read_text())
+    out = {m["name"]: Format.model_validate(m) for m in raw}
+    f = project.dir / "presets" / "formats.json" if project is not None else None
+    if f is not None and f.exists():
+        out.update({m["name"]: Format.model_validate(m) for m in json.loads(f.read_text())})
+    return out
+
+
+def load_format(name: str, project) -> Format:
+    formats = _formats(project)
+    if name not in formats:
+        raise KeyError(f"unknown format {name!r}: known formats are {', '.join(sorted(formats))}")
+    return formats[name]
+
+
 class Style(BaseModel):
     name: str
     description: str
@@ -109,8 +134,12 @@ def load_style(name: str, project) -> Style:
     return s.model_copy(update={"refs": [str((path.parent / r).resolve()) for r in s.refs]})
 
 
-def list_presets(kind: Literal["tasks", "styles", "camera"], project) -> list[tuple[str, str, str]]:
+def list_presets(kind: Literal["tasks", "styles", "camera", "formats"], project) -> list[tuple[str, str, str]]:
     """(name, description, 'built-in' | 'project'), sorted by name."""
+    if kind == "formats":
+        built = _formats(None)
+        return sorted((n, m.description, "built-in" if built.get(n) == m else "project")
+                      for n, m in _formats(project).items())
     if kind == "camera":
         built = _camera_moves(None)
         return sorted((n, m.description, "built-in" if built.get(n) == m else "project")

@@ -1,4 +1,5 @@
-"""The shot list: one chat call per take returns JSON shots, checked before anything downstream runs (R6)."""
+"""Text orgen reads back: a shot list (JSON shots, M5 R6) or an ad script (voice-over and captions, M6 R5). One
+chat call per take; the reply is checked before anything downstream runs."""
 from __future__ import annotations
 
 import json
@@ -29,21 +30,115 @@ def _system(req: TextRequest) -> str:
             f"place and look from shot to shot. Camera move names you may use: {moves}.")
 
 
+CAPTION_MAX = 42
+WORDS_PER_SECOND = 3
+SECONDS_MAX = 120
+
+
+class Script(BaseModel):
+    voiceover: str
+    captions: list[str]
+
+
+def _script_system(req: TextRequest) -> str:
+    secs = req.seconds or 15
+    words = int(secs * WORDS_PER_SECOND)
+    return ("You write voice-over scripts for short faceless product ads (no one on camera). Reply with JSON only, "
+            'no prose: {"voiceover": "<the words spoken>", "captions": ["<short on-screen line>", …]}. '
+            f"The voice-over is in language {req.language or 'en'}, about {secs:g} seconds long: at most {words} "
+            f"words. Open with this hook, in that language: {req.hook}. The captions are the voice-over's words split "
+            f"into short lines in order, each at most {CAPTION_MAX} characters."
+            + (f" The ad's format is {req.format}." if req.format else ""))
+
+
+def script_body(req: TextRequest) -> dict:
+    return {"model": req.model, "max_tokens": req.max_tokens, "usage": {"include": True},
+            "messages": [{"role": "system", "content": _script_system(req)}, {"role": "user", "content": req.brief}]}
+
+
+def parse_script(text: str, seconds: float | None) -> tuple[Script, list[str]]:
+    """The script and any warnings. Raises ValueError with the reason when the reply does not fit."""
+    text = text or ""
+    if len(text) > REPLY_MAX:
+        raise ValueError(f"the reply is too long ({len(text)} characters)")
+    obj = _first_object(text)
+    if obj is None:
+        raise ValueError("the reply has no JSON object")
+    vo = obj.get("voiceover")
+    if not isinstance(vo, str) or not vo.strip():
+        raise ValueError("the reply has an empty voiceover")
+    words = len(vo.split())
+    if seconds and words > seconds * WORDS_PER_SECOND:
+        raise ValueError(f"the voiceover has {words} words, too many for {seconds:g} s (at most "
+                         f"{int(seconds * WORDS_PER_SECOND)})")
+    caps = obj.get("captions")
+    if not isinstance(caps, list) or not caps or not all(isinstance(c, str) and c.strip() for c in caps):
+        raise ValueError("the reply has no captions (a list of lines)")
+    caps = [c.strip() for c in caps]
+    warns = [f"caption {i} has {len(c)} characters (over {CAPTION_MAX})" for i, c in enumerate(caps, 1)
+             if len(c) > CAPTION_MAX]
+    return Script(voiceover=vo.strip(), captions=caps), warns
+
+
+def load_script(path) -> Script:
+    """A script.json (`{"voiceover", "captions"}`), as written by the script task or by a person."""
+    from pathlib import Path
+    try:
+        data = json.loads(Path(path).read_text())
+    except (OSError, ValueError) as e:
+        raise ValueError(f"cannot read the script {path}: {type(e).__name__}") from None
+    if not isinstance(data, dict) or not isinstance(data.get("voiceover"), str) or not data["voiceover"].strip():
+        raise ValueError(f'{path} has no "voiceover"')
+    caps = data.get("captions") or []
+    if not isinstance(caps, list) or not all(isinstance(c, str) for c in caps):
+        raise ValueError(f'{path}: "captions" must be a list of lines')
+    return Script(voiceover=data["voiceover"].strip(), captions=[c.strip() for c in caps if c.strip()])
+
+
+def text_body(req: TextRequest) -> dict:
+    return script_body(req) if req.task == "script" else shotlist_body(req)
+
+
 def shotlist_body(req: TextRequest) -> dict:
     return {"model": req.model, "max_tokens": req.max_tokens, "usage": {"include": True},
             "messages": [{"role": "system", "content": _system(req)}, {"role": "user", "content": req.brief}]}
 
 
 def _first_object(text: str):
-    dec = json.JSONDecoder()
-    for i, ch in enumerate(text):
-        if ch == "{":
-            try:
-                obj, _ = dec.raw_decode(text, i)
-            except ValueError:
-                continue
+    """The first balanced {...} that parses as a JSON object, found in one pass: braces inside strings are
+    skipped, so a hostile reply of unterminated objects costs one scan, not one parse per brace."""
+    whole = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    if whole.startswith("{"):
+        try:
+            obj = json.loads(whole)
             if isinstance(obj, dict):
                 return obj
+        except ValueError:
+            pass
+    start, depth, in_str, esc = -1, 0, False, False
+    for i, ch in enumerate(text):
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = depth > 0
+        elif ch == "{":
+            if depth == 0:
+                start = i
+            depth += 1
+        elif ch == "}" and depth:
+            depth -= 1
+            if depth == 0:
+                try:
+                    obj = json.loads(text[start:i + 1])
+                except ValueError:
+                    continue
+                if isinstance(obj, dict):
+                    return obj
     return None
 
 
@@ -76,9 +171,18 @@ def parse_shotlist(text: str, count: int, camera_moves: list[str]) -> tuple[list
 def plan_text(project: Project, req: TextRequest, caps: ChatCaps, *, ceiling_usd: float = TEXT_CEILING) -> Step:
     checks = [Check(status="bad", text="the brief is empty") if not req.brief.strip()
               else Check(status="ok", text=f"brief of {len(req.brief)} characters")]
-    checks.append(Check(status="bad", text=f"shot count must be 1–{COUNT_MAX}") if not 1 <= req.count <= COUNT_MAX
-                  else Check(status="ok", text=f"{req.count} shots"))
-    q = price_text(caps, prompt_chars=len(_system(req)) + len(req.brief), max_tokens=req.max_tokens,
+    if req.task == "script":
+        checks.append(Check(status="bad", text="the hook is empty") if not (req.hook or "").strip()
+                      else Check(status="ok", text=f"hook: {req.hook[:60]}"))
+        checks.append(Check(status="bad", text=f"seconds must be 1–{SECONDS_MAX}")
+                      if not (req.seconds and 1 <= req.seconds <= SECONDS_MAX)
+                      else Check(status="ok", text=f"about {req.seconds:g} s, in {req.language or 'en'}"))
+        system = _script_system(req)
+    else:
+        checks.append(Check(status="bad", text=f"shot count must be 1–{COUNT_MAX}") if not 1 <= req.count <= COUNT_MAX
+                      else Check(status="ok", text=f"{req.count} shots"))
+        system = _system(req)
+    q = price_text(caps, prompt_chars=len(system) + len(req.brief), max_tokens=req.max_tokens,
                    ceiling_usd=ceiling_usd)
     return Step(id=req.id, kind="text", request=req, res=None, takes=[Take(n=1, seed=None)], refs=[], checks=checks,
                 warnings=[], quote=q, inputs_sha={},

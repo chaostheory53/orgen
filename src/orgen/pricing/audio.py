@@ -6,7 +6,7 @@ import math
 from ..catalog.audio import MusicCaps, SpeechCaps, SttCaps
 from ..catalog.chat import ChatCaps
 from .chat import CHARS_PER_TOKEN
-from .quote import Quote, QuoteLine
+from .quote import Quote, QuoteLine, usd_digits
 
 CHARS_PER_SECOND = 15  # spoken English, rounded down so the estimate errs high
 
@@ -26,11 +26,16 @@ def _free() -> Quote:
     return Quote(lines=[QuoteLine(label="free model", usd=0.0)], total=0.0, confidence="exact")
 
 
-def price_speech(caps: SpeechCaps, *, chars: int, ceiling_usd: float) -> Quote:
+def price_speech(caps: SpeechCaps, *, chars: int, ceiling_usd: float, estimated: bool = False) -> Quote:
+    """`estimated`: the words are bound later (a picked script), so `chars` is what the quote assumes."""
     if caps.free:
         return _free()
     if caps.usd_per_char:
         usd = chars * caps.usd_per_char
+        if estimated:
+            return Quote(lines=[QuoteLine(label=f"≈{chars} chars × {unit_price(caps.usd_per_char)}/char", usd=usd)],
+                         total=usd, confidence="estimate",
+                         note="the words come from a script picked later; a longer one is refused before sending")
         return Quote(lines=[QuoteLine(label=f"{chars} chars × {unit_price(caps.usd_per_char)}/char", usd=usd)], total=usd,
                      confidence="exact")
     if caps.usd_per_second:
@@ -62,14 +67,16 @@ def price_music(caps: MusicCaps, *, ceiling_usd: float) -> Quote:
 
 
 def price_text(caps: ChatCaps, *, prompt_chars: int, max_tokens: int, ceiling_usd: float) -> Quote:
-    p, c = caps.prompt_usd_per_token, caps.completion_usd_per_token
+    p, c, r = caps.prompt_usd_per_token, caps.completion_usd_per_token, caps.request_usd
     if p is None or c is None:
         return _unknown(caps.id, ceiling_usd, "price varies or is not published")
-    if p == 0 and c == 0:
+    if p == 0 and c == 0 and not r:
         return _free()
     tokens = math.ceil(prompt_chars / CHARS_PER_TOKEN)
-    text = tokens * p + max_tokens * c
-    return Quote(lines=[QuoteLine(label=f"≤{tokens} prompt + {max_tokens} reply tokens", usd=text)], total=None,
-                 confidence="unknown",
-                 note=f"≈${text:.4f} if the reply uses every token; tokens are counted by the provider: ceiling "
-                      f"${ceiling_usd:.2f} per call")
+    lines = [QuoteLine(label=f"≤{tokens} prompt + {max_tokens} reply tokens", usd=tokens * p + max_tokens * c)]
+    if r:
+        lines.append(QuoteLine(label="per call", usd=r))
+    text = sum(ln.usd for ln in lines)
+    return Quote(lines=lines, total=None, confidence="unknown",
+                 note=f"≈${usd_digits(text)} per call if the reply uses every token; tokens are counted by the "
+                      f"provider: ceiling ${ceiling_usd:.2f} per call")

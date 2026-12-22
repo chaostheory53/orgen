@@ -121,14 +121,18 @@ class TranscribeRequest(BaseModel):
 
 
 class TextRequest(BaseModel):
-    """A chat call that writes text orgen reads back: a shot list (R6)."""
+    """A chat call that writes text orgen reads back: a shot list (M5 R6) or an ad script (M6 R5)."""
     kind: Literal["text"] = "text"
     id: str
     model: str
-    task: Literal["shotlist"] = "shotlist"
+    task: Literal["shotlist", "script"] = "shotlist"
     brief: str
-    count: int
+    count: int = 1
     camera_moves: list[str] = []
     max_tokens: int = 1500
+    hook: str | None = None  # script: the opening line to build on
+    language: str | None = None  # script: the language it is spoken in
+    seconds: float | None = None  # script: how long the voice-over runs
+    format: str | None = None  # script: the ad format (a format preset name)
 
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))

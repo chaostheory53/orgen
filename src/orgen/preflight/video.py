@@ -54,6 +54,29 @@ def placeholder_detail(s: str) -> str | None:
     return None
 
 
+SHAPE_TOLERANCE = 0.02
+
+
+def aspect_value(aspect: str | None) -> float | None:
+    """"16:9" → 1.777…; None for anything else ("auto", empty)."""
+    try:
+        w, h = (float(x) for x in str(aspect).split(":"))
+        return w / h if w > 0 and h > 0 else None
+    except ValueError:
+        return None
+
+
+def frame_shape_line(shape: float | None, aspect: str | None) -> tuple[bool, str] | None:
+    """Whether a first frame of this width/height ratio fits a clip of this aspect, with the line to show;
+    None when either is unknown. A mismatch is a warning: the provider crops or pads, nothing is refused."""
+    want = aspect_value(aspect)
+    if shape is None or want is None:
+        return None
+    if abs(shape / want - 1) <= SHAPE_TOLERANCE:
+        return True, f"first frame matches the clip's {aspect}"
+    return False, f"first frame is {shape:.2f}:1, the clip is {aspect}: the provider may crop or pad"
+
+
 def resolve(root: Path, path: str) -> Path:
     """Paths in requests are relative to the project root."""
     p = Path(path)

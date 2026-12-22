@@ -143,3 +143,21 @@ def test_plan_renders_left_out_steps(aproj, capsys):
     assert main(["plan", "--workflow", "storyboard-film", "--inputs", "in.json"]) == 0
     out = capsys.readouterr().out
     assert "music: left out (no music_brief)" in out and "voice: left out (no voiceover)" in out
+
+
+async def test_mcp_run_sync_only_plan_says_done(aproj, tmp_path):
+    from orgen.backends.fake import FakeBackend
+
+    from .conftest import tiny_video
+    from .test_mcp_approve import Opener, answer, approve
+    fb = FakeBackend([], tiny_video(tmp_path, name="o.mp4"))
+    s = build_server(project_dir=aproj.dir, opener=Opener(), backend_factory=lambda st: fb)
+    r = await call(s, "plan", {"audio": {"kind": "music", "prompt": "calm piano", "model": "google/lyria-4"}})
+    pid = text(r).split("plan_id `")[1].split("`")[0]
+    await approve(s, pid, cb=answer())
+    r = await call(s, "run", {"plan_id": pid})
+    t = text(r)
+    assert not r.is_error and "collecting in the background" not in t and f"✓ ran plan {pid}: done" in t
+    assert len(fb.chats) == 1
+    st = await call(s, "status", {"plan_id": pid})
+    assert "nothing to collect" not in text(st) and "done" in text(st)

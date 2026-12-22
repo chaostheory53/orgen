@@ -38,7 +38,7 @@ from .picks import Picks
 from .plan import LAST, OUT, PICK, Plan, Step, Take, is_placeholder, ph_target, refresh_inputs_sha
 from .preflight.video import is_url
 from .project import Project
-from .model import ImageRequest, Ref, TranscribeRequest, VideoRequest
+from .model import ImageRequest, Ref, SpeechRequest, TranscribeRequest, VideoRequest
 from .provenance import Generation, media_keys, write_generation
 from .redact import redact_json
 
@@ -276,6 +276,8 @@ def _finished(step: Step) -> bool:
 
 
 def _ok(step: Step) -> bool:
+    if step.kind == "local" and step.request.op == "split":
+        return _finished(step) and any(t.status == "completed" for t in step.takes)
     return _finished(step) and (step.kind in ("local", "critique") or any(t.status == "completed" for t in step.takes))
 
 
@@ -300,7 +302,7 @@ def _sources(req) -> list[str]:
 
 def _needs_pick(step: Step) -> list[str]:
     out = [ph_target(src)[1] for src in _sources(step.request) if src.startswith((PICK, LAST))]
-    out += [x for x in (step.seed_from, step.shots_from, *step.after_pick) if x]
+    out += [x for x in (step.seed_from, step.shots_from, step.text_from, *step.after_pick) if x]
     return list(dict.fromkeys(out))
 
 
@@ -408,7 +410,8 @@ def bind(project: Project, plan: Plan, step: Step) -> None:
         seed = pairs[0][0].seed
     # every key that shapes a body is recomputed here: `bound` is not hashed, so nothing in it may come from the
     # plan file (a prompt written there by hand would otherwise be sent under a valid approval)
-    bound = {"refs": refs, "seed": seed, "prompt": _bound_prompt(project, plan, step) if step.shots_from else None}
+    bound = {"refs": refs, "seed": seed, "prompt": _bound_prompt(project, plan, step) if step.shots_from else None,
+             "text": _bound_text(project, plan, step) if step.text_from else None}
     step.bound = {**step.bound, **bound}
 
 
@@ -433,11 +436,39 @@ def _bound_prompt(project: Project, plan: Plan, step: Step) -> str:
         raise RunError(f"{step.id}: {e} (plan again with `shots` provided)") from None
 
 
+def _bound_text(project: Project, plan: Plan, step: Step) -> str:
+    """The voiceover of the picked script (its file checked by hash), R6."""
+    from .ops.text import load_script
+    pairs = picked(project, plan, step.text_from)
+    if len(pairs) != 1:
+        raise RunError(f"{step.text_from} has {len(pairs)} picks: {step.id} needs exactly one")
+    g, key = pairs[0]
+    try:
+        text = load_script(_checked(project, g, key)).voiceover
+    except ValueError as e:
+        raise RunError(f"{step.id}: {e} (plan again with `scripts` provided)") from None
+    return _fit_text(step, text)
+
+
+def _fit_text(step: Step, text: str) -> str:
+    """Bound words must be words, and no longer than what the quote assumed (by half again at most)."""
+    from .preflight.audio import TEXT_MAX
+    if not text.strip():
+        raise RunError(f"{step.id}: the picked script has no words (plan again with `scripts` provided)")
+    cap = min(TEXT_MAX, int((step.est_chars or TEXT_MAX) * 1.5))
+    if len(text) > cap:
+        raise RunError(f"{step.id}: the picked script has {len(text)} characters, more than the {cap} approved "
+                       f"(plan again with `scripts` provided)")
+    return text
+
+
 def effective_request(step: Step):
     """The request with placeholders replaced by the files bound to them (the request itself is unchanged)."""
     req, refs = step.request, step.bound.get("refs") or {}
     if step.shots_from and step.bound.get("prompt") and hasattr(req, "prompt"):
         req = req.model_copy(update={"prompt": step.bound["prompt"]})
+    if step.text_from and isinstance(req, SpeechRequest):
+        req = req.model_copy(update={"text": step.bound.get("text") or ""})
     if not refs:
         return req
     if isinstance(req, ImageRequest):
@@ -635,8 +666,8 @@ def _sync_call(project: Project, step: Step, take: Take, backend, urls: dict[str
         body = build_transcribe_body(step.request, step.caps, project.root, urls, source=req.source)
         return body, redact_audio_body(body), backend.transcribe
     if step.kind == "text":
-        from .ops.text import shotlist_body
-        body = shotlist_body(req)
+        from .ops.text import text_body
+        body = text_body(req)
         return body, body, backend.chat
     body = build_music_body(req)
     return body, redact_audio_body(body), backend.music
@@ -646,6 +677,16 @@ def _sync_outputs(step: Step, res, outdir) -> tuple[dict, str | None]:
     """Write what a sync call returned: the transcript (json and srt), the song (wav) or the shot list.
     The second value is why the take failed, if it did."""
     from .audio import pcm16_to_wav, srt_from_segments
+    if step.kind == "text" and step.request.task == "script":
+        from .ops.text import parse_script
+        (outdir / "reply.txt").write_text(res.text[:200_000] + "\n")
+        try:
+            script, warns = parse_script(res.text, step.request.seconds)
+        except ValueError as e:
+            return {"reply": outdir / "reply.txt"}, f"the script did not fit ({e}): plan again with `scripts` provided"
+        f = outdir / "script.json"
+        f.write_text(json.dumps({**script.model_dump(), "warnings": warns}, indent=1, ensure_ascii=False) + "\n")
+        return {"script": f, "reply": outdir / "reply.txt"}, None
     if step.kind == "text":
         from .ops.text import parse_shotlist
         (outdir / "reply.txt").write_text(res.text[:200_000] + "\n")
@@ -794,8 +835,11 @@ def _settle(project: Project, plan: Plan, on_status: Callable[[str], None]) -> P
             deps = [steps[d] for d in s.depends_on if d in steps and not _ok(steps[d])]
             done_bad = [d.id for d in deps if _finished(d)]
             unfinished = [d.id for d in deps if not _finished(d)]
-            if done_bad:
-                on_status(f"  {s.id}: not run: {', '.join(done_bad)} has no completed take")
+            splits = [d for d in done_bad if steps[d].kind == "local"]
+            if splits:
+                on_status(f"  {s.id}: not run: {', '.join(splits)} has no panels")
+            if other := [d for d in done_bad if d not in splits]:
+                on_status(f"  {s.id}: not run: {', '.join(other)} has no completed take")
             if unfinished:
                 on_status(f"  {s.id}: not run: {', '.join(unfinished)} did not finish (a call failed or may "
                           f"have been sent; nothing is resent)")

@@ -31,7 +31,7 @@ from .model import ImageRequest, Ref
 from .paths import approval_key_path, cache_dir
 from .plan import Plan
 from .picks import Picks
-from .presets import list_presets, load_camera_move, load_style, load_task
+from .presets import list_presets, load_camera_move, load_format, load_style, load_task
 from .pricing.image import ImagePriceReq, price_image
 from .pricing.video import VideoPriceReq
 from .project import Project
@@ -119,7 +119,19 @@ def _flags_used(a, names) -> list[str]:
     return [f"--{f.replace('_', '-')}" for f in names if getattr(a, f, None)]
 
 
-def _audio_spec(a) -> dict:
+def _read_text_file(project: Project, path: str) -> str:
+    """The words of `--text-file`: a file inside the project root, like every other input."""
+    root = project.root.resolve()
+    full = (project.root / path).resolve()
+    if Path(path).is_absolute() or not full.is_relative_to(root):
+        raise Refused(f"--text-file {path}: give a file inside the project ({root})")
+    try:
+        return full.read_text()
+    except OSError as e:
+        raise Refused(f"--text-file {path}: {e.strerror or e}") from None
+
+
+def _audio_spec(a, project: Project) -> dict:
     """`orgen plan speech|music|transcribe …` as an audio request."""
     kind = a.shot
     if getattr(a, "source", None) and kind != "transcribe":
@@ -137,7 +149,7 @@ def _audio_spec(a) -> dict:
     if kind == "speech":
         if bool(a.text) == bool(a.text_file):
             raise Refused("give the words with --text or --text-file (one of them)")
-        text = a.text if a.text else Path(a.text_file).read_text()
+        text = a.text if a.text else _read_text_file(project, a.text_file)
         out = {"kind": "speech", "text": text}
         for k in ("voice", "format", "speed", "instructions"):
             if getattr(a, k) is not None:
@@ -232,7 +244,7 @@ def _plan_from_args(ctx: Ctx, a) -> Plan:
     if not a.shot:
         raise Refused("give a shot, `image`, `speech`, `music`, `transcribe FILE`, a request file, or --workflow NAME")
     if a.shot in AUDIO_OPS:
-        return ctx.studio.plan(PlanSpec(audio=_audio_spec(a), model=a.model, takes=a.takes, max_usd=a.max_usd))
+        return ctx.studio.plan(PlanSpec(audio=_audio_spec(a, ctx.project), model=a.model, takes=a.takes, max_usd=a.max_usd))
     if getattr(a, "source", None):
         raise Refused(f"a second argument ({a.source}) only goes with `orgen plan transcribe FILE`")
     if _flags_used(a, AUDIO_FLAGS):
@@ -527,11 +539,11 @@ def _project_or_none(ctx: Ctx):
 def cmd_presets(a, ctx: Ctx) -> int:
     proj = _project_or_none(ctx)
     if a.name:
-        item = (load_task(a.name, proj) if a.kind == "tasks" else load_camera_move(a.name, proj) if a.kind == "camera"
-                else load_style(a.name, proj))
+        load = {"tasks": load_task, "camera": load_camera_move, "formats": load_format}.get(a.kind, load_style)
+        item = load(a.name, proj)
         ctx.say(json.dumps(item.model_dump(), indent=1, ensure_ascii=False))
         return 0
-    for kind in ([a.kind] if a.kind else ["tasks", "styles", "camera"]):
+    for kind in ([a.kind] if a.kind else ["tasks", "styles", "camera", "formats"]):
         ctx.say(f"{kind}:")
         for name, desc, src in list_presets(kind, proj):
             ctx.say(f"  {name:24} {desc}" + ("  (project)" if src == "project" else ""))
@@ -789,7 +801,8 @@ def build_parser() -> argparse.ArgumentParser:
         g = p.add_argument_group("workflows (`orgen workflow list`)")
         g.add_argument("--workflow", help="a workflow in workflows/ or a template, e.g. guide-clip")
         g.add_argument("--in", action="append", dest="inputs_in", metavar="SLOT=VALUE",
-                       help="an input, e.g. structure_frames=a.png,b.png (repeatable)")
+                       help="an input, e.g. structure_frames=a.png,b.png or hooks=\"Stop scrolling | Look\" "
+                            "(files split on commas, text lists on |; repeatable)")
         g.add_argument("--inputs", help="a JSON file of inputs")
         g.add_argument("--skip", action="append", help="leave out an optional step (repeatable)")
         p.set_defaults(f=cmd_plan)
@@ -846,8 +859,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-usd", type=float, dest="max_usd")
     p.add_argument("--limit", type=int, default=5)
     p.set_defaults(f=cmd_suggest)
-    p = sub.add_parser("presets", help="list or show image task and style presets")
-    p.add_argument("kind", nargs="?", choices=["tasks", "styles", "camera"])
+    p = sub.add_parser("presets", help="list or show image task, style, camera-move and format presets")
+    p.add_argument("kind", nargs="?", choices=["tasks", "styles", "camera", "formats"])
     p.add_argument("name", nargs="?")
     p.set_defaults(f=cmd_presets)
     p = sub.add_parser("import", help="register files from anywhere with their origin (render, photo, footage, ai)")

@@ -24,10 +24,17 @@ def _step(project: Project, req, caps, *, kind: str, checks, quote, refs=(), tak
 
 
 def plan_speech(project: Project, req: SpeechRequest, caps: SpeechCaps, *, takes: int = 1,
-                ceiling_usd: float = SPEECH_CEILING) -> Step:
-    q = price_speech(caps, chars=len(req.text), ceiling_usd=ceiling_usd)
-    return _step(project, req, caps, kind="speech", checks=check_speech(req, caps), quote=q, takes=takes,
-                 ceiling_usd=ceiling_usd * takes)
+                ceiling_usd: float = SPEECH_CEILING, est_chars: int | None = None) -> Step:
+    """`est_chars`: the words are bound at run time (a picked script); the quote assumes that many."""
+    if est_chars is None:
+        q = price_speech(caps, chars=len(req.text), ceiling_usd=ceiling_usd)
+        return _step(project, req, caps, kind="speech", checks=check_speech(req, caps), quote=q, takes=takes,
+                     ceiling_usd=ceiling_usd * takes)
+    q = price_speech(caps, chars=est_chars, ceiling_usd=ceiling_usd, estimated=True)
+    checks = [c for c in check_speech(req.model_copy(update={"text": "x"}), caps) if not c.text.endswith("characters")]
+    step = _step(project, req, caps, kind="speech", checks=checks, quote=q, takes=takes, ceiling_usd=ceiling_usd * takes)
+    step.est_chars = est_chars
+    return step
 
 
 def plan_music(project: Project, req: MusicRequest, caps: MusicCaps, *, takes: int = 1,

@@ -38,6 +38,19 @@ def srt_from_segments(segments: list[dict]) -> str:
     return "\n".join(cues)
 
 
+def caption_segments(captions: list[str], seconds: float) -> list[dict]:
+    """Caption lines timed over a voice-over of `seconds`: each gets a share in proportion to its characters,
+    and the last ends at `seconds` (R8; free, no transcription)."""
+    lines = [c for c in captions if c.strip()]
+    total = sum(len(c) for c in lines)
+    out, at = [], 0.0
+    for i, c in enumerate(lines):
+        end = seconds if i == len(lines) - 1 else at + seconds * len(c) / total
+        out.append({"start": round(at, 3), "end": round(end, 3), "text": c})
+        at = end
+    return out
+
+
 def extract_audio(video: Path, out: Path) -> Path:
     """The audio track of a video, encoded by the output's extension (.wav, .mp3, .m4a)."""
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-vn", str(out)], check=True)

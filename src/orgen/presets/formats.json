@@ -1,0 +1,18 @@
+[
+ {"name": "flat-lay", "description": "top-down arrangement of the product with a few props",
+  "scene": "A top-down flat lay on a clean surface: the product at the centre, a few simple props around it, soft even daylight.",
+  "action": "The props settle into place around the product, one by one, and the product stays still at the centre.",
+  "camera": ""},
+ {"name": "hands-demo", "description": "hands show the product in use; only hands and forearms in frame",
+  "scene": "Close on a pair of hands holding the product over a real table, natural window light, only hands and forearms in frame.",
+  "action": "The hands turn the product to show its front, then use it once, slowly and clearly.",
+  "camera": "dolly-in"},
+ {"name": "pov-unbox", "description": "first-person unboxing, seen from the viewer's eyes",
+  "scene": "First-person view looking down at the product's box on a lap or desk, hands at the edges of the frame, warm home light.",
+  "action": "Handheld first-person view: the hands open the box and lift the product out toward the lens.",
+  "camera": ""},
+ {"name": "product-only", "description": "the product alone on a tabletop, slow turn",
+  "scene": "The product alone on a tabletop with a simple backdrop, soft studio light, a gentle shadow beneath it.",
+  "action": "The product turns slowly on the tabletop, the light gliding across its surfaces.",
+  "camera": "orbit-left"}
+]

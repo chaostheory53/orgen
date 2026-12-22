@@ -13,6 +13,7 @@ from ..model import safe_id
 from ..picks import Picks
 from ..plan import Plan
 from ..project import Project
+from ..render import step_label
 from ..provenance import Generation
 
 CSS = """
@@ -135,7 +136,7 @@ def _plan(project: Project, plan: Plan, picks: dict, comments: dict, served: boo
         state = pick_state(project, plan, s)
         state = {"✋ waiting: pick one image": "✋ waiting for a pick (one image)",
                  "✋ waiting: pick one take": "✋ waiting for a pick (one take)"}.get(state, state)
-        out += [f"<h3>{_e(s.id)} · {_e(s.kind)} · {_e(req.model)}{_e(where)}</h3>",
+        out += [f"<h3>{_e(step_label(s))} · {_e(s.kind)} · {_e(req.model)}{_e(where)}</h3>",
                 *([f'<div class="meta">{_e(state)}</div>'] if state else []),
                 f'<div class="prompt">{_e(getattr(req, "prompt", ""))}</div>', '<div class="takes">']
         out += [_take(project, s, t, picks, comments, served, crit) for t in s.takes]

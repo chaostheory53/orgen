@@ -19,10 +19,20 @@ def money(v: float | None, confidence: str = "exact") -> str:
 _usd = money
 
 
+def cell_label(cell: dict[str, str] | None) -> str:
+    """A matrix copy's values, in axis order: `pov · 1:1`."""
+    return " · ".join(str(v) for v in (cell or {}).values())
+
+
+def step_label(step: Step) -> str:
+    """The step id, with a matrix copy's cell beside it: `clips-3 [pov · 1:1]`."""
+    return f"{step.id} [{cell_label(step.cell)}]" if step.cell else step.id
+
+
 def _title(step: Step, md: bool = False) -> str:
     name = f"  ({step.caps.name})" if getattr(step.caps, "name", None) and not md else ""
     at = f" @ {step.endpoint.provider_name}" if step.endpoint is not None else ""
-    return f"{step.id} → {step.request.model}{name}{at}"
+    return f"{step_label(step)} → {step.request.model}{name}{at}"
 
 
 def _local_line(step: Step) -> str:
@@ -57,6 +67,9 @@ def _request_line(step: Step) -> str:
     if step.kind == "critique":
         return (f"  request   critique · {len(step.takes)} call(s), one per take of {r.subject} · "
                 f"{len(r.checklist)} checks · max {r.max_tokens} tokens")
+    if step.kind == "text" and r.task == "script":
+        return (f"  request   script · hook {r.hook!r} · {r.language or 'en'} · about {r.seconds or 0:g} s · "
+                f"max {r.max_tokens} tokens · {len(step.takes)} take(s)")
     if step.kind == "text":
         return (f"  request   shot list · {r.count} shots · camera moves from the presets · max {r.max_tokens} "
                 f"tokens · {len(step.takes)} take(s)")

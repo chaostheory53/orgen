@@ -8,7 +8,7 @@ from ..catalog.audio import SpeechCaps, SttCaps
 from ..model import MusicRequest, SpeechRequest, TranscribeRequest
 from ..preflight.video import is_url, resolve
 
-INLINE_MAX = 20 * 2**20
+INLINE_MAX = 20 * 2**20  # bigger files go as a hosted URL (the API takes 25 MB; base64 adds a third)
 
 
 def build_speech_body(req: SpeechRequest, caps: SpeechCaps | None = None) -> dict:

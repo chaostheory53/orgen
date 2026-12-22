@@ -1,7 +1,7 @@
 """A workflow: the person's own JSON (copied from a template, then edited freely). Data only, no logic:
 `in` and `params` values are references (`inputs.<slot>`, `<step>.outputs`, `<step>.picked`,
-`<step>.picked.seed`, `each`, and `<ref>[each]` for item n of a list in copy n) or literals, and prompts
-fill `{slot}` placeholders."""
+`<step>.picked.seed`, `each`, `each.<axis>` in a matrix step, and `<ref>[each]` for item n of a list in
+copy n) or literals, and prompts fill `{slot}` placeholders."""
 from __future__ import annotations
 
 import re
@@ -16,7 +16,7 @@ COPY = re.compile(r"^(.+)-(\d+)$")
 STEP_REF = re.compile(r"^([\w.@-]+?)\.(outputs|picked|picked\.seed)(\[each\])?$")
 INPUT_EACH = re.compile(r"^inputs\.(\w+)\[each\]$")
 SLOT = re.compile(r"\{(\w+)\}")
-PRESET_SLOTS = {"camera", "style"}
+PRESET_SLOTS = {"camera", "style", "scene", "action"}
 SHOT_SLOTS = {"shot", "shots"}  # filled from a shot list (params.shots)
 
 
@@ -38,6 +38,7 @@ class WStep(BaseModel):
     pick: bool = False
     for_each: str | None = None
     repeat: str | None = None  # inputs.<number>: that many copies, `each` = 1…N
+    matrix: dict[str, str] | None = None  # axis → inputs.<list>: one copy per combination, `each.<axis>`
     chain: bool = False  # repeat + video: copy n starts on the last frame of copy n−1's pick
     when_missing: str | None = None
     only_if: str | None = None  # inputs.<optional slot>: left out when that input is empty
@@ -46,7 +47,7 @@ class WStep(BaseModel):
 
     @property
     def copies(self) -> bool:
-        return self.for_each is not None or self.repeat is not None
+        return self.for_each is not None or self.repeat is not None or bool(self.matrix)
 
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
@@ -79,7 +80,7 @@ class Workflow(BaseModel):
         return (st, None) if st is not None else self.base_of_copy(sid)
 
 
-Ref = tuple  # ("input", slot[, "each"]) | ("each",) | ("step", id, "outputs" | "picked" | "picked.seed"[, "each"])
+Ref = tuple  # ("input", slot[, "each"]) | ("each"[, axis]) | ("step", id, "outputs" | "picked" | "picked.seed"[, "each"])
 #              | ("literal", value)
 
 
@@ -87,6 +88,8 @@ def parse_ref(v: Any) -> Ref:
     if isinstance(v, str):
         if v == "each":
             return ("each",)
+        if v.startswith("each.") and v[5:].isidentifier():
+            return ("each", v[5:])
         if m := INPUT_EACH.match(v):
             return ("input", m.group(1), "each")
         if v.startswith("inputs."):

@@ -6,6 +6,8 @@ person already has its files, and outputs that exist only after a pick become pl
 from __future__ import annotations
 
 import hashlib
+import itertools
+import math
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,8 +26,8 @@ from ..ops.image import plan_image_step
 from ..ops.video import plan_video_step
 from ..plan import LAST, OUT, PICK, CritiqueRequest, LocalRequest, Plan, Step, Take, is_placeholder, new_plan_id, \
     refresh_inputs_sha
-from ..preflight.video import is_url
-from ..presets import camera_prompt, load_style
+from ..preflight.video import aspect_value, frame_shape_line, is_url
+from ..presets import camera_prompt, load_format, load_style
 from ..pricing.chat import critique_checks, price_critique
 from ..pricing.quote import Quote, QuoteLine
 from ..project import Project
@@ -35,8 +37,9 @@ from .model import SLOT, Workflow, WStep, indexed, parse_ref, slot_name
 MEDIA = ("image", "video", "audio", "file")
 VIDEO_LISTS = ("videos", "images", "audios")
 VIDEO_FRAMES = ("first_frame", "last_frame")
-STEP_PARAMS = {"model", "prompt", "takes", "qa_guide", "ceiling_usd", "seed", "shots", "count"}
+STEP_PARAMS = {"model", "prompt", "takes", "qa_guide", "ceiling_usd", "seed", "shots", "count", "format", "camera"}
 REPEAT_MAX = 50
+SCRIPT_CHARS_PER_SECOND = 20  # a script holds at most 3 words a second: 20 characters a second errs high
 
 
 def _empty(v: Any) -> bool:
@@ -59,15 +62,25 @@ def _inside(project: Project, src: str) -> str:
     return str(full.relative_to(root))
 
 
+def matrix_cells(axes: dict[str, list]) -> list[dict[str, str]]:
+    """Every combination of the axes' values, row-major in the order the axes are written (the last axis
+    changes fastest)."""
+    names = list(axes)
+    return [dict(zip(names, (str(x) for x in combo))) for combo in itertools.product(*axes.values())]
+
+
 def coerce_inputs(wf: Workflow, raw: dict) -> dict:
-    """Inputs typed as text (CLI `--in slot=value`): a comma list for a many-file slot, a number for a
-    number slot. Values that are already lists or numbers (an inputs JSON file) are kept."""
+    """Inputs typed as text (CLI `--in slot=value`): a comma list for a many-file slot, a `|` list for a
+    many-text slot (hooks hold commas), a number for a number slot. Values that are already lists or numbers
+    (an inputs JSON file) are kept."""
     out = {}
     for k, v in raw.items():
         slot = wf.inputs.get(k)
         if slot is not None and isinstance(v, str):
             if slot.kind in MEDIA and slot.many:
                 v = [x.strip() for x in v.split(",") if x.strip()]
+            elif slot.kind == "text" and slot.many:
+                v = [x.strip() for x in v.split("|") if x.strip()]
             elif slot.kind == "number":
                 try:
                     f = float(v)
@@ -101,6 +114,11 @@ def resolve_inputs(project: Project, wf: Workflow, given: dict) -> dict[str, Any
             if isinstance(v, bool) or not isinstance(v, (int, float)):
                 raise ValueError(f"input {name} must be a number")
             out[name] = v
+        elif slot.many:
+            items = v if isinstance(v, list) else [v]
+            if not all(isinstance(x, str) and x.strip() for x in items):
+                raise ValueError(f"input {name} must be a list of text")
+            out[name] = [x.strip() for x in items]
         else:
             if not isinstance(v, str):
                 raise ValueError(f"input {name} must be text")
@@ -149,7 +167,7 @@ class _Expander:
         if r[0] == "literal":
             return v
         if r[0] == "each":
-            return item
+            return item[r[1]] if len(r) > 1 and isinstance(item, dict) else item
         if r[0] == "input":
             got = self.inputs.get(r[1])
             return self.nth(got if isinstance(got, list) else [got], v, st) if indexed(r) else got
@@ -167,7 +185,7 @@ class _Expander:
         provided = sid in self.provided
         got = list(self.provided[sid]) if provided else [f"{mark}{s.id}" for s in self.instances[sid]]
         if indexed(r) and copy is None:
-            if provided or len(got) > 1:
+            if provided or len(got) > 1 or (base is not None and base.copies):
                 return self.nth(got, v, st)
             return f"{got[0]}#{self.idx}"  # item n of one step's outputs: known after it runs
         if copy is None:
@@ -176,6 +194,22 @@ class _Expander:
             raise ValueError(f"step {st.id} uses {r[1]}.{what}, but {sid} has {len(got)} "
                              f"cop{'y' if len(got) == 1 else 'ies'}: there is no {r[1]}")
         return got[copy - 1]
+
+    def cells(self, st: WStep) -> list[dict[str, str]]:
+        axes = {}
+        for axis, v in (st.matrix or {}).items():
+            got = self.inputs.get(slot_name(v))
+            got = got if isinstance(got, list) else ([] if _empty(got) else [got])
+            if not got:
+                raise ValueError(f"step {st.id}: matrix axis {axis} ({v}) is empty: give it at least one value")
+            axes[axis] = got
+        n = 1
+        for got in axes.values():
+            n *= len(got)
+        if n > REPEAT_MAX:
+            raise ValueError(f"step {st.id}: the matrix makes {n} combinations "
+                             f"({' × '.join(str(len(g)) for g in axes.values())}): at most {REPEAT_MAX}")
+        return matrix_cells(axes)
 
     def nth(self, items: list, ref: str, st: WStep):
         if self.idx is None or self.idx > len(items):
@@ -196,6 +230,31 @@ class _Expander:
             return None, src.split(":", 1)[1].split("#")[0]
         from ..ops.text import load_shots
         return load_shots(self.project.root / src), None
+
+    def shape(self, src: str) -> float | None:
+        """Width / height of an image known at plan time: a project file, an image step's aspect, or a panel
+        of a split grid whose aspect is known. None otherwise (a last frame, a URL, an unknown aspect)."""
+        if not isinstance(src, str) or is_url(src) or src.startswith(LAST):
+            return None
+        if not is_placeholder(src):
+            try:
+                from PIL import Image
+                with Image.open(self.project.root / src) as im:
+                    return im.width / im.height
+            except (OSError, ValueError):
+                return None
+        sid = src.split(":", 1)[1].split("#")[0]
+        made = next((s for ss in self.instances.values() for s in ss if s.id == sid), None)
+        if made is None:
+            return None
+        r = made.request
+        if isinstance(r, ImageRequest):
+            return aspect_value(r.aspect_ratio)
+        if isinstance(r, LocalRequest) and r.op == "split" and r.layout:
+            board = self.shape(r.inputs["grid"][0])
+            rows, cols = (int(x) for x in r.layout.split("x"))
+            return None if board is None else board * rows / cols
+        return None
 
     def deps(self, st: WStep) -> list[str]:
         out: list[str] = []
@@ -238,6 +297,23 @@ class _Expander:
             values["camera"] = "The camera follows the move of @Video1."
         else:
             values["camera"] = camera_prompt(move, self.project) if move else ""
+        if st.matrix and isinstance(item, dict):
+            values.update(item)
+        fmt = self.value(st.params.get("format"), item, st)
+        if fmt:
+            try:
+                f = load_format(str(fmt), self.project)
+            except KeyError as e:
+                raise ValueError(f"step {st.id}: {e.args[0]}") from None
+            values.update(scene=f.scene, action=f.action)
+            if not sends_video and f.camera:
+                values["camera"] = camera_prompt(f.camera, self.project)
+        cam = self.value(st.params.get("camera"), item, st)
+        if cam and not sends_video:
+            try:
+                values["camera"] = camera_prompt(str(cam), self.project)
+            except KeyError as e:
+                raise ValueError(f"step {st.id}: {e.args[0]}") from None
         style = self.inputs.get("style")
         values["style"] = load_style(style, self.project).prompt if style else ""
         if st.params.get("count") is not None:
@@ -364,6 +440,16 @@ class _Expander:
             step.checks.append(Check(status="ok", text=f"seed taken from the picked take of {seed_from}") if caps.seed
                                else Check(status="unknown", text=f"seed not supported by {caps.id}: the picked "
                                                                  f"take's seed will not be sent"))
+        for kind in VIDEO_FRAMES:
+            src = getattr(req, kind)
+            line = frame_shape_line(self.shape(src), req.aspect_ratio) if src else None
+            if line is not None:
+                ok, text = line
+                if ok:
+                    step.checks.append(Check(status="ok", text=text if kind == "first_frame" else
+                                             text.replace("first frame", "last frame")))
+                else:
+                    step.warnings.append(text if kind == "first_frame" else text.replace("first frame", "last frame"))
         guide = self.value(st.params.get("qa_guide"), item, st)
         step.qa_guide = guide if isinstance(guide, str) and guide else None
         self.late_shots(st, step)
@@ -376,12 +462,24 @@ class _Expander:
         raw = next((m for m in self.models.get("chat", []) if m.get("id") == model), None)
         if raw is None:
             raise ValueError(f"step {st.id}: unknown chat model {model!r}: run `orgen models --kind chat`")
-        count = self.value(st.params.get("count"), item, st)
-        if isinstance(count, bool) or not isinstance(count, (int, float)):
-            raise ValueError(f"step {st.id}: params.count must be a number")
-        req = TextRequest(id=sid, model=model, brief=str(self.value(st.params.get("brief"), item, st) or ""),
-                          count=int(count), camera_moves=[n for n, _, _ in list_presets("camera", self.project)],
-                          max_tokens=int(st.params.get("max_tokens", 1500)))
+        brief = str(self.value(st.params.get("brief"), item, st) or "")
+        if st.params.get("task") == "script":
+            secs = self.value(st.params.get("seconds"), item, st)
+
+            def text(k):
+                v = self.value(st.params.get(k), item, st)
+                return None if _empty(v) else str(v)
+            req = TextRequest(id=sid, model=model, task="script", brief=brief, hook=text("hook") or "",
+                              language=text("language"), format=text("format"),
+                              seconds=float(secs) if isinstance(secs, (int, float)) and not isinstance(secs, bool)
+                              else None, max_tokens=int(st.params.get("max_tokens", 800)))
+        else:
+            count = self.value(st.params.get("count"), item, st)
+            if isinstance(count, bool) or not isinstance(count, (int, float)):
+                raise ValueError(f"step {st.id}: params.count must be a number")
+            req = TextRequest(id=sid, model=model, brief=brief, count=int(count),
+                              camera_moves=[n for n, _, _ in list_presets("camera", self.project)],
+                              max_tokens=int(st.params.get("max_tokens", 1500)))
         return plan_text(self.project, req, chat_caps(raw),
                          ceiling_usd=float(st.params.get("ceiling_usd", TEXT_CEILING)))
 
@@ -409,9 +507,46 @@ class _Expander:
             raise ValueError(f"step {st.id}: {e.args[0]}") from None
         extra = {k: v for k in ("voice", "format", "speed", "instructions")
                  if not _empty(v := self.value(st.params.get(k), item, st))}
-        req = SpeechRequest(id=sid, model=model, text=self.prompt(st, item, False, key="text"), **extra)
-        return plan_speech(self.project, req, caps, takes=int(st.params.get("takes", 1)),
-                           ceiling_usd=float(st.params.get("ceiling_usd", SPEECH_CEILING)))
+        missing = None
+        if isinstance(extra.get("voice"), dict):  # a voice per value of one axis: {"by": "language", "en": …}
+            vmap = extra.pop("voice")
+            key = (item or {}).get(vmap.get("by")) if isinstance(item, dict) else None
+            if key is not None and isinstance(vmap.get(key), str):
+                extra["voice"] = vmap[key]
+            else:
+                missing = f"no voice for {vmap.get('by')} {key}: add one to the voice map"
+        ceiling = float(st.params.get("ceiling_usd", SPEECH_CEILING))
+        takes = int(st.params.get("takes", 1))
+        text_from, text, script_file = None, None, None
+        if st.params.get("text_from"):
+            got = self.value(st.params["text_from"], item, st)
+            got = got if isinstance(got, list) else [got]
+            if len(got) != 1 or _empty(got[0]):
+                raise ValueError(f"step {st.id}: params.text_from must name one script, got {len(got)}")
+            if is_placeholder(got[0]):
+                text_from = got[0].split(":", 1)[1].split("#")[0]
+            else:
+                from ..ops.text import load_script
+                text = load_script(self.project.root / got[0]).voiceover
+                script_file = got[0]
+        if text_from is not None:
+            secs = self.value(st.params.get("seconds"), item, st)
+            secs = secs if isinstance(secs, (int, float)) and not isinstance(secs, bool) and secs > 0 else 15
+            est = int(math.ceil(secs * SCRIPT_CHARS_PER_SECOND))
+            req = SpeechRequest(id=sid, model=model, text="", **extra)
+            step = plan_speech(self.project, req, caps, takes=takes, ceiling_usd=ceiling, est_chars=est)
+            step.text_from = text_from
+            step.checks.insert(0, Check(status="ok", text=f"the words come from the picked {text_from} (about {est} "
+                                                          f"characters assumed; a longer script is refused)"))
+        else:
+            text = text if text is not None else self.prompt(st, item, False, key="text")
+            step = plan_speech(self.project, SpeechRequest(id=sid, model=model, text=text, **extra), caps, takes=takes,
+                               ceiling_usd=ceiling)
+        step.script_file = script_file
+        if missing:
+            step.checks = [c for c in step.checks if not c.text.startswith("choose a voice")]
+            step.checks.append(Check(status="bad", text=missing))
+        return step
 
     def transcribe(self, st: WStep, sid: str, item: Any) -> Step:
         from ..catalog.audio import find_stt_caps
@@ -510,11 +645,16 @@ class _Expander:
                 self.dropped.add(sid)
                 self.notes.append(f"{sid}: left out (no {slot_name(st.only_if)})")
                 continue
+            cells = self.cells(st) if st.matrix else None
             slot = slot_name(st.when_missing)
             if slot and not _empty(self.inputs.get(slot)):
+                given = self.inputs[slot] if isinstance(self.inputs[slot], list) else [self.inputs[slot]]
+                if cells is not None and len(given) != len(cells):
+                    raise ValueError(f"{slot} needs {len(cells)} files, one per cell in this order: "
+                                     f"{', '.join(' '.join(c.values()) for c in cells)}; got {len(given)}")
                 steps.append(self.provided_step(st, slot))
                 continue
-            items: list = [None]
+            items: list = [None] if cells is None else cells
             if st.for_each:
                 items = self.inputs.get(slot_name(st.for_each)) or []
                 if len(items) > MAX_FOR_EACH:
@@ -541,6 +681,8 @@ class _Expander:
                 if st.chain and i > 1:
                     step.depends_on.append(f"{st.id}-{i - 1}")
                 step.pick = st.pick
+                if cells is not None:
+                    step.cell = item
                 made.append(step)
             self.idx = None
             self.instances[st.id] = made

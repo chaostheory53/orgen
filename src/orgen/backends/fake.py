@@ -39,7 +39,10 @@ class FakeBackend:
     def chat(self, body: dict):
         from ..qa import ChatResult
         self.chats.append(body)
-        text, cost = self.chat_script.pop(0) if self.chat_script else ('{"scores": {}, "notes": "fake"}', 0.0004)
+        item = self.chat_script.pop(0) if self.chat_script else ('{"scores": {}, "notes": "fake"}', 0.0004)
+        if isinstance(item, BaseException):
+            raise item
+        text, cost = item
         return ChatResult(text=text, cost_usd=cost, raw_id=f"fake-chat-{len(self.chats)}")
 
     def submit_image(self, body: dict) -> Job:
