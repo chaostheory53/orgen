@@ -172,3 +172,36 @@ def test_check_t3_constructs_bad_cases(edit, msg):
 
 def test_only_if_needs_optional_step():
     assert any("only_if needs `optional: true`" in t for t in _bad(lambda d: d["steps"][4].update(optional=False)))
+
+
+def test_split_of_a_literal_grid_is_in_inputs_sha(p):  # noqa: F811
+    """Final review #2: a split's grid file is hashed like any other input."""
+    from orgen.plan import LocalRequest, step_inputs
+    tiny_png(p.root, size=(320, 180), name="board.png")
+    assert step_inputs(LocalRequest(id="panels", op="split", inputs={"grid": ["board.png"]}, layout="1x2",
+                                    count=2)) == ["board.png"]
+    w = W(lambda d: (d["inputs"].update(grid={"kind": "image", "optional": True}),
+                     d["steps"][2]["in"].update(grid="inputs.grid"), d["steps"][2].pop("when_missing")))
+    s = steps(run(p, {"brief": "a fox", "shot_count": 3, "grid": "board.png"}, w=w))
+    assert "board.png" in s["panels"].inputs_sha
+
+
+def test_after_waits_for_the_pick_of_that_step(p):  # noqa: F811
+    """Final review #4: `after` orders a step behind another (and its pick), with no data passed."""
+    from orgen.runner import _needs_pick
+    w = W(lambda d: d["steps"][4].update(after=["shotlist"]))
+    s = steps(run(p, {"brief": "a fox", "shot_count": 2, "music_brief": "lo-fi"}, w=w))
+    assert "shotlist" in s["music"].depends_on and "shotlist" in _needs_pick(s["music"])
+    (p.root / "shots.json").write_text(json.dumps({"shots": [{"prompt": "a"}, {"prompt": "b"}]}))
+    s = steps(run(p, {"brief": "a fox", "shot_count": 2, "music_brief": "lo-fi", "shots": "shots.json"}, w=w))
+    assert s["music"].depends_on == [] and _needs_pick(s["music"]) == []  # provided: nothing to wait for
+    assert any("after nosuch must name a step" in t for t in _bad(lambda d: d["steps"][4].update(after=["nosuch"])))
+
+
+@pytest.mark.parametrize("edit", [
+    lambda d: d["steps"][4]["params"].update(prompt="{shots}"),
+    lambda d: d["steps"].insert(5, {"id": "vo", "op": "speech", "params": {"text": "{shot}"}}),
+])
+def test_shot_slots_only_in_image_and_video(edit):
+    """Final review #7: {shot}/{shots} are filled only in image and video prompts."""
+    assert any("only in image and video prompts" in t for t in _bad(edit)), _bad(edit)

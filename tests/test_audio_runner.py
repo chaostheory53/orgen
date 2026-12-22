@@ -213,3 +213,37 @@ def test_media_keys_for_audio(p, tmp_path):
                    output_sha={}, status="completed", created=NOW)
     assert media_keys("speech", g) == ["audio"] and media_keys("music", g) == ["audio"]
     assert media_keys("transcribe", g) == ["transcript", "srt"]
+
+
+def test_tampered_bound_prompt_in_plan_file_is_never_sent(p, tmp_path):
+    """Final review #1: `bound` is not hashed, so a prompt written into it must never reach a body."""
+    plan, appr = approved(p, plan_music(p, MusicRequest(id="mu", model="google/lyria-4", prompt="lo-fi"), SONG))
+    f = p.plans_dir / "a1.json"
+    data = json.loads(f.read_text())
+    data["steps"][0]["bound"] = {"prompt": "NOT WHAT WAS APPROVED"}
+    f.write_text(json.dumps(data))
+    tampered = Plan.load(f)
+    assert tampered.hash == plan.hash  # the approval still verifies: the body must not change
+    fb = fake(tmp_path)
+    go(p, tampered, appr, fb)
+    sent = json.dumps(fb.chats)
+    assert "NOT WHAT WAS APPROVED" not in sent and "lo-fi" in sent
+
+
+def test_sync_output_error_records_failed_with_cost(p, tmp_path):
+    """Final review #3: a billed reply that cannot be saved is recorded failed, its cost ledgered."""
+    tiny_audio(p.root, 2, name="talk.wav")
+    st = plan_transcribe(p, TranscribeRequest(id="tx", model="x/stt", source="talk.wav"), STT, host=None)
+    plan, appr = approved(p, st)
+    fb = fake(tmp_path)
+    fb.transcribe_script = [{"text": "hi", "segments": [{"start": None, "end": 1.2, "text": "hi"}],
+                             "usage": {"cost": 0.0002}}]
+    msgs = []
+    out = go(p, plan, appr, fb, msgs=msgs)
+    take = out.steps[0].takes[0]
+    assert take.status == "failed" and out.status == "failed"
+    g = json.loads((p.gens_dir / "a1-tx-t1" / "gen.json").read_text())
+    assert g["status"] == "failed" and g["cost_actual"] == 0.0002
+    assert [e["cost"] for e in ledger(p) if e.get("step") == "tx" and e.get("status") == "failed"] == [0.0002]
+    assert any("could not be saved" in m for m in msgs)
+    assert (p.gens_dir / "a1-tx-t1" / "transcript.json").exists()  # what was received is kept

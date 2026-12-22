@@ -33,9 +33,9 @@
    "in": {"first_frame": "panels.outputs[each]"},
    "params": {"prompt": "{shot}", "shots": "shotlist.picked", "resolution": "480p", "takes": 1,
               "duration": "inputs.seconds", "aspect_ratio": "inputs.aspect"}},
-  {"id": "music", "op": "music", "optional": true, "only_if": "inputs.music_brief",
+  {"id": "music", "op": "music", "optional": true, "only_if": "inputs.music_brief", "after": ["shotlist"],
    "params": {"prompt": "{music_brief}"}},
-  {"id": "voice", "op": "speech", "optional": true, "only_if": "inputs.voiceover",
+  {"id": "voice", "op": "speech", "optional": true, "only_if": "inputs.voiceover", "after": ["shotlist"],
    "params": {"text": "{voiceover}", "voice": "af_heart"}},
   {"id": "export", "op": "export",
    "in": {"clips": "clips.picked", "music": "music.outputs", "voice": "voice.outputs", "board": "board.picked"}}

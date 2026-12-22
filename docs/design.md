@@ -470,6 +470,8 @@ with agy)` and costs nothing for that step.
   one grid laid out by `grid_layout(n)` and cut into panels here, free (R9); per-panel redo is deferred.
 - Continuity (R10): each chained clip's first frame is scored against the frame the previous pick ended
   on (edge-map SSIM, flagged under 0.5). The export manifest carries a `sequence` with in/out points.
+- `after: [step]` orders a step behind another and its pick without taking data from it: the template's
+  music and voice wait for the shot list pick, so nothing else is generated before the person reads it (R6).
 - The template has no `chain_mode` input: an input cannot switch a step's structure, so reference mode
   is a documented one-line edit of the `clips` step.
 

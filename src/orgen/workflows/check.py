@@ -70,11 +70,14 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
                             "it from a single step's pick (e.g. draft.picked.seed)"))
     elif st.op == "export" and not st.in_:
         out.append(_bad(f"step {st.id}: an export needs at least one input (e.g. final.outputs)"))
-    prompt = st.params.get("prompt")
+    texts = [st.params.get(k) for k in ("prompt", "text")]  # a speech step speaks params.text
+    prompt = " ".join(t for t in texts if isinstance(t, str)) or None
     if isinstance(prompt, str):
         for name in SLOT.findall(prompt):
             if name in SHOT_SLOTS:
-                if not st.params.get("shots"):
+                if st.op not in ("image", "video"):
+                    out.append(_bad(f"step {st.id}: {{{name}}} is filled only in image and video prompts"))
+                elif not st.params.get("shots"):
                     out.append(_bad(f"step {st.id}: the prompt uses {{{name}}} but has no params.shots "
                                     "(e.g. shotlist.picked)"))
                 elif name == "shot" and st.repeat is None:
@@ -114,6 +117,10 @@ def _slots(wf: Workflow, st: WStep) -> list[Check]:
             out.append(_bad(f"step {st.id}: chain works only on video steps"))
         elif not st.pick:
             out.append(_bad(f"step {st.id}: chain needs `pick: true` (copy n starts on the picked take of n−1)"))
+    ids = {s.id for s in wf.steps}
+    for sid in st.after:
+        if sid not in ids or sid == st.id:
+            out.append(_bad(f"step {st.id}: after {sid} must name a step before it"))
     if st.only_if is not None:
         slot = wf.inputs.get(slot_name(st.only_if))
         if not st.only_if.startswith("inputs.") or slot is None or not slot.optional:

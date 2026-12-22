@@ -41,6 +41,7 @@ class WStep(BaseModel):
     chain: bool = False  # repeat + video: copy n starts on the last frame of copy n−1's pick
     when_missing: str | None = None
     only_if: str | None = None  # inputs.<optional slot>: left out when that input is empty
+    after: list[str] = []  # steps this one waits for (and for their pick), though it takes nothing from them
     optional: bool = False
 
     @property
@@ -118,6 +119,9 @@ def step_deps(st: WStep, wf: "Workflow | None" = None) -> list[str]:
                 sid = b.id
             if sid not in deps:
                 deps.append(sid)
+    for sid in st.after:
+        if sid not in deps:
+            deps.append(sid)
     return deps
 
 

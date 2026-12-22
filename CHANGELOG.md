@@ -11,7 +11,8 @@
 - The `text` op: a shot list (`shots.json`, exactly N shots, camera moves from the presets), picked like a
   take.
 - Workflows: `repeat` (1–50 copies), `chain` (copy n starts on the last frame of copy n−1's pick),
-  `<ref>[each]`, `only_if` (a step left out when an optional input is empty, noted on the plan), a `file`
+  `<ref>[each]`, `only_if` (a step left out when an optional input is empty, noted on the plan), `after`
+  (wait for another step and its pick, taking nothing from it), a `file`
   input kind, `{shot}` / `{shots}` / `{grid}` prompts (bound from the picked shot list, sha-checked), and
   `split` (a picked grid cut into panels here, free). Workflows can use speech, music, transcribe and text.
 - Continuity: each chained clip's first frame scored against where the previous pick ended (free,

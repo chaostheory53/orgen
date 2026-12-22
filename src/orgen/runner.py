@@ -300,7 +300,7 @@ def _sources(req) -> list[str]:
 
 def _needs_pick(step: Step) -> list[str]:
     out = [ph_target(src)[1] for src in _sources(step.request) if src.startswith((PICK, LAST))]
-    out += [x for x in (step.seed_from, step.shots_from) if x]
+    out += [x for x in (step.seed_from, step.shots_from, *step.after_pick) if x]
     return list(dict.fromkeys(out))
 
 
@@ -406,9 +406,9 @@ def bind(project: Project, plan: Plan, step: Step) -> None:
         if len(pairs) != 1:
             raise RunError(f"{step.seed_from} has {len(pairs)} picks: {step.id} needs exactly one")
         seed = pairs[0][0].seed
-    bound = {"refs": refs, "seed": seed}
-    if step.shots_from:
-        bound["prompt"] = _bound_prompt(project, plan, step)
+    # every key that shapes a body is recomputed here: `bound` is not hashed, so nothing in it may come from the
+    # plan file (a prompt written there by hand would otherwise be sent under a valid approval)
+    bound = {"refs": refs, "seed": seed, "prompt": _bound_prompt(project, plan, step) if step.shots_from else None}
     step.bound = {**step.bound, **bound}
 
 
@@ -436,7 +436,7 @@ def _bound_prompt(project: Project, plan: Plan, step: Step) -> str:
 def effective_request(step: Step):
     """The request with placeholders replaced by the files bound to them (the request itself is unchanged)."""
     req, refs = step.request, step.bound.get("refs") or {}
-    if step.bound.get("prompt") and hasattr(req, "prompt"):
+    if step.shots_from and step.bound.get("prompt") and hasattr(req, "prompt"):
         req = req.model_copy(update={"prompt": step.bound["prompt"]})
     if not refs:
         return req
@@ -739,7 +739,12 @@ def _run_sync(project: Project, plan: Plan, backend, host: Host | None, on_statu
                 on_status(f"  {step.id} take {take.n}: may have been sent ({e}): {ACTIVITY}. orgen will not resend "
                           f"it; the step's other takes are not sent")
                 continue
-            outputs, why = _sync_outputs(step, res, outdir)
+            try:
+                outputs, why = _sync_outputs(step, res, outdir)
+            except Exception as e:  # noqa: BLE001 - the call ran and was billed: record it, never lose the cost
+                kept = {f.name.replace(".", "_"): f for f in outdir.iterdir()
+                        if f.is_file() and f.name != "request.json" and not f.name.startswith(".")}
+                outputs, why = kept, f"the reply could not be saved ({type(e).__name__}: {e})"
             status = "failed" if why else "completed"
             if why:
                 on_status(f"  {step.id} take {take.n}: {why}: recorded as failed")

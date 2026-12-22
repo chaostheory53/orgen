@@ -100,6 +100,7 @@ class Step(BaseModel):
     qa_guide: str | None = None  # video steps: the guide the QA sheet and drift score compare against
     shots_from: str | None = None  # fill {shot} / {shots} from the shot list picked in that step (at run time)
     shot_n: int | None = None  # which shot {shot} is: copy n of a repeat step
+    after_pick: list[str] = []  # steps this one waits for (workflow `after`) whose pick must be made first
     bound: dict = {}  # files and seeds bound to placeholders after picks: not hashed
 
     @property
@@ -221,6 +222,8 @@ def _workflow_fields(s: Step) -> dict:
         out["shots_from"] = s.shots_from
     if s.shot_n is not None:
         out["shot_n"] = s.shot_n
+    if s.after_pick:
+        out["after_pick"] = s.after_pick
     return out
 
 
@@ -232,7 +235,7 @@ def step_inputs(req) -> list[str]:
         srcs = [*(getattr(req, k) for k in req.frames), *req.images, *req.videos, *req.audios]
     elif isinstance(req, TranscribeRequest):
         srcs = [req.source]
-    elif isinstance(req, LocalRequest) and req.op == "provided":
+    elif isinstance(req, LocalRequest) and req.op in ("provided", "split"):
         srcs = [x for v in req.inputs.values() for x in v]
     else:
         srcs = []

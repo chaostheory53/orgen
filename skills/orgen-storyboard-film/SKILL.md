@@ -16,7 +16,8 @@ approval:
    clip starts on the **last frame of the clip the person picked** before it. So the plan pauses after
    every clip for its pick, and `continue_plan` sends the next one.
 5. **music** (if `music_brief` is given) and **voice** (if `voiceover` is given); left out otherwise,
-   and the plan says so.
+   and the plan says so. Both wait for the shot list pick (`"after": ["shotlist"]`), so nothing is paid
+   for before the person has read the shot list.
 6. **export**: the picked clips, the board, the music and the voice, with a manifest whose `sequence`
    lists the clips in order with in/out points and where each starts in the film.
 

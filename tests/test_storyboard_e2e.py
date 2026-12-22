@@ -176,3 +176,15 @@ def test_e2e_chain_spend_rechecked_each_clip(p, tmp_path):  # noqa: F811
     with pytest.raises(RunError, match="plan the rest again"):
         cont(p, plan, appr, fb)
     assert len(videos(fb)) == 3
+
+
+def test_e2e_music_and_voice_wait_for_the_shot_list_pick(p, tmp_path):  # noqa: F811
+    """R6: nothing else is generated before the person reads the shot list."""
+    plan, appr = plan_for(p, FULL)
+    speech = [[{"status": "completed", "usage": {"cost": 0.0001}, "urls": ["https://cdn.example-signed.test/v.wav"]}]]
+    fb = Fake(tmp_path, speech + [img(), img()])
+    out = run_plan(p, plan, appr, **kw(fb))
+    assert out.status == "paused_at_pick" and len(fb.chats) == 1 and fb.submitted == []
+    Picks(p).pick(gid(plan, "shotlist"), "shots", by="cli")
+    cont(p, plan, appr, fb)
+    assert len(fb.chats) == 2 and any("input" in b or "text" in b for b in fb.submitted)

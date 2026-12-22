@@ -211,7 +211,17 @@ class _Expander:
                 for s in (made if copy is None else made[copy - 1:copy]):
                     if s.id not in out:
                         out.append(s.id)
+        for sid in st.after:
+            if sid in self.provided:
+                continue  # a provided step has nothing to wait for (nor has a skipped or left-out one)
+            for s in self.instances.get(sid, []):
+                if s.id not in out:
+                    out.append(s.id)
         return out
+
+    def after_pick(self, st: WStep) -> list[str]:
+        return [s.id for sid in st.after if (w := self.wf.step(sid)) is not None and w.pick
+                and sid not in self.provided for s in self.instances.get(sid, [])]
 
     def seed_from(self, st: WStep) -> str | None:
         r = parse_ref(st.params.get("seed"))
@@ -527,6 +537,7 @@ class _Expander:
                 iid = f"{st.id}-{i}" if st.copies else st.id
                 step = build(st, iid, item)
                 step.depends_on = self.deps(st)
+                step.after_pick = self.after_pick(st)
                 if st.chain and i > 1:
                     step.depends_on.append(f"{st.id}-{i - 1}")
                 step.pick = st.pick
