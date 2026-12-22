@@ -42,6 +42,12 @@ def media_keys(kind: str, gen: Generation) -> list[str]:
     take (not job.json, the last frame or the contact sheet)."""
     if kind == "video":
         return [k for k in ("clip",) if k in gen.outputs]
+    if kind in ("speech", "music"):
+        return [k for k in ("audio",) if k in gen.outputs]
+    if kind == "transcribe":
+        return [k for k in ("transcript", "srt") if k in gen.outputs]
+    if kind == "text":
+        return [k for k in ("shots",) if k in gen.outputs]
     return [k for k in gen.outputs if k.startswith("image_")]
 
 

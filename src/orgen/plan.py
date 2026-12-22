@@ -16,7 +16,8 @@ from .catalog.chat import ChatCaps
 from .catalog.image import ImageCaps, ImageEndpoint
 from .catalog.video import VideoCaps
 from .media import sha256_file
-from .model import Check, ImageRequest, MusicRequest, SpeechRequest, TranscribeRequest, VideoRequest, safe_id
+from .model import (Check, ImageRequest, MusicRequest, SpeechRequest, TextRequest, TranscribeRequest, VideoRequest,
+                    safe_id)
 from .preflight.video import RefLine, is_url, resolve
 from .pricing.quote import Quote
 
@@ -53,7 +54,7 @@ class LocalRequest(BaseModel):
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
 
-CAPS_BY_KIND = {"image": ImageCaps, "critique": ChatCaps, "speech": SpeechCaps, "transcribe": SttCaps,
+CAPS_BY_KIND = {"image": ImageCaps, "critique": ChatCaps, "text": ChatCaps, "speech": SpeechCaps, "transcribe": SttCaps,
                 "music": MusicCaps}
 
 
@@ -67,9 +68,9 @@ class Take(BaseModel):
 
 class Step(BaseModel):
     id: str
-    kind: Literal["video", "image", "critique", "local", "speech", "music", "transcribe"] = "video"
+    kind: Literal["video", "image", "critique", "local", "speech", "music", "transcribe", "text"] = "video"
     request: Annotated[VideoRequest | ImageRequest | CritiqueRequest | LocalRequest | SpeechRequest | MusicRequest
-                       | TranscribeRequest, Field(discriminator="kind")]
+                       | TranscribeRequest | TextRequest, Field(discriminator="kind")]
     res: str | None
     takes: list[Take]
     refs: list[RefLine]

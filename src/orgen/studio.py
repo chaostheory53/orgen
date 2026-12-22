@@ -32,6 +32,7 @@ class PlanSpec(BaseModel):
     """What to plan: a shot in the project's shots/, or an image request as an agent writes it."""
     shot: str | None = None
     image: dict | None = None
+    audio: dict | None = None  # {"kind": "speech" | "music" | "transcribe", ...the request's fields}
     model: str | None = None
     res: str | None = None
     takes: int = Field(1, ge=1, le=8)
@@ -44,8 +45,8 @@ class PlanSpec(BaseModel):
 
     @model_validator(mode="after")
     def _one_target(self):
-        if sum(x is not None for x in (self.shot, self.image, self.workflow)) != 1:
-            raise ValueError("give exactly one of shot, image or workflow")
+        if sum(x is not None for x in (self.shot, self.image, self.workflow, self.audio)) != 1:
+            raise ValueError("give exactly one of shot, image, audio or workflow")
         return self
 
     def image_request(self) -> ImageRequest:
@@ -109,9 +110,53 @@ class Studio:
         plan.save(self.project.plans_dir)
         return plan
 
+    def _listing(self, kind) -> list[dict]:
+        """R1: the free listing that carries audio prices. If it cannot be fetched the price shows `?`."""
+        from .catalog.fetch import CatalogUnavailable
+        try:
+            return fetch_catalog(kind, client=self.client)
+        except CatalogUnavailable:
+            return []
+
+    def plan_audio(self, spec: PlanSpec) -> Plan:
+        from .catalog.audio import find_music_caps, find_speech_caps, find_stt_caps
+        from .model import MusicRequest, SpeechRequest, TranscribeRequest
+        from .ops.audio import (MUSIC_CEILING, SPEECH_CEILING, TRANSCRIBE_CEILING, plan_music, plan_speech,
+                                plan_transcribe)
+        from .plan import new_plan_id
+        data = dict(spec.audio or {})
+        kind = data.pop("kind", None)
+        if spec.model:
+            data["model"] = spec.model
+        if not data.get("model"):
+            raise ValueError(f"the {kind} request needs a model (`orgen models --kind "
+                             f"{ {'transcribe': 'stt'}.get(kind, kind)}`)")
+        data.setdefault("id", {"speech": "voice", "music": "music", "transcribe": "transcript"}.get(kind, "audio"))
+        if kind == "speech":
+            req = SpeechRequest.model_validate(data)
+            caps = find_speech_caps(fetch_catalog("speech", client=self.client), self._listing("speech_listing"),
+                                    req.model)
+            step = plan_speech(self.project, req, caps, takes=spec.takes, ceiling_usd=spec.max_usd or SPEECH_CEILING)
+        elif kind == "music":
+            req = MusicRequest.model_validate(data)
+            caps = find_music_caps(fetch_catalog("chat", client=self.client), req.model)
+            step = plan_music(self.project, req, caps, takes=spec.takes, ceiling_usd=spec.max_usd or MUSIC_CEILING)
+        elif kind == "transcribe":
+            req = TranscribeRequest.model_validate(data)
+            caps = find_stt_caps(fetch_catalog("stt", client=self.client), self._listing("stt_listing"), req.model)
+            step = plan_transcribe(self.project, req, caps, host=pick_host(self.settings, self.client),
+                                   ceiling_usd=spec.max_usd or TRANSCRIBE_CEILING)
+        else:
+            raise ValueError("audio kind must be speech, music or transcribe")
+        plan = Plan(id=new_plan_id(req.id), workflow=None, steps=[step], created=_now())
+        plan.save(self.project.plans_dir)
+        return plan
+
     def plan(self, spec: PlanSpec) -> Plan:
         if spec.workflow is not None:
             return self.plan_workflow(spec)
+        if spec.audio is not None:
+            return self.plan_audio(spec)
         if spec.image is not None:
             if spec.res:
                 raise ValueError("res is for video shots; images use resolution in the image request")

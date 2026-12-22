@@ -111,6 +111,46 @@ def _need_plan(ctx: Ctx, ref: str) -> Plan:
 
 IMAGE_FLAGS = ("prompt", "ref", "task", "style", "n", "resolution", "aspect", "quality", "background", "provider",
                "image_id")
+AUDIO_FLAGS = ("text", "text_file", "voice", "format", "speed", "instructions", "seconds", "language", "diarize")
+AUDIO_OPS = ("speech", "music", "transcribe")
+
+
+def _flags_used(a, names) -> list[str]:
+    return [f"--{f.replace('_', '-')}" for f in names if getattr(a, f, None)]
+
+
+def _audio_spec(a) -> dict:
+    """`orgen plan speech|music|transcribe …` as an audio request."""
+    kind = a.shot
+    if getattr(a, "source", None) and kind != "transcribe":
+        raise Refused(f"a second argument ({a.source}) only goes with `orgen plan transcribe FILE`")
+    wrong = {"speech": ("prompt", "seconds", "language", "diarize"),
+             "music": ("text", "text_file", "voice", "format", "speed", "instructions", "language", "diarize"),
+             "transcribe": ("prompt", "text", "text_file", "voice", "format", "speed", "instructions", "seconds")}[kind]
+    used = _flags_used(a, wrong) + _flags_used(a, [f for f in IMAGE_FLAGS if f != "prompt"])
+    if a.res or a.seed is not None or a.compare:
+        used.append("--res/--seed/--compare")
+    if used:
+        raise Refused(f"{', '.join(used)}: not for `orgen plan {kind}`")
+    if a.image_id:
+        raise Refused("--id is for images; audio steps are named by kind")
+    if kind == "speech":
+        if bool(a.text) == bool(a.text_file):
+            raise Refused("give the words with --text or --text-file (one of them)")
+        text = a.text if a.text else Path(a.text_file).read_text()
+        out = {"kind": "speech", "text": text}
+        for k in ("voice", "format", "speed", "instructions"):
+            if getattr(a, k) is not None:
+                out[k] = getattr(a, k)
+        return out
+    if kind == "music":
+        if not a.prompt:
+            raise Refused("describe the music with --prompt")
+        return {"kind": "music", "prompt": a.prompt, **({"seconds": a.seconds} if a.seconds else {})}
+    if not a.source:
+        raise Refused("give the audio file: `orgen plan transcribe FILE --model M`")
+    return {"kind": "transcribe", "source": a.source, "diarize": bool(a.diarize),
+            **({"language": a.language} if a.language else {})}
 
 
 def _csv(v: str | None) -> list[str]:
@@ -181,7 +221,8 @@ def _plan_from_args(ctx: Ctx, a) -> Plan:
     if getattr(a, "workflow", None):
         if a.shot:
             raise Refused("give either a shot or --workflow, not both")
-        used = [f"--{f.replace('_', '-')}" for f in (*IMAGE_FLAGS, "model", "res", "seed", "compare") if getattr(a, f, None)]
+        used = [f"--{f.replace('_', '-')}" for f in (*IMAGE_FLAGS, *AUDIO_FLAGS, "model", "res", "seed", "compare")
+                if getattr(a, f, None)]
         if used or a.takes != 1:
             raise Refused(f"{', '.join(used) or '--takes'}: set these in the workflow file (`orgen workflow new`)")
         return ctx.studio.plan(PlanSpec(workflow=a.workflow, inputs=_workflow_inputs(a), skip=a.skip or [],
@@ -189,7 +230,13 @@ def _plan_from_args(ctx: Ctx, a) -> Plan:
     if getattr(a, "inputs", None) or getattr(a, "inputs_in", None) or getattr(a, "skip", None):
         raise Refused("--in, --inputs and --skip go with --workflow")
     if not a.shot:
-        raise Refused("give a shot, `image`, a request file, or --workflow NAME")
+        raise Refused("give a shot, `image`, `speech`, `music`, `transcribe FILE`, a request file, or --workflow NAME")
+    if a.shot in AUDIO_OPS:
+        return ctx.studio.plan(PlanSpec(audio=_audio_spec(a), model=a.model, takes=a.takes, max_usd=a.max_usd))
+    if getattr(a, "source", None):
+        raise Refused(f"a second argument ({a.source}) only goes with `orgen plan transcribe FILE`")
+    if _flags_used(a, AUDIO_FLAGS):
+        raise Refused(f"{', '.join(_flags_used(a, AUDIO_FLAGS))} only apply to `orgen plan speech|music|transcribe`")
     if _is_image_request(a.shot):
         if a.res:
             raise Refused("--res is for video shots; images use --resolution")
@@ -326,7 +373,7 @@ def cmd_run(a, ctx: Ctx) -> int:
     plan = _load_plan(ctx, a.target)
     if plan is not None:
         if any([a.model, a.res, a.seed is not None, a.max_usd is not None, a.takes != 1, a.compare,
-                *(getattr(a, f) for f in IMAGE_FLAGS)]):
+                *(getattr(a, f) for f in (*IMAGE_FLAGS, *AUDIO_FLAGS))]):
             raise Refused("plan options (--model/--res/--takes/--seed/--max-usd) only apply to a shot; plan again")
         return _run(ctx, plan)
     a.shot = a.target
@@ -677,6 +724,16 @@ def _plan_flags(p: argparse.ArgumentParser) -> None:
     g.add_argument("--background")
     g.add_argument("--provider", help="pin a provider slug instead of the cheapest that fits")
     g.add_argument("--id", dest="image_id", help="step id (default img)")
+    g = p.add_argument_group("audio (`orgen plan speech|music|transcribe …`)")
+    g.add_argument("--text", help="speech: the words to read")
+    g.add_argument("--text-file", dest="text_file", help="speech: a file with the words")
+    g.add_argument("--voice", help="speech: a voice the model lists (`orgen models --kind speech`)")
+    g.add_argument("--format", choices=["mp3", "wav"], help="speech: file format (default mp3)")
+    g.add_argument("--speed", type=float, help="speech: speaking speed, if the model takes one")
+    g.add_argument("--instructions", help="speech: how to read it (tone, pace), if the model takes them")
+    g.add_argument("--seconds", type=int, help="music: the length to ask for (a hint; the model decides)")
+    g.add_argument("--language", help="transcribe: the language code, e.g. en")
+    g.add_argument("--diarize", action="store_true", default=None, help="transcribe: label the speakers")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -698,6 +755,7 @@ def build_parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name, help="pre-flight and quote a shot, `image`, a request file or a workflow; "
                                       "spends nothing")
         p.add_argument("shot", nargs="?")
+        p.add_argument("source", nargs="?", help="`orgen plan transcribe FILE`: the audio file")
         _plan_flags(p)
         g = p.add_argument_group("workflows (`orgen workflow list`)")
         g.add_argument("--workflow", help="a workflow in workflows/ or a template, e.g. guide-clip")

@@ -118,3 +118,17 @@ class TranscribeRequest(BaseModel):
     seconds: float | None = None  # the source's length, measured at plan time
 
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
+
+
+class TextRequest(BaseModel):
+    """A chat call that writes text orgen reads back: a shot list (R6)."""
+    kind: Literal["text"] = "text"
+    id: str
+    model: str
+    task: Literal["shotlist"] = "shotlist"
+    brief: str
+    count: int
+    camera_moves: list[str] = []
+    max_tokens: int = 1500
+
+    _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))

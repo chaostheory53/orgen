@@ -29,7 +29,7 @@ from .approval import Approval, is_used, mark_used, verify
 from .backends.base import ImageBackend, Job, NotSubmitted, VideoBackend
 from .budget import Ledger, Room, check_budget, entry_spend
 from .hosting.base import Host, HostError
-from .jobs import collect_images, collect_take, wait_for
+from .jobs import collect_images, collect_speech, collect_take, wait_for
 from .media import sha256_file
 from .ops.image_body import build_image_body, ref_urls_for
 from .ops.video_body import build_video_body
@@ -38,11 +38,14 @@ from .picks import Picks
 from .plan import OUT, PICK, Plan, Step, Take, is_placeholder, refresh_inputs_sha
 from .preflight.video import is_url
 from .project import Project
-from .model import ImageRequest, Ref, VideoRequest
+from .model import ImageRequest, Ref, TranscribeRequest, VideoRequest
 from .provenance import Generation, media_keys, write_generation
 from .redact import redact_json
 
 ACTIVITY = "check openrouter.ai/activity before resubmitting"
+JOB_KINDS = ("image", "video", "speech")  # submitted as jobs, then polled and collected (resume collects them)
+SYNC_KINDS = ("transcribe", "music", "text")  # one call that answers at once: never resent if it may have run
+PAID_KINDS = ("critique", *JOB_KINDS, *SYNC_KINDS)
 Backend = VideoBackend | ImageBackend  # OpenRouterBackend and FakeBackend are both
 
 
@@ -174,17 +177,27 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
         extra = f" {st.progress:.0f}%" if st.progress is not None else ""
         on_status(f"  {step.id} take {take.n}: {st.status}{extra}")
 
-    image = step.kind == "image"
-    poll = backend.get_image if image else backend.get_video
+    image, speech = step.kind == "image", step.kind == "speech"
+    poll = backend.get_image if image else backend.get_speech if speech else backend.get_video
     st = wait_for(poll, Job(id=take.job_id), on_status=report, sleep=sleep or time.sleep)
     gen_id = _gen_id(plan, step, take)
     outdir = project.gens_dir / gen_id
+    guide = None
     if image:
         outputs = collect_images(backend, st, outdir)
+    elif speech:
+        try:
+            outputs = collect_speech(backend, st, outdir, fmt=step.request.format)
+        except Exception as e:  # noqa: BLE001 - the take was made (and billed): record it as failed
+            on_status(f"  {step.id} take {take.n}: audio not downloaded ({e})")
+            outputs, st = {}, st.model_copy(update={"status": "failed"})
+        if "audio" in outputs and not _audio_ok(outputs["audio"]):
+            on_status(f"  {step.id} take {take.n}: the audio file cannot be read: recorded as failed")
+            st = st.model_copy(update={"status": "failed"})
     else:
         guide = _guide(project, step)
         outputs = collect_take(backend, st, outdir, guide=guide)
-    qa = _free_qa(outputs, guide, outdir, on_status) if not image else {}
+    qa = _free_qa(outputs, guide, outdir, on_status) if step.kind == "video" else {}
     req_file = outdir / "request.json"
     request = json.loads(req_file.read_text()) if req_file.exists() else {}
     cost = (st.usage or {}).get("cost")
@@ -211,8 +224,17 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
     take.gen_id, take.status = gen_id, st.status
     plan.save(project.plans_dir)
     _ledger(project, plan, step, take, st.status, cost, est)
-    shown = rel.get("clip") or ", ".join(v for k, v in rel.items() if k.startswith("image_"))
+    shown = rel.get("clip") or rel.get("audio") or ", ".join(v for k, v in rel.items() if k.startswith("image_"))
     on_status(f"  {step.id} take {take.n}: {st.status}" + (f" → {shown}" if shown else ""))
+
+
+def _audio_ok(path) -> bool:
+    """An audio output is recorded as made only if ffprobe reads it and it lasts more than 0 s."""
+    from .audio import audio_duration
+    try:
+        return audio_duration(path) > 0
+    except (subprocess.CalledProcessError, OSError, ValueError):
+        return False
 
 
 RUNNING = ("pending", "submitting", "submitted")
@@ -249,6 +271,8 @@ def _sources(req) -> list[str]:
         return [x for v in req.inputs.values() for x in v]
     if getattr(req, "kind", None) == "critique":
         return [f"{OUT}{req.subject}"]
+    if isinstance(req, TranscribeRequest):
+        return [req.source]
     return []
 
 
@@ -378,6 +402,8 @@ def effective_request(step: Step):
         for k in req.frames:
             upd[k] = refs.get(getattr(req, k), [getattr(req, k)])[0]
         return req.model_copy(update=upd)
+    if isinstance(req, TranscribeRequest) and req.source in refs:
+        return req.model_copy(update={"source": refs[req.source][0]})
     return req
 
 
@@ -519,6 +545,138 @@ def _run_critiques(project: Project, plan: Plan, backend, on_status: Callable[[s
         plan.save(project.plans_dir)
 
 
+def _sync_call(project: Project, step: Step, take: Take, backend, urls: dict[str, str]):
+    """Build the body and the call for one take of a sync step: (body, stored body, call)."""
+    from .ops.audio_body import build_music_body, build_transcribe_body, redact_audio_body
+    req = effective_request(step)
+    if step.kind == "transcribe":
+        body = build_transcribe_body(step.request, step.caps, project.root, urls, source=req.source)
+        return body, redact_audio_body(body), backend.transcribe
+    if step.kind == "text":
+        from .ops.text import shotlist_body
+        body = shotlist_body(req)
+        return body, body, backend.chat
+    body = build_music_body(req)
+    return body, redact_audio_body(body), backend.music
+
+
+def _sync_outputs(step: Step, res, outdir) -> tuple[dict, str | None]:
+    """Write what a sync call returned: the transcript (json and srt), the song (wav) or the shot list.
+    The second value is why the take failed, if it did."""
+    from .audio import pcm16_to_wav, srt_from_segments
+    if step.kind == "text":
+        from .ops.text import parse_shotlist
+        (outdir / "reply.txt").write_text(res.text[:200_000] + "\n")
+        try:
+            shots, warns = parse_shotlist(res.text, step.request.count, step.request.camera_moves)
+        except ValueError as e:
+            return {"reply": outdir / "reply.txt"}, f"the shot list did not fit ({e}): plan again with `shots` provided"
+        f = outdir / "shots.json"
+        f.write_text(json.dumps({"shots": [s.model_dump() for s in shots], "warnings": warns}, indent=1,
+                                ensure_ascii=False) + "\n")
+        return {"shots": f, "reply": outdir / "reply.txt"}, None
+    if step.kind == "transcribe":
+        tj = outdir / "transcript.json"
+        tj.write_text(json.dumps(res.raw or {"text": res.text}, indent=1, ensure_ascii=False) + "\n")
+        srt = outdir / "transcript.srt"
+        segs = (res.raw or {}).get("segments") or []
+        srt.write_text(srt_from_segments(segs) if segs else (res.text.strip() + "\n"))
+        return {"transcript": tj, "srt": srt}, None
+    out = {"audio": pcm16_to_wav(res.chunks, step.caps.sample_rate, outdir / "audio.wav")}
+    if res.transcript:
+        (outdir / "reply.txt").write_text(res.transcript + "\n")
+        out["reply"] = outdir / "reply.txt"
+    if not _audio_ok(out["audio"]):
+        return out, "the audio has nothing to play"
+    return out, None
+
+
+def _host_sync(project: Project, step: Step, host: Host | None, uploaded: list[str]) -> dict[str, str]:
+    """A transcribe source too big to send inline goes as a hosted URL."""
+    from .ops.audio_body import INLINE_MAX
+    req = effective_request(step)
+    if step.kind != "transcribe" or is_url(req.source):
+        return {}
+    path = project.resolve(req.source)
+    if path.stat().st_size <= INLINE_MAX:
+        return {}
+    if host is None:
+        raise RunError(f"{req.source} is too big to send inline: set up the holder (ORGEN_HOLDER_URL)")
+    try:
+        url = host.put(path)
+    except HostError as e:
+        raise RunError(f"upload failed for {req.source}: {e}") from None
+    uploaded.append(url)
+    return {step.request.source: url, req.source: url}
+
+
+def _run_sync(project: Project, plan: Plan, backend, host: Host | None, on_status: Callable[[str], None],
+              before_send: Callable[[], None]) -> None:
+    """Ready transcribe and music steps: one call per take that answers at once. The request is stored and
+    the take marked `submitting` before the call; a call that may have run is ledgered at its estimate,
+    never resent, and the step's other takes are not sent."""
+    for step in [s for s in ready_steps(project, plan)[0] if s.kind in SYNC_KINDS]:
+        if step.caps is None:
+            raise RunError(f"step {step.id} has no model capabilities: plan it again")
+        _refuse_resend(project, plan, [step])
+        bind(project, plan, step)
+        uploaded: list[str] = []
+        urls = _host_sync(project, step, host, uploaded)
+        plan.hosted = [*plan.hosted, *uploaded]
+        stop = False
+        for take in step.takes:
+            if stop:
+                take.status = "not_sent"
+                continue
+            gen_id = _gen_id(plan, step, take)
+            outdir = project.gens_dir / gen_id
+            outdir.mkdir(parents=True, exist_ok=True)
+            try:
+                body, stored, call = _sync_call(project, step, take, backend, urls)
+            except (OSError, ValueError) as e:
+                take.status = "not_sent"
+                plan.save(project.plans_dir)
+                on_status(f"  {step.id} take {take.n}: not sent ({e})")
+                continue
+            before_send()
+            (outdir / "request.json").write_text(json.dumps(stored, indent=1, ensure_ascii=False) + "\n")
+            take.status = "submitting"
+            plan.status = "running"
+            plan.save(project.plans_dir)
+            try:
+                res = call(body)
+            except NotSubmitted as e:
+                take.status = "not_sent"
+                plan.save(project.plans_dir)
+                on_status(f"  {step.id} take {take.n}: not sent ({e}); nothing is billed for it")
+                continue
+            except Exception as e:  # noqa: BLE001 - the call may have run (and been billed): never resend it
+                take.status, stop = "uncertain", True
+                plan.save(project.plans_dir)
+                _ledger(project, plan, step, take, "uncertain", None)
+                on_status(f"  {step.id} take {take.n}: may have been sent ({e}): {ACTIVITY}. orgen will not resend "
+                          f"it; the step's other takes are not sent")
+                continue
+            outputs, why = _sync_outputs(step, res, outdir)
+            status = "failed" if why else "completed"
+            if why:
+                on_status(f"  {step.id} take {take.n}: {why}: recorded as failed")
+            rel = {k: str(v.relative_to(project.dir)) for k, v in outputs.items()}
+            rid = getattr(res, "gen_id", None) or getattr(res, "raw_id", None)
+            take.job_id, take.gen_id, take.status = rid or gen_id, gen_id, status
+            write_generation(project, Generation(
+                id=gen_id, plan_id=plan.id, step_id=step.id, take=take.n, request=stored, inputs=step.inputs_sha,
+                parents=[], model=step.request.model, provider=None, seed=None, job_id=take.job_id,
+                cost_estimate=_take_est(step), cost_actual=res.cost_usd, outputs=rel,
+                output_sha={k: sha256_file(v) for k, v in outputs.items()}, status=status,
+                created=datetime.now(timezone.utc)))
+            plan.save(project.plans_dir)
+            _ledger(project, plan, step, take, status, res.cost_usd)
+            on_status(f"  {step.id} take {take.n}: {status} → {rel.get('audio') or rel.get('srt') or rel.get('shots') or rel.get('reply')}")
+        _delete_hosted(plan, host, uploaded)
+        plan.save(project.plans_dir)
+
+
 def auto_ready(project: Project, plan: Plan) -> list[Step]:
     """Ready steps that need no pick (a critique after the draft): the only ones run on without a
     `continue`. A step that waits on a pick starts only from continue_plan, even once the pick is made."""
@@ -573,16 +731,26 @@ def advance(project: Project, plan: Plan, *, backend: Backend, host: Host | None
             on_status(f"⏸ stopped before {', '.join(s.id for s in paid)}: {why}")
         return bool(why)
 
+    def spend_once() -> None:
+        nonlocal before_first_submit
+        if before_first_submit is not None:
+            before_first_submit()
+            before_first_submit = None
+
     while True:
         _run_local(project, plan, on_status)
-        if stop_if_over(("critique", "image", "video")):
+        if stop_if_over(PAID_KINDS):
             return plan
         _run_critiques(project, plan, backend, on_status)
+        _run_sync(project, plan, backend, host, on_status, spend_once)
         _run_local(project, plan, on_status)
-        ready = [s for s in ready_steps(project, plan)[0] if s.kind in ("image", "video")]
+        now_ready = ready_steps(project, plan)[0]
+        ready = [s for s in now_ready if s.kind in JOB_KINDS]
         if not ready:
+            if any(s.kind in ("critique", *SYNC_KINDS) for s in now_ready):
+                continue  # a sync step became ready after a local one: run it in the next pass
             return _settle(project, plan, on_status)
-        if stop_if_over(("image", "video")):
+        if stop_if_over(JOB_KINDS):
             return plan
         _refuse_resend(project, plan, ready)
         for step in ready:
@@ -592,9 +760,7 @@ def advance(project: Project, plan: Plan, *, backend: Backend, host: Host | None
         try:
             urls = _host_all(project, ready, host, uploaded)
             builders = _builders(project, ready, urls)
-            if before_first_submit is not None:
-                before_first_submit()
-                before_first_submit = None
+            spend_once()
             plan.status, plan.hosted = "running", [*plan.hosted, *uploaded]
             plan.save(project.plans_dir)
             _submit_all(project, plan, ready, backend, builders, on_status)
@@ -670,6 +836,9 @@ def _bodies(project: Project, step: Step, urls: dict[str, str]) -> Callable[[Tak
                                              seed=take_seed(step, take))
     if step.caps is None:
         raise RunError(f"step {step.id} has no model capabilities: plan it again")
+    if step.kind == "speech":
+        from .ops.audio_body import build_speech_body
+        return lambda take: build_speech_body(req, step.caps)
     return lambda take: build_video_body(req, step.caps, root=project.root, res=step.res, seed=take_seed(step, take),
                                          video_urls=[urls.get(v, v) for v in req.videos],
                                          audio_urls=[urls.get(a, a) for a in req.audios])
@@ -686,7 +855,7 @@ def _builders(project: Project, steps: list[Step], urls: dict[str, str]) -> list
 def _submit_all(project: Project, plan: Plan, steps: list[Step], backend: Backend,
                 builders: list[Callable[[Take], dict]], on_status: Callable[[str], None]) -> None:
     for step, build in zip(steps, builders):
-        submit = backend.submit_image if step.kind == "image" else backend.submit_video
+        submit = {"image": backend.submit_image, "speech": backend.submit_speech}.get(step.kind, backend.submit_video)
         for take in step.takes:
             body = build(take)
             outdir = project.gens_dir / _gen_id(plan, step, take)
@@ -742,7 +911,7 @@ def run_plan(project: Project, plan: Plan, approval: Approval, *, backend: Backe
         for step in plan.steps:  # the plan carries what the body is built from
             if step.kind == "image" and step.endpoint is None:
                 raise RunError(f"step {step.id} has no provider endpoint: plan it again")
-            if step.kind == "video" and step.caps is None:
+            if step.kind in ("video", "speech", *SYNC_KINDS) and step.caps is None:
                 raise RunError(f"step {step.id} has no model capabilities: plan it again")
         # 3. budget
         bad = [c.text for c in check_budget(plan, room) if c.status == "bad"]
