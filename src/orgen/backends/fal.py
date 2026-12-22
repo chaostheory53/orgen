@@ -104,12 +104,14 @@ class FalBackend:
                 raise self._err(f"fal poll failed: {type(e).__name__}: {e}") from None
             if r.status_code != 429:
                 return r
-            self.sleep(45)
+            self.sleep(_retry_after(r.headers.get("Retry-After"), 45))
         raise self._err("fal poll failed: still rate limited after 10 tries")
 
     def get_video(self, job: Job) -> JobStatus:
         path = self._path(job.id)
         r = self._get(path + "/status")
+        if r.status_code == 404:  # fal keeps requests for a while, then drops them: nothing left to collect
+            return JobStatus(id=job.id, status="failed", error="fal no longer has this request (check fal.ai/dashboard)")
         if r.status_code not in (200, 202):
             raise self._err(f"fal status failed {r.status_code}: {r.text[:400]}")
         try:
@@ -162,6 +164,13 @@ class FalBackend:
                 return
             break
         raise self._err(f"download failed for job {status.id}")
+
+
+def _retry_after(value: str | None, default: float) -> float:
+    try:
+        return max(0.0, min(float(value), 300.0)) if value is not None else default
+    except ValueError:  # an HTTP-date: use the default wait
+        return default
 
 
 def _video_urls(out) -> list[str]:

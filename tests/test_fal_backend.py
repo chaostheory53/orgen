@@ -449,3 +449,55 @@ def test_starting_a_fal_plan_without_fal_key_refuses_before_the_approval_is_spen
     plan = plan_shot(p, "f", models=video_catalog + [entry()], ceiling_usd=1)
     with httpx.Client() as c, pytest.raises((RunError, ValueError), match="FAL_KEY"):
         Studio(p, Settings(openrouter_key="or-k9"), c).start(plan.id, on_status=lambda s: None)
+
+
+# ----- minors -----
+
+def test_other_frame_field_names_are_read_and_sent(tmp_path):
+    e = entry("openapi-seedance-2.5-image-to-video.json")
+    sch = e["openapi"]["components"]["schemas"]["Seedance25ImageToVideoInput"]["properties"]
+    for k in ("image_url", "end_image_url"):
+        sch.pop(k)
+    sch["first_frame_url"], sch["tail_image_url"] = {"type": "string"}, {"type": "string"}
+    caps = find_video_caps([e], FAL_PREFIX + I2V)
+    assert caps.frame_types == ["first_frame", "last_frame"] and "image" in caps.inputs
+    a, b = tiny_png(tmp_path, name="a.png"), tiny_png(tmp_path, name="b.png")
+    req = VideoRequest(id="s", model=caps.id, prompt="turn", first_frame=a.name, last_frame=b.name)
+    body = build_fal_body(req, caps, root=tmp_path, res="720p", seed=None, video_urls=[], audio_urls=[])
+    assert body["first_frame_url"].startswith("data:") and body["tail_image_url"].startswith("data:")
+
+
+def test_a_request_fal_no_longer_has_is_a_failed_take(respx_mock):
+    respx_mock.get(f"{BASE}/status").respond(404, json={"detail": "Request not found"})
+    with httpx.Client() as c:
+        st = backend(c).get_video(Job(id=f"fal:bytedance/seedance-2.5/requests/{RID}"))
+    assert st.status == "failed" and "no longer" in str(st.error)
+
+
+def test_poll_waits_as_long_as_retry_after_says():
+    waits = []
+    with respx_mock_ctx() as m:
+        m.get(f"{BASE}/status").mock(side_effect=[httpx.Response(429, headers={"Retry-After": "7"}),
+                                                  httpx.Response(200, json=load("queue/status-in-queue.json"))])
+        with httpx.Client() as c:
+            FalBackend(KEY, c, sleep=waits.append).get_video(Job(id=f"fal:bytedance/seedance-2.5/requests/{RID}"))
+    assert waits == [7.0]
+
+
+def respx_mock_ctx():
+    import respx
+    return respx.mock(assert_all_called=False)
+
+
+def test_fal_ids_ignore_prose_that_starts_with_fal():
+    assert fal_ids({"prompt": "fal: a quiet street at dusk", "model": "fal:a/b"}) == {"fal:a/b"}
+
+
+def test_doctor_is_content_with_only_a_fal_key(tmp_path, monkeypatch, capsys):
+    from orgen.cli import main
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setenv("FAL_KEY", KEY)
+    monkeypatch.chdir(tmp_path)
+    code = main(["doctor"])
+    out = capsys.readouterr().out
+    assert "✓ FAL_KEY set" in out and KEY not in out and code == 0, out

@@ -41,7 +41,8 @@ def build_video_body(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str
     return body
 
 
-FAL_FRAMES = {"first_frame": ("image_url", "start_image_url"), "last_frame": ("end_image_url",)}
+FAL_FRAMES = {"first_frame": ("image_url", "start_image_url", "first_frame_url"),
+              "last_frame": ("end_image_url", "tail_image_url", "last_frame_url")}
 FAL_LISTS = {"images": ("image_urls", "reference_image_urls"), "videos": ("video_urls",), "audios": ("audio_urls",)}
 FAL_SINGLE = {"images": "image_url", "videos": "video_url", "audios": "audio_url"}
 

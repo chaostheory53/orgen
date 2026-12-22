@@ -792,7 +792,7 @@ def cmd_doctor(a, ctx: Ctx) -> int:
     for field, name in SETTING_NAMES.items():
         present = getattr(ctx.settings, field) is not None
         ctx.say(f"{'✓' if present else '·'} {name} {'set' if present else 'not set'}")
-    if ctx.settings.openrouter_key is None:
+    if ctx.settings.openrouter_key is None and ctx.settings.fal_key is None:  # at least one provider
         problems += 1
     for tool in ("ffmpeg", "ffprobe"):
         found = shutil.which(tool)

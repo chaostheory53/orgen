@@ -4,6 +4,7 @@ so caps from here carry no SKUs and any quote over them is `?` until a priced so
 from __future__ import annotations
 
 import json
+import re
 import time
 
 import httpx
@@ -15,7 +16,8 @@ from .video import VideoCaps
 FAL_API = "https://api.fal.ai/v1"
 FAL_PREFIX = "fal:"  # a fal model in a shot or workflow: `fal:<endpoint_id>`
 IMAGE_FIELDS = ("image_urls", "image_url", "start_image_url", "reference_image_urls")
-FRAME_FIELDS = {"image_url": "first_frame", "start_image_url": "first_frame", "end_image_url": "last_frame"}
+FRAME_FIELDS = {"image_url": "first_frame", "start_image_url": "first_frame", "first_frame_url": "first_frame",
+                "end_image_url": "last_frame", "tail_image_url": "last_frame", "last_frame_url": "last_frame"}
 
 
 def _page(client: httpx.Client, params: dict) -> dict:
@@ -85,7 +87,7 @@ def fal_video_caps(entry: dict) -> VideoCaps:
     """What a fal video endpoint takes, read from its input schema; nothing is assumed where it is silent."""
     props = _input_schema(entry)
     meta = entry.get("metadata") or {}
-    inputs = ({"image"} if any(f in props for f in IMAGE_FIELDS) else set()) | \
+    inputs = ({"image"} if any(f in props for f in (*IMAGE_FIELDS, *FRAME_FIELDS)) else set()) | \
              ({"video"} if "video_urls" in props or "video_url" in props else set()) | \
              ({"audio"} if "audio_urls" in props or "audio_url" in props else set())
     return VideoCaps(
@@ -105,8 +107,8 @@ def fal_video_caps(entry: dict) -> VideoCaps:
 
 def fal_ids(obj) -> set[str]:
     """Every `fal:` model id in a spec (a shot, a workflow, its inputs), wherever it sits."""
-    if isinstance(obj, str):
-        return {obj} if obj.startswith(FAL_PREFIX) and len(obj) > len(FAL_PREFIX) else set()
+    if isinstance(obj, str):  # an endpoint id, not prose that happens to start with "fal:"
+        return {obj} if re.match(r"^fal:[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)+$", obj) else set()
     if isinstance(obj, dict):
         return set().union(*(fal_ids(v) for v in obj.values())) if obj else set()
     if isinstance(obj, (list, tuple, set)):
