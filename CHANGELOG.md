@@ -10,7 +10,7 @@
   - an unreadable clip is a note in the export, not a crash, and clips with odd sides are assembled;
   - `--max-usd` on `orgen redo` is the step's total, and a redo of a redo belongs to the first plan;
   - `orgen export --all` leaves redos out;
-  - a second export of a plan moves the first aside whole (`<plan>.1`) instead of mixing files into it;
+  - a second export of a plan names the files of the first that it no longer lists (they are left in place);
   - caption lines stay on screen at least 0.4 s;
   - drift references must be project files (no URLs, nothing outside the project), and transparent ones are
     sent on white.

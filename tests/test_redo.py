@@ -215,6 +215,6 @@ def test_an_unreadable_clip_is_a_note_not_a_crash_and_a_second_export_keeps_the_
     g = json.loads((p.gens_dir / f"{plan.id}-clips-1-t1" / "gen.json").read_text())
     (p.dir / g["outputs"]["clip"]).write_bytes(b"not a video")
     res = run_export_step(p, plan, next(s for s in plan.steps if s.id == "export"))
-    assert any("not made" in n for n in res.notes)
-    assert (exp.parent.with_name(f"{plan.id}.1") / "manifest.json").is_file()  # the first export, kept whole
-    assert any("kept in" in n for n in res.notes)
+    assert any("not made" in n for n in res.notes) and exp.is_file()
+    # the ad that could not be made this time is named, and its earlier file is left alone
+    assert any(n.startswith("no longer part of this export") and "ad-1-" in n for n in res.notes)

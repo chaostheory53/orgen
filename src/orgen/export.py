@@ -217,13 +217,11 @@ class _Exporter:
               ) -> ExportResult:
         wf = (self.plan.workflow or "plans").split("@", 1)[0]
         out = self.project.dir / "exports" / wf / self.plan.id
-        if (out / "manifest.json").exists():  # exported before: that export moves aside whole, nothing deleted
-            for k in range(1, 1000):
-                old = out.with_name(f"{self.plan.id}.{k}")
-                if not old.exists():
-                    out.rename(old)
-                    self.notes.append(f"the export before this one is kept in {old.name}")
-                    break
+        before: list[str] = []
+        try:  # what the last export of this plan listed: files it no longer lists are named, never deleted
+            before = [f["file"] for f in json.loads((out / "manifest.json").read_text()).get("files", [])]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
         out.mkdir(parents=True, exist_ok=True)
         res = ExportResult(dir=out)
         rows, placed = [], {}
@@ -260,6 +258,10 @@ class _Exporter:
             if res.assembled:
                 doc["assembled"] = res.assembled
                 doc["files"] = rows
+        gone = [f for f in before if f not in {r["file"] for r in rows} and (out / f).exists()]
+        if gone:
+            self.notes.append(f"no longer part of this export (left in the folder): {', '.join(gone[:12])}"
+                              + (f" and {len(gone) - 12} more" if len(gone) > 12 else ""))
         res.notes = list(self.notes)
         if res.notes:
             doc["notes"] = res.notes
