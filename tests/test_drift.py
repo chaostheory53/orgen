@@ -69,3 +69,31 @@ def test_a_changed_packshot_shows_in_the_inputs_and_old_critiques_keep_their_has
     pl = Plan(id="x", workflow=None, steps=[no_ref], created=datetime.now(timezone.utc))
     assert "reference" not in __import__("orgen.plan").plan._request_dump(no_ref.request)
     assert plan_hash(pl)
+
+
+def test_a_reference_outside_the_project_or_a_url_is_refused(p, tmp_path):  # noqa: F811
+    import pytest
+    from orgen.workflows.expand import expand
+
+    from .test_expand import endpoints_for
+    from .test_expand_t3 import all_models
+    from .test_runner import FakeHost
+    tiny_png(p.root, size=(800, 800), name="pack.png")
+    outside = tiny_png(tmp_path, name="secret.png")
+    wf = load_template("product-ugc").model_dump(mode="json", by_alias=True, exclude_none=True)
+    for ref, msg in ((str(outside), "outside the project"), ("https://example.com/p.png", "not .* a URL")):
+        next(s for s in wf["steps"] if s["id"] == "drift")["in"]["reference"] = ref
+        with pytest.raises(ValueError, match=msg):
+            expand(p, parse_workflow(wf, "t"), {"packshots": ["pack.png"], **BASE}, models=all_models(),
+                   endpoints_for=endpoints_for, host=FakeHost())
+
+
+def test_a_cut_out_reference_is_sent_on_white(tmp_path):
+    import base64
+    import io
+
+    from PIL import Image
+    from orgen.qa import _sheet_url
+    Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(tmp_path / "cut.png")
+    data = base64.b64decode(_sheet_url(tmp_path / "cut.png").split(",", 1)[1])
+    assert Image.open(io.BytesIO(data)).convert("RGB").getpixel((4, 4))[0] > 240

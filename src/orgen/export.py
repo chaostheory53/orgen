@@ -7,6 +7,7 @@ import json
 import os
 import secrets
 import shutil
+import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,27 +59,34 @@ def qa_summary(qa: dict) -> str:
 
 
 class _Exporter:
-    def __init__(self, project: Project, plan: Plan):
+    def __init__(self, project: Project, plan: Plan, swap: bool = True):
         self.project, self.plan = project, plan
         self.picks = Picks(project).picks()
         self.secrets = _secrets(project)
         self.steps = {s.id: s for s in plan.steps}
         self.counts: dict[str, int] = {}
         self.notes: list[str] = []
-        self.redone = self._redone()
+        self.redos = sorted((p for p in project.plans() if p.redo_of == plan.id), key=lambda p: p.created)
+        self.redone = self._redone() if swap else {}
 
     def _redone(self) -> dict[str, tuple[Plan, Step]]:
-        """Steps redone by later plans (`orgen redo`) whose redo has a usable result: the newest one wins. A
-        redo counts once it has a pick (a step people pick from) or a finished take (one they don't)."""
+        """Steps redone by later plans (`orgen redo`), the newest redo winning. A redo stands in as a whole, and
+        only once every step in it has a usable take: a pick where it is picked from, a finished take where it
+        is not. (A redone scene with its old clip, or a new script over the old voice, would not match.)"""
         out: dict[str, tuple[Plan, Step]] = {}
-        for rp in sorted((p for p in self.project.plans() if p.redo_of == self.plan.id), key=lambda p: p.created):
+        for rp in self.redos:
+            usable = True
             for st in rp.steps:
-                if st.id not in self.steps or st.kind == "local":
+                if st.kind == "local" or st.id not in self.steps:
                     continue
-                gens = self.gens(st)
-                done = [g for g in gens if g.status == "completed" and g.plan_id == rp.id]
-                picked = [g for g in done if self.picks.get(g.id)]
-                if picked or (done and not st.pick):
+                done = [g for g in self.gens(st) if g.status == "completed" and g.plan_id == rp.id]
+                if not ([g for g in done if self.picks.get(g.id)] if st.pick else done):
+                    usable = False
+            if not usable:
+                self.notes.append(f"the redo {rp.id} is not used yet: not every step in it has its take")
+                continue
+            for st in rp.steps:
+                if st.kind != "local" and st.id in self.steps:
                     out[st.id] = (rp, st)
         for sid, (rp, _) in out.items():
             self.notes.append(f"{sid}: from the redo {rp.id}")
@@ -179,7 +187,7 @@ class _Exporter:
     def transcript_of(self, audio: Path) -> dict | None:
         """The transcript a transcribe step of this plan made of exactly this audio file (its bound source),
         read from a finished take whose file is unchanged."""
-        for st in self.plan.steps:
+        for st in [*self.plan.steps, *(s for rp in self.redos for s in rp.steps)]:
             if st.kind != "transcribe":
                 continue
             bound = [Path(f).resolve() for f in (st.bound.get("refs") or {}).get(st.request.source, [])]
@@ -209,6 +217,13 @@ class _Exporter:
               ) -> ExportResult:
         wf = (self.plan.workflow or "plans").split("@", 1)[0]
         out = self.project.dir / "exports" / wf / self.plan.id
+        if (out / "manifest.json").exists():  # exported before: that export moves aside whole, nothing deleted
+            for k in range(1, 1000):
+                old = out.with_name(f"{self.plan.id}.{k}")
+                if not old.exists():
+                    out.rename(old)
+                    self.notes.append(f"the export before this one is kept in {old.name}")
+                    break
         out.mkdir(parents=True, exist_ok=True)
         res = ExportResult(dir=out)
         rows, placed = [], {}
@@ -300,6 +315,12 @@ class _Exporter:
             return next(iter(caps.values())) if len(caps) == 1 else None
 
         one_music = musics[0][1] if len(musics) == 1 else None
+        if len(voices) > 1 and (spec.film or not res.matrix):
+            self.notes.append(f"assemble: {len(voices)} voices in {spec.voice!r}; the first, {voices[0][1].name}, "
+                              f"is used")
+        if len(musics) > 1 and (spec.film or not res.matrix):
+            self.notes.append(f"assemble: {len(musics)} music files in {spec.music!r}; the first, "
+                              f"{musics[0][1].name}, is used")
         if spec.film:
             clips = [Path(out / r["file"]) for r in res.sequence] or [d for _, d in videos]
             voice = voices[0][1] if voices else None
@@ -334,8 +355,8 @@ class _Exporter:
                 if len(clips) > 1:
                     src = join_clips(clips, work / f"{secrets.token_hex(4)}-joined.mp4")
                 info = render(tmp, src, voice=voice, music=music, srt=srt, music_db=spec.music_db, duck=spec.duck)
-            except (RuntimeError, ValueError, OSError) as e:
-                self.notes.append(f"assemble: {label} not made ({e})")
+            except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
+                self.notes.append(f"assemble: {label} not made ({type(e).__name__}: {e})")
                 continue
             dest = _place(out, f"{label}.mp4", tmp)
             tmp.unlink(missing_ok=True)
@@ -436,7 +457,7 @@ def _place(out: Path, name: str, src: Path) -> Path:
 
 def export_plan(project: Project, plan: Plan, *, only_picked: bool = True) -> ExportResult:
     """Every picked output of every generated step (all completed outputs with only_picked=False)."""
-    ex = _Exporter(project, plan)
+    ex = _Exporter(project, plan, swap=only_picked)  # --all: every take of this plan, redos left as they are
     items = [it for s in plan.steps if s.kind in EXPORT_KINDS for it in ex.outputs(s, only_picked)]
     if not items:
         raise ValueError("nothing picked to export: pick takes first (`orgen pick GEN`), or export every take "

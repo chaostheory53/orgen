@@ -51,6 +51,9 @@ def caption_segments(captions: list[str], seconds: float) -> list[dict]:
     return out
 
 
+MIN_CUE_S = 0.4
+
+
 def _norm(w: str) -> str:
     import re
     return re.sub(r"[^\w]+", "", w.lower())
@@ -121,8 +124,11 @@ def timed_caption_segments(captions: list[str], transcript: dict, seconds: float
         if t is None:
             starts[i] = starts[i - 1] if i else 0.0
     starts = [max(0.0, min(t, seconds)) for t in starts]
+    least = min(MIN_CUE_S, seconds / len(lines))  # every line stays up long enough to be read
     for i in range(1, len(starts)):
-        starts[i] = max(starts[i], starts[i - 1])
+        starts[i] = max(starts[i], starts[i - 1] + least)
+    for i in reversed(range(len(starts))):  # nothing pushed past the voice's end: the tail is pulled back
+        starts[i] = max(0.0, min(starts[i], seconds - least * (len(starts) - i)))
     out = []
     for i, line in enumerate(lines):
         end = starts[i + 1] if i + 1 < len(lines) else seconds

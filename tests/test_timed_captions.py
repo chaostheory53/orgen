@@ -10,6 +10,18 @@ WORDS = {"words": [{"word": "Stop", "start": 0.2, "end": 0.5}, {"word": "scrolli
                    {"word": "all", "start": 2.4, "end": 2.6}, {"word": "day", "start": 2.6, "end": 3.0}]}
 
 
+def long_voices(fb, secs=3.4):
+    """Voices of a real length (the fake's are 0.5 s)."""
+    from pathlib import Path
+
+    from orgen.backends.fake import _silence
+
+    def speak(status, dest):
+        _silence(Path(dest), secs)
+        return Path(dest)
+    fb.download_speech = speak
+
+
 def test_lines_start_when_their_first_word_is_heard():
     segs = timed_caption_segments(["Stop scrolling.", "Hot coffee all day."], WORDS, 3.4)
     assert segs == [{"start": 0.2, "end": 1.8, "text": "Stop scrolling."},
@@ -36,6 +48,7 @@ def test_the_export_times_captions_by_the_transcript_of_that_voice(p, tmp_path):
     from orgen.runner import continue_plan
     from .test_product_ugc_e2e import BASE, first_wave, kw, load, pick_all
     plan, appr, fb, out = first_wave(p, tmp_path, {"timed_captions": "yes", "hooks": ["Stop scrolling"]})
+    long_voices(fb)
     timing = [s for s in plan.steps if s.id.startswith("timing")]
     assert [s.request.source for s in timing] == ["orgen-out:voice-1"]
     export = next(s for s in plan.steps if s.id == "export")
@@ -47,5 +60,11 @@ def test_the_export_times_captions_by_the_transcript_of_that_voice(p, tmp_path):
     assert done.status == "done"
     exp = p.dir / next(s for s in done.steps if s.id == "export").bound["exported"]
     srt = next(exp.parent.glob("captions-*.srt")).read_text()
-    # the fake voice lasts 0.5 s, so the cues end with it; evenly timed, the first would start at 0
-    assert "00:00:00,200 --> 00:00:00,500\nStop scrolling." in srt
+    assert "00:00:00,200 --> 00:00:01,800\nStop scrolling." in srt  # evenly timed, it would start at 0
+
+
+def test_lines_heard_at_once_still_each_get_time_on_screen():
+    heard = {"words": [{"word": "a", "start": 0.2, "end": 0.3}, {"word": "b", "start": 0.2, "end": 0.3},
+                       {"word": "c", "start": 5.0, "end": 6.0}]}
+    segs = timed_caption_segments(["a", "b", "c"], heard, 9.0)
+    assert all(s["end"] - s["start"] >= 0.39 for s in segs)

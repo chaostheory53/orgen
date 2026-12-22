@@ -695,9 +695,11 @@ class _Expander:
             calls = sum(len(s.takes) for s in self.instances.get(subject, []))
         ref = self.value(st.in_["reference"], item, st) if st.in_.get("reference") else []
         ref = [x for x in (ref if isinstance(ref, list) else [ref]) if not _empty(x)]
-        if any(is_placeholder(x) for x in ref):
-            raise ValueError(f"step {st.id}: in.reference must be files you give (e.g. inputs.packshots), not an "
-                             f"earlier step's output")
+        if any(is_placeholder(x) or is_url(x) for x in ref):
+            raise ValueError(f"step {st.id}: in.reference must be project files you give (e.g. inputs.packshots), "
+                             f"not an earlier step's output or a URL")
+        for x in ref:  # held to the project root, like every input
+            _inside(self.project, x)
         checklist = [str(x) for x in st.params.get("checklist", [])]
         max_tokens = int(st.params.get("max_tokens", 400))
         per_call = float(st.params.get("ceiling_usd", 0.01))

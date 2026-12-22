@@ -144,3 +144,77 @@ def test_cli_redo_prints_the_quote_and_export_runs_the_workflow_export_again(p, 
     assert cli.run(["export", plan.id], out=out, stdin=io.StringIO(), project_dir=p.dir) == 0, out.getvalue()
     m = json.loads((p.dir / "exports" / "product-ugc" / plan.id / "manifest.json").read_text())
     assert "matrix" in m and "assembled" in m  # the workflow's own export, not the flat list of picks
+
+
+# ----- review fixes -----
+
+def test_a_redo_stands_in_only_once_every_step_in_it_has_its_take(p, tmp_path):  # noqa: F811
+    from orgen.export import _Exporter
+    from .test_staged_runner import img
+    plan = finished(p, tmp_path)
+    r = redo(p, plan, "scenes-1")
+    out, fb = run(p, tmp_path, r, [img(), img(), vid()])
+    Picks(p).pick(f"{r.id}-scenes-1-t1", "image_1", by="cli")  # the new scene is picked, its clip not made yet
+    ex = _Exporter(p, load(p, plan))
+    assert ex.redone == {} and any("not used yet" in n for n in ex.notes)
+
+
+def test_redo_waits_until_what_depends_on_the_cell_has_run(p, tmp_path):  # noqa: F811
+    plan, appr, fb, out = first_wave(p, tmp_path)
+    assert out.status == "paused_at_pick"
+    with pytest.raises(RedoError, match=r"clips-1 has not run yet .*so nothing is made twice"):
+        redo(p, load(p, plan), "scenes-1")
+
+
+def test_a_fixed_seed_moves_on_past_the_takes_being_redone(p, tmp_path):  # noqa: F811
+    plan = finished(p, tmp_path)
+    st = next(s for s in plan.steps if s.id == "scenes-2")
+    st.request = st.request.model_copy(update={"seed": 7})
+    r = redo(p, plan, "scenes-2")
+    assert [t.seed for t in r.steps[0].takes] == [9, 10] and r.steps[0].request.seed == 9
+    assert any("seed 7 gave the takes being redone" in n for n in r.notes)
+
+
+def test_max_usd_is_the_redone_step_s_total_and_a_redo_of_a_redo_points_at_the_root(p, tmp_path):  # noqa: F811
+    plan = finished(p, tmp_path)
+    r = redo(p, plan, "voice-1", takes=4, ceiling_usd=1.0)
+    assert r.steps[0].max_usd <= 1.0 + 1e-9
+    out, fb = run(p, tmp_path, r, [SPEECH] * 4)
+    r2 = redo(p, load(p, r), "voice-1")
+    assert r2.redo_of == plan.id
+
+
+def test_a_redone_voice_keeps_captions_timed_by_its_own_transcript(p, tmp_path):  # noqa: F811
+    from orgen.export import run_export_step
+    from .test_timed_captions import WORDS
+    from .test_timed_captions import long_voices
+    plan, appr, fb, out = first_wave(p, tmp_path, {"timed_captions": "yes", "hooks": ["Stop scrolling"]})
+    long_voices(fb)
+    fb.transcribe_script = [{"text": "x", **WORDS, "usage": {"cost": 0.00001}}]
+    pick_all(p, plan, "scenes", 4, "image_1")
+    pick_all(p, plan, "script", 1, "script")
+    plan = continue_plan(p, load(p, plan), appr, **kw(fb))
+    r = redo(p, plan, "voice-1")
+    assert [s.id for s in r.steps] == ["voice-1", "timing-1"]
+    r.status = "approved"
+    r.save(p.plans_dir)
+    fb2 = Fake(tmp_path, [SPEECH])
+    long_voices(fb2)
+    fb2.transcribe_script = [{"text": "x", **WORDS, "usage": {"cost": 0.00001}}]
+    assert run_plan(p, r, sign(r, "tty", KEY, NOW), **kw(fb2)).status == "done"
+    plan = load(p, plan)
+    res = run_export_step(p, plan, next(s for s in plan.steps if s.id == "export"))
+    srt = next(res.dir.glob("captions-*.srt")).read_text()
+    assert "00:00:00,200 -->" in srt and any("voice-1: from the redo" in n for n in res.notes)
+
+
+def test_an_unreadable_clip_is_a_note_not_a_crash_and_a_second_export_keeps_the_first(p, tmp_path):  # noqa: F811
+    from orgen.export import run_export_step
+    plan = finished(p, tmp_path)
+    exp = p.dir / next(s for s in plan.steps if s.id == "export").bound["exported"]
+    g = json.loads((p.gens_dir / f"{plan.id}-clips-1-t1" / "gen.json").read_text())
+    (p.dir / g["outputs"]["clip"]).write_bytes(b"not a video")
+    res = run_export_step(p, plan, next(s for s in plan.steps if s.id == "export"))
+    assert any("not made" in n for n in res.notes)
+    assert (exp.parent.with_name(f"{plan.id}.1") / "manifest.json").is_file()  # the first export, kept whole
+    assert any("kept in" in n for n in res.notes)

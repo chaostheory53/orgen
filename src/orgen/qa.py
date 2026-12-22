@@ -100,6 +100,11 @@ def heat_strip(drift: Drift, out: Path) -> Path:
 
 def _sheet_url(sheet: Path) -> str:
     with Image.open(sheet) as im:
+        if im.mode in ("RGBA", "LA", "P"):  # a cut-out packshot: on white, not black
+            im = im.convert("RGBA")
+            flat = Image.new("RGB", im.size, (255, 255, 255))
+            flat.paste(im, mask=im.getchannel("A"))
+            im = flat
         im = im.convert("RGB")
         im.thumbnail((SHEET_MAX, SHEET_MAX))
         buf = io.BytesIO()

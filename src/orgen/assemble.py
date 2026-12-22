@@ -100,7 +100,7 @@ def render(out: Path, video: Path, *, voice: Path | None = None, music: Path | N
         if srt is not None:
             shutil.copyfile(srt, tmp / "captions.srt")  # a plain name: the filter's path escaping is fragile
             vf.append(f"subtitles=captions.srt:force_style='{caption_style()}'")
-        vf.append("format=yuv420p")
+        vf.append("scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p")  # libx264 needs even sides
         graph = [f"[0:v]{','.join(vf)}[v]"]
         idx, amap = 1, None
         if voice:

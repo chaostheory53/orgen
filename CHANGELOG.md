@@ -2,6 +2,18 @@
 
 ## Since M8
 
+- Review fixes for the features below:
+  - a redo stands in for the original's steps only as a whole, once every step in it has its take;
+  - redo waits until the cell's dependents have run in the original, so nothing is made twice;
+  - a redone step with a fixed seed starts past the seeds of the takes it redoes;
+  - a redone voice's captions use its own transcript;
+  - an unreadable clip is a note in the export, not a crash, and clips with odd sides are assembled;
+  - `--max-usd` on `orgen redo` is the step's total, and a redo of a redo belongs to the first plan;
+  - `orgen export --all` leaves redos out;
+  - a second export of a plan moves the first aside whole (`<plan>.1`) instead of mixing files into it;
+  - caption lines stay on screen at least 0.4 s;
+  - drift references must be project files (no URLs, nothing outside the project), and transparent ones are
+    sent on white.
 - Captions timed by transcription: with `timed_captions` set, product-ugc and talking-head transcribe each voice
   (`cohere/transcribe-2-nano`, word timings, a cheap paid call per voice) and the export places each of the
   script's caption lines when its first word is heard (the script's words, never the transcript's). A

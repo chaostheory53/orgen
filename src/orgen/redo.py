@@ -119,53 +119,77 @@ def concrete_request(project: Project, plan: Plan, step: Step, inside: set[str])
 def plan_redo(project: Project, plan: Plan, target: str, *, models: dict, endpoints_for: Callable[[str], list[
         ImageEndpoint]], host: Host | None, takes: int | None = None, ceiling_usd: float | None = None) -> Plan:
     """A new plan: `target` and what depends on it, quoted again (see the module's doc)."""
-    from .runner import _bound_prompt, _bound_text, picked
+    from .runner import RunError, _finished
     if plan.status in ("draft", "approved", "running"):
         raise RedoError(f"plan {plan.id} is {plan.status}: redo a cell once the plan has run "
                         f"({'finish it with `orgen resume`' if plan.status == 'running' else 'run it first'})")
     if takes is not None and not 1 <= takes <= 8:
         raise RedoError("takes must be 1–8")
     group = redo_set(plan, target)
+    waiting = [s.id for s in group if not _finished(s)]
+    if waiting:
+        raise RedoError(f"{', '.join(waiting)} {'has' if len(waiting) == 1 else 'have'} not run yet in {plan.id}: "
+                        f"finish the plan first (`orgen continue {plan.id}`), so nothing is made twice")
     inside = {s.id for s in group}
     steps: list[Step] = []
+    notes: list[str] = []
     for old in group:
-        req = concrete_request(project, plan, old, inside)
-        n = takes if takes is not None and old.id == target else len(old.takes) or 1
-        script_file = old.script_file
-        shots_from, text_from, seed_from = old.shots_from, old.text_from, old.seed_from
-        seed = None
-        if text_from and text_from not in inside:
-            req = req.model_copy(update={"text": _bound_text(project, plan, old)})
-            g, key = picked(project, plan, text_from)[0]
-            script_file, text_from = _rel(project, project.dir / g.outputs[key]), None
-        if shots_from and shots_from not in inside:
-            req = req.model_copy(update={"prompt": _bound_prompt(project, plan, old)})
-            shots_from = None
-        if seed_from and seed_from not in inside:
-            got = picked(project, plan, seed_from)
-            seed, seed_from = (got[0][0].seed if len(got) == 1 else None), None
-        step = _replan(project, old, req, n, seed=seed, models=models, endpoints_for=endpoints_for, host=host,
-                       ceiling_usd=ceiling_usd if old.id == target and ceiling_usd is not None else old.ceiling_usd,
-                       text_later=text_from is not None)
-        step.depends_on = [d for d in old.depends_on if d in inside]
-        step.after_pick = [d for d in old.after_pick if d in inside]
-        step.pick, step.cell, step.qa_guide, step.shot_n = old.pick, old.cell, old.qa_guide, old.shot_n
-        step.script_file, step.shots_from, step.text_from, step.seed_from = script_file, shots_from, text_from, \
-            seed_from
-        steps.append(step)
+        try:
+            steps.append(_redo_step(project, plan, old, target, inside, takes, ceiling_usd, notes, models=models,
+                                    endpoints_for=endpoints_for, host=host))
+        except RunError as e:
+            raise RedoError(str(e)) from None
     wf = plan.workflow
     new = Plan(id=new_plan_id(f"{plan.id.split('-', 2)[-1]}-redo-{target}"[:60]), workflow=wf, steps=steps,
-               created=datetime.now(timezone.utc), redo_of=plan.id,
-               notes=[f"redo of {target} in {plan.id}"
+               created=datetime.now(timezone.utc), redo_of=plan.redo_of or plan.id,
+               notes=[*notes, f"redo of {target} in {plan.id}"
                       + (f", with {', '.join(s.id for s in steps[1:])} (they depend on it)" if len(steps) > 1 else "")
-                      + f"; the other inputs are {plan.id}'s picks. Once a take is picked, `orgen export {plan.id}` "
-                        f"uses it in place of the old one."])
+                      + f"; the other inputs are {plan.id}'s picks. Once every step here has its take (picked, "
+                        f"where it is picked from), `orgen export {plan.redo_of or plan.id}` uses them in place of "
+                        f"the old ones."])
     new.save(project.plans_dir)
     return new
 
 
+def _redo_step(project: Project, plan: Plan, old: Step, target: str, inside: set[str], takes: int | None,
+               ceiling_usd: float | None, notes: list[str], *, models: dict, endpoints_for, host) -> Step:
+    from .runner import _bound_prompt, _bound_text, picked
+    req = concrete_request(project, plan, old, inside)
+    n = takes if takes is not None and old.id == target else len(old.takes) or 1
+    script_file = old.script_file
+    shots_from, text_from, seed_from = old.shots_from, old.text_from, old.seed_from
+    seed = None
+    if text_from and text_from not in inside:
+        req = req.model_copy(update={"text": _bound_text(project, plan, old)})
+        g, key = picked(project, plan, text_from)[0]
+        script_file, text_from = _rel(project, project.dir / g.outputs[key]), None
+    if shots_from and shots_from not in inside:
+        req = req.model_copy(update={"prompt": _bound_prompt(project, plan, old)})
+        shots_from = None
+    if seed_from and seed_from not in inside:
+        got = picked(project, plan, seed_from)
+        seed, seed_from = (got[0][0].seed if len(got) == 1 else None), None
+    if old.id == target:
+        fixed = seed if seed is not None else getattr(req, "seed", None)
+        if fixed is not None:  # the same seed with the same inputs would likely make the same take again
+            seed = fixed + max(len(old.takes), 1)
+            if hasattr(req, "seed"):
+                req = req.model_copy(update={"seed": seed})
+            notes.append(f"{target}: seed {fixed} gave the takes being redone, so this redo starts at {seed}")
+    given = old.id == target and ceiling_usd is not None
+    step = _replan(project, old, req, n, seed=seed, models=models, endpoints_for=endpoints_for, host=host,
+                   ceiling_usd=ceiling_usd if given else old.ceiling_usd, ceiling_is_total=given,
+                   text_later=text_from is not None)
+    step.depends_on = [d for d in old.depends_on if d in inside]
+    step.after_pick = [d for d in old.after_pick if d in inside]
+    step.pick, step.cell, step.qa_guide, step.shot_n = old.pick, old.cell, old.qa_guide, old.shot_n
+    step.script_file, step.shots_from, step.text_from, step.seed_from = script_file, shots_from, text_from, \
+        seed_from
+    return step
+
+
 def _replan(project: Project, old: Step, req, takes: int, *, seed, models: dict, endpoints_for, host,
-            ceiling_usd, text_later: bool = False) -> Step:
+            ceiling_usd, text_later: bool = False, ceiling_is_total: bool = False) -> Step:
     """The step planned again from its request: fresh checks and a fresh quote from today's catalogue."""
     from .catalog.audio import find_music_caps, find_speech_caps, find_stt_caps
     from .catalog.chat import chat_caps
@@ -174,7 +198,7 @@ def _replan(project: Project, old: Step, req, takes: int, *, seed, models: dict,
     from .ops.image import plan_image_step
     from .ops.text import TEXT_CEILING, plan_text
     from .ops.video import plan_video_step
-    per = (ceiling_usd / max(len(old.takes), 1)) if ceiling_usd is not None else None
+    per = None if ceiling_usd is None else ceiling_usd / (takes if ceiling_is_total else max(len(old.takes), 1))
     if old.kind == "video":
         caps = find_video_caps(models.get("video", []), req.model)
         if caps is None:
