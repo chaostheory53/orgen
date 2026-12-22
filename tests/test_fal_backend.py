@@ -377,3 +377,75 @@ def test_a_take_that_may_have_been_sent_points_to_its_own_provider(tmp_path, vid
     assert _activity(plan_shot(p, "f", models=models).steps[0]) == FAL_ACTIVITY and "fal.ai" in FAL_ACTIVITY
     assert _activity(plan_shot(p, "o", models=models).steps[0]) == ACTIVITY == \
         "check openrouter.ai/activity before resubmitting"
+
+
+# ----- review fixes -----
+
+def test_routing_without_an_openrouter_key_refuses_chat_and_audio_as_not_sent():
+    r = RoutingBackend(openrouter=None, fal=Recorder("fal"))
+    for call in (lambda: r.chat({}), lambda: r.transcribe({}), lambda: r.music({})):
+        with pytest.raises(NotSubmitted, match="OPENROUTER_API_KEY"):
+            call()
+    with pytest.raises(BackendError):
+        r.get_image(Job(id="j"))
+
+
+@pytest.mark.parametrize("answer", [httpx.Response(503), httpx.Response(202, json={"status": "IN_PROGRESS"}),
+                                    httpx.Response(401, json={"detail": "auth"}),
+                                    httpx.Response(302, headers={"Location": "https://x.example/"})])
+def test_a_result_that_cannot_be_read_yet_keeps_the_take_for_resume(respx_mock, answer):
+    respx_mock.get(f"{BASE}/status").respond(200, json=load("queue/status-completed.json"))
+    respx_mock.get(BASE).mock(return_value=answer)
+    with httpx.Client() as c, pytest.raises(BackendError):
+        backend(c).get_video(Job(id=f"fal:bytedance/seedance-2.5/requests/{RID}"))
+
+
+def test_completed_with_an_error_is_failed_and_odd_status_json_is_an_error(respx_mock):
+    respx_mock.get(f"{BASE}/status").respond(200, json={"status": "COMPLETED", "error": "NSFW content detected",
+                                                        "error_type": "content_policy_violation"})
+    with httpx.Client() as c:
+        st = backend(c).get_video(Job(id=f"fal:bytedance/seedance-2.5/requests/{RID}"))
+    assert st.status == "failed" and "NSFW" in str(st.error)
+    respx_mock.get(f"{BASE}/status").respond(200, json=["not", "a", "dict"])
+    with httpx.Client() as c, pytest.raises(BackendError):
+        backend(c).get_video(Job(id=f"fal:bytedance/seedance-2.5/requests/{RID}"))
+
+
+def test_caps_come_from_the_schema_the_post_takes_not_the_first_input_by_name():
+    e = entry()
+    schemas = e["openapi"]["components"]["schemas"]
+    decoy = {"AaaFrameInput": {"type": "object", "properties": {"frame_url": {"type": "string"}}}}
+    e["openapi"]["components"]["schemas"] = {**decoy, **schemas}
+    caps = fal_video_caps(e)
+    assert "video_urls" in caps.passthrough and "frame_url" not in caps.passthrough
+
+
+def test_key_limit_and_balance_cap_only_the_openrouter_steps(tmp_path, video_catalog):
+    from orgen.budget import Room, check_budget
+    from orgen.plan import Plan
+    p = Project.init(tmp_path / "proj", "demo", 8.0)
+    (p.shots_dir / "f.json").write_text(json.dumps({"prompt": "x", "model": "fal:" + REF}))
+    plan = plan_shot(p, "f", models=video_catalog + [entry()], ceiling_usd=5)
+    room = Room(project_left=8, session_left=20, key_left=2, balance=2)
+    checks = check_budget(plan, room)
+    assert not [c for c in checks if c.status == "bad"], checks
+    assert check_budget(plan, room.model_copy(update={"project_left": 4}))[0].status == "bad"
+    no_key = check_budget(plan, Room(project_left=8, session_left=20, key_left=None, balance=None))
+    assert not [c for c in no_key if "key's limit" in c.text]  # nothing goes through the OpenRouter key
+
+
+def test_the_fal_note_says_the_ceiling_is_not_enforced():
+    caps = find_video_caps([entry()], FAL_PREFIX + REF)
+    note = price_video(caps, VideoPriceReq(duration=5, res="480p", aspect="16:9", audio=False)).note
+    assert "does not enforce" in note and "fal.ai/dashboard" in note
+
+
+def test_starting_a_fal_plan_without_fal_key_refuses_before_the_approval_is_spent(tmp_path, video_catalog):
+    from orgen.config import Settings
+    from orgen.runner import RunError
+    from orgen.studio import Studio
+    p = Project.init(tmp_path / "proj", "demo", 8.0)
+    (p.shots_dir / "f.json").write_text(json.dumps({"prompt": "x", "model": "fal:" + REF}))
+    plan = plan_shot(p, "f", models=video_catalog + [entry()], ceiling_usd=1)
+    with httpx.Client() as c, pytest.raises((RunError, ValueError), match="FAL_KEY"):
+        Studio(p, Settings(openrouter_key="or-k9"), c).start(plan.id, on_status=lambda s: None)

@@ -61,7 +61,16 @@ def fetch_fal_models(client: httpx.Client, *, category: str | None = None, endpo
 
 
 def _input_schema(entry: dict) -> dict:
-    schemas = ((entry.get("openapi") or {}).get("components") or {}).get("schemas") or {}
+    """The properties of the schema the endpoint's POST takes (its requestBody $ref); failing that, the
+    first schema named *Input."""
+    spec = entry.get("openapi") or {}
+    schemas = (spec.get("components") or {}).get("schemas") or {}
+    for path in (spec.get("paths") or {}).values():
+        body = ((path or {}).get("post") or {}).get("requestBody") or {}
+        ref = (((body.get("content") or {}).get("application/json") or {}).get("schema") or {}).get("$ref", "")
+        s = schemas.get(ref.rsplit("/", 1)[-1]) if ref.startswith("#/components/schemas/") else None
+        if isinstance(s, dict) and isinstance(s.get("properties"), dict):
+            return s["properties"]
     for name, s in schemas.items():
         if name.endswith("Input") and isinstance(s, dict) and isinstance(s.get("properties"), dict):
             return s["properties"]

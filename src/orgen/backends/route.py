@@ -37,6 +37,5 @@ class RoutingBackend:
         return (self._fal(False) if status.id.startswith(FAL) else self._or()).download_video(status, dest)
 
     def __getattr__(self, name: str):  # images, speech, chat, transcripts, music: OpenRouter only
-        if name.startswith("submit_"):
-            return lambda *a, **k: getattr(self._or(True), name)(*a, **k)
-        return lambda *a, **k: getattr(self._or(), name)(*a, **k)
+        sending = not name.startswith(("get_", "download_"))  # chat, transcribe, music send too
+        return lambda *a, **k: getattr(self._or(sending), name)(*a, **k)

@@ -206,10 +206,23 @@ class Studio:
 
     # ----- runs -----
 
+    def _keys_for(self, plan: Plan) -> None:
+        """Refuse before anything is spent when a step's provider has no key."""
+        fal = any(s.caps is not None and s.caps.id.startswith("fal:") for s in plan.steps)
+        other = any(not (s.caps is not None and s.caps.id.startswith("fal:")) for s in plan.steps
+                    if s.kind not in ("local", "export"))
+        if self._backend_factory is not None:
+            return
+        if fal and self.settings.fal_key is None:
+            raise RunError("FAL_KEY is not set (put it in .env, which git ignores): nothing was sent")
+        if other and self.settings.openrouter_key is None:
+            raise RunError("OPENROUTER_API_KEY is not set (put it in .env, which git ignores): nothing was sent")
+
     def start(self, plan_id: str, *, on_status: OnStatus, wait: bool = False) -> Plan:
         """Verify the approval, check the budget, submit the first wave; return once it is submitted (with
         wait=True: once the plan is done, failed or paused at a pick)."""
         plan = self.load_plan(plan_id)
+        self._keys_for(plan)
         approval = load_approval(self.project.plans_dir, plan.id)
         if approval is None or plan.status == "draft":
             raise RunError(f"plan {plan.id} is not approved: the person approves it first "
@@ -222,6 +235,7 @@ class Studio:
         """Submit the next wave of a plan paused at a pick, under its approval; return once submitted (with
         wait=True: once the plan is done, failed or paused at the next pick)."""
         plan = self.load_plan(plan_id)
+        self._keys_for(plan)
         approval = load_approval(self.project.plans_dir, plan.id)
         if approval is None and plan.status == "paused_at_pick":
             raise RunError(f"plan {plan.id} has no approval: the person approves it first")

@@ -9,7 +9,7 @@ A shot is `shots/<id>.json`: `prompt`, `model`, `duration`, and its inputs. `pla
 quotes it; `compare` quotes it on other models in the same plan.
 
 A `model` of `fal:<endpoint>` runs on fal (`orgen models --source fal` lists endpoints and what they take).
-fal steps quote `?`: plan them with `max_usd` and show that ceiling as the price, never `$0`.
+fal steps quote `?`: plan them with `max_usd` and show `?` plus the ceiling the person approves, never `$0`. fal does not enforce the ceiling; the real cost is on fal.ai/dashboard.
 
 ## One move per clip
 

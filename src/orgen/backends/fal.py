@@ -115,7 +115,9 @@ class FalBackend:
         try:
             j = r.json()
         except ValueError:
-            raise self._err("fal status answered with something that is not JSON") from None
+            j = None
+        if not isinstance(j, dict):
+            raise self._err("fal status answered in a shape orgen does not know")
         state = str(j.get("status") or "")
         if state in STATUS:
             pos = j.get("queue_position")
@@ -132,11 +134,12 @@ class FalBackend:
         try:
             j = r.json()
         except ValueError:
-            j = {}
-        if r.status_code != 200:
-            detail = j.get("detail") if isinstance(j, dict) else None
-            return JobStatus(id=job_id, status="failed",
-                             error=scrub(str(detail or r.text)[:800], [self._key]))
+            j = None
+        detail = j.get("detail") if isinstance(j, dict) else None
+        if r.status_code in (400, 422) and detail:  # fal could not make it: a failed take, nothing to fetch
+            return JobStatus(id=job_id, status="failed", error=scrub(str(detail)[:800], [self._key]))
+        if r.status_code != 200 or not isinstance(j, dict):  # maybe a passing fault: resume tries again
+            raise self._err(f"fal result not readable yet ({r.status_code}): `orgen resume` tries again")
         urls = _video_urls(j)
         if not urls:
             return JobStatus(id=job_id, status="failed", error="fal finished but sent no video")

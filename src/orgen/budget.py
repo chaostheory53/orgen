@@ -121,17 +121,27 @@ def compute_room(*, project_name: str, project_usd: float | None, session_usd: f
     )
 
 
+def _on_fal(step) -> bool:
+    caps = getattr(step, "caps", None)
+    return caps is not None and str(caps.id).startswith("fal:")
+
+
 def check_budget(plan: Plan, room: Room) -> list[Check]:
     m = plan.max_usd
     if m is None:
         return [Check(status="bad", text="price unknown: set a ceiling with --max-usd")]
     checks: list[Check] = []
-    over = [(n, v) for n, v in room.caps() if m > v + 1e-9]
+    keyed = sum(s.max_usd or 0.0 for s in plan.steps if not _on_fal(s))  # what goes through the OpenRouter key
+    key_caps = ("key limit", "account balance")
+    want = {n: keyed if n in key_caps else m for n, _ in room.caps()}
+    over = [(n, v) for n, v in room.caps() if want[n] > v + 1e-9]
     for name, left in over:
-        checks.append(Check(status="bad", text=f"{usd(m)} is more than the {usd(max(left, 0))} left under the {name}"))
+        checks.append(Check(status="bad", text=f"{usd(want[name])} is more than the {usd(max(left, 0))} left "
+                                               f"under the {name}"))
     if not over:
-        checks.append(Check(status="ok", text=f"{usd(m)} fits: {usd(room.limit - m)} of room left after it"))
-    if room.balance is None:
+        after = min(v - want[n] for n, v in room.caps())
+        checks.append(Check(status="ok", text=f"{usd(m)} fits: {usd(after)} of room left after it"))
+    if room.balance is None and keyed > 0:
         checks.append(Check(status="unknown", text="could not read the key's limit or account balance: "
                                                    "only orgen's own caps apply"))
     return checks

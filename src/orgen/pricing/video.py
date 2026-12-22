@@ -13,8 +13,9 @@ TIER_PX = {"360p": 640 * 360, "480p": 854 * 480, "720p": 1280 * 720, "768p": 136
 MP_PREFIX = "cents_per_megapixel_second_"
 UNCOMPUTABLE = "priced in a way orgen cannot compute (e.g. per megapixel): check the model page"
 LONG_NOTE = "long-duration tier threshold not published"
-FAL_NOTE = ("fal publishes prices only with FAL_KEY, so orgen cannot quote fal yet: "
-            "set a ceiling with --max-usd (max_usd in chat)")
+FAL_NOTE = ("fal publishes prices only with FAL_KEY, so orgen cannot quote fal yet: set a ceiling with "
+            "--max-usd (max_usd in chat). fal does not enforce it and does not report what it billed: "
+            "the real cost shows on fal.ai/dashboard")
 
 
 class VideoPriceReq(BaseModel):
