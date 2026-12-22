@@ -3,6 +3,7 @@ take's images or clip, cost, model, seed, QA, picks and comments. Opened from a 
 `orgen board --serve` serves it with a token so picks and comments can be saved."""
 from __future__ import annotations
 
+import hashlib
 import os
 import secrets
 from html import escape
@@ -30,8 +31,26 @@ h2{font-size:15px;margin:0 0 4px}h3{font-size:14px;margin:14px 0 4px}.meta{color
 button{font:inherit;font-size:12px;margin:2px 4px 2px 0}textarea{width:100%;font:inherit;font-size:12px}
 """
 
+def project_stamp(project: Project) -> str:
+    """A stamp that changes when plans, generations, picks or comments change: names, sizes and mtimes only
+    (stat calls, never a read), so polling it stays cheap on a big project."""
+    h = hashlib.sha256()
+    files = [project.dir / "picks.json", project.dir / "comments.json", *sorted(project.plans_dir.glob("*.json")),
+             *sorted(project.gens_dir.glob("*/gen.json"))]
+    for f in files:
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        h.update(f"{f.relative_to(project.dir)}\0{st.st_size}\0{st.st_mtime_ns}\n".encode())
+    return h.hexdigest()[:32]
+
+
 SCRIPT = """
 const T=document.querySelector('meta[name="orgen-token"]').content;
+const V=document.querySelector('meta[name="orgen-stamp"]').content;
+setInterval(async()=>{if([...document.querySelectorAll('textarea')].some(t=>t.value||t===document.activeElement))return;
+try{const r=await fetch('/version',{cache:'no-store'});if(r.ok&&(await r.text())!==V)location.reload()}catch(e){}},3000);
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',
 'X-Orgen-Token':T},body:JSON.stringify(body)});if(!r.ok){alert((await r.json()).error||r.status)}else{location.reload()}}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-gen]');if(!b)return;
@@ -154,6 +173,7 @@ def render_board(project: Project, *, token: str | None = None) -> str:
             f"<style>{CSS}</style>"]
     if served:
         head.append(f'<meta name="orgen-token" content="{_e(token)}">')
+        head.append(f'<meta name="orgen-stamp" content="{project_stamp(project)}">')
     body = [f"</head><body><header><h1>{_e(project.config.name)} · orgen board</h1></header>"]
     if not served:
         body.append('<div class="note">read-only: run <code>orgen board --serve</code> to pick and comment</div>')

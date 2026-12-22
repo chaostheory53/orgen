@@ -155,3 +155,31 @@ def test_serve_rejects_missing_or_wrong_token(p, srv):
                                   "/orgen.json", "/gens/", "/gens/nope.png"])
 def test_serve_blocks_traversal(srv, path):
     assert req(srv, "GET", path)[0] == 404
+
+
+# ----- M8: live board -----
+
+def test_board_version_changes_on_pick_and_is_stat_only(p, srv, monkeypatch):
+    from pathlib import Path
+
+    from orgen.board import project_stamp
+    status, v1, _ = req(srv, "GET", "/version")
+    assert status == 200 and v1
+    _, page, _ = req(srv, "GET", "/")
+    assert f'content="{v1.decode()}"' in page.decode() and "/version" in page.decode()
+    gid = p.plan.steps[0].takes[0].gen_id
+    Picks(p).pick(gid, "image_1", by="cli")
+    _, v2, _ = req(srv, "GET", "/version")
+    assert v2 != v1
+    assert req(srv, "GET", "/version", host="evil.example")[0] == 403
+
+    def no_reads(*a, **k):
+        raise AssertionError("the stamp must not read files")
+    monkeypatch.setattr(Path, "read_text", no_reads)
+    monkeypatch.setattr(Path, "read_bytes", no_reads)
+    assert project_stamp(p) == v2.decode()
+
+
+def test_written_board_does_not_poll(p):
+    from orgen.board import render_board
+    assert "/version" not in render_board(p)

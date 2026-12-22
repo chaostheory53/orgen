@@ -215,8 +215,9 @@ orgen board                          # writes board.html (read-only when opened 
 orgen board --serve --open           # on 127.0.0.1: pick and comment in the browser
 ```
 
-`board.html` is regenerated after every run. Picks and comments live in `picks.json` and
-`comments.json` in the project.
+`board.html` is regenerated after every run. The served board is live: it reloads itself within a few seconds
+when a take lands, a plan changes or a pick or comment is made elsewhere (never while you are typing a
+comment). Picks and comments live in `picks.json` and `comments.json` in the project.
 
 ## Hosting video and audio references
 

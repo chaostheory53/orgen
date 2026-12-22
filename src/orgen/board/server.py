@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 from .. import localhttp
 from ..picks import Picks
 from ..project import Project
-from . import render_board
+from . import project_stamp, render_board
 
 
 MEDIA = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
@@ -32,6 +32,8 @@ class _Handler(localhttp.LocalHandler):
             return self.send(200, html.encode(), "text/html; charset=utf-8")
         if path.startswith("/gens/"):
             return self._file(path)
+        if path == "/version":  # the live board polls this; a hash of stats, nothing to protect
+            return self.send(200, project_stamp(self.owner.project).encode(), "text/plain; charset=utf-8")
         return self.send(404, b"not found")
 
     def _file(self, path: str):
