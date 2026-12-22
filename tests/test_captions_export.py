@@ -99,3 +99,16 @@ def test_matrix_csv_columns(p, tmp_path):  # noqa: F811
         reader = csv.DictReader(f)
         assert reader.fieldnames == ["hook", "language", "voice", "captions"]
         assert len(list(reader)) == 2
+
+
+def test_captions_skipped_when_script_changed_after_voice(p, tmp_path):  # noqa: F811
+    from orgen.export import run_export_step
+    out, _ = run_to_export(p, tmp_path)
+    g = Picks(p).gen(f"{out.id}-script-1-t1")
+    f = p.dir / g.outputs["script"]
+    f.write_text(f.read_text().replace("Stop scrolling.", "Something else."))
+    run_export_step(p, out, next(s for s in out.steps if s.id == "export"))
+    d, m = manifest(p, out)
+    caps = [r for r in m["files"] if r["group"] == "captions"]
+    assert len(caps) == 1  # voice-2's script is untouched
+    assert any("voice-1" in n and "script changed" in n for n in m.get("notes", []))

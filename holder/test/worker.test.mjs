@@ -148,3 +148,25 @@ test("unknown routes and methods", async () => {
   assert.equal((await worker.fetch(req("POST", "/u/p/a.mp4", { headers: auth, body: "x" }), e)).status, 405);
   assert.equal((await worker.fetch(req("GET", "/f/p/notakey/a.mp4"), e)).status, 404);
 });
+
+test("size is checked while streaming", async () => {
+  const e = env({ MAX_BYTES: "4" });
+  let pulled = 0;
+  const body = new ReadableStream({
+    pull(c) { pulled += 1; if (pulled > 10) { c.close(); return; } c.enqueue(new Uint8Array([1, 2])); },
+  });
+  const r = await worker.fetch(new Request(BASE + "/u/p/big.mp4", {
+    method: "PUT", body, duplex: "half", headers: { ...auth, "Content-Type": "video/mp4" } }), e);
+  assert.equal(r.status, 413);
+  assert.equal(e.FILES.m.size, 0);
+  assert.ok(pulled < 10, `read ${pulled} chunks`);
+});
+
+test("a long content type is cut and files are not sniffed", async () => {
+  const e = env();
+  const r = await put(e, "/u/p/a.bin", new Uint8Array([1]), { "Content-Type": "x/" + "y".repeat(5000) });
+  assert.equal(r.status, 200);
+  assert.ok(e.FILES.puts[0].o.metadata.type.length <= 200);
+  const g = await worker.fetch(req("GET", new URL((await r.json()).url).pathname), e);
+  assert.equal(g.headers.get("X-Content-Type-Options"), "nosniff");
+});

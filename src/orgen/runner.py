@@ -800,7 +800,7 @@ def _run_sync(project: Project, plan: Plan, backend, host: Host | None, on_statu
                 created=datetime.now(timezone.utc)))
             plan.save(project.plans_dir)
             _ledger(project, plan, step, take, status, res.cost_usd)
-            on_status(f"  {step.id} take {take.n}: {status} → {rel.get('audio') or rel.get('srt') or rel.get('shots') or rel.get('reply')}")
+            on_status(f"  {step.id} take {take.n}: {status} → {rel.get('audio') or rel.get('srt') or rel.get('shots') or rel.get('script') or rel.get('reply')}")
         _delete_hosted(plan, host, uploaded)
         plan.save(project.plans_dir)
 

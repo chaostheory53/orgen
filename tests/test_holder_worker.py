@@ -31,3 +31,9 @@ def test_wrangler_config_has_no_real_ids():
     assert body["name"] == "orgen-holder" and body["main"] == "src/worker.js"
     assert body["kv_namespaces"][0]["id"] == "<your-kv-namespace-id>"
     assert "account_id" not in body and not re.search(r"\b[0-9a-f]{32}\b", raw)
+
+
+def test_local_wrangler_config_is_gitignored():
+    assert "holder/wrangler.local.jsonc" in (ROOT / ".gitignore").read_text().splitlines()
+    assert "--config wrangler.local.jsonc" in (ROOT / "holder" / "README.md").read_text()
+    assert "wrangler.local.jsonc" in (ROOT / "holder" / "wrangler.jsonc").read_text()

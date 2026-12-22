@@ -115,7 +115,12 @@ class _Exporter:
             if step.text_from and step.text_from in self.steps:
                 for g in self.gens(self.steps[step.text_from]):
                     if self.picks.get(g.id) and "script" in g.outputs:
-                        script = load_script(self.project.dir / g.outputs["script"])
+                        f = self.project.dir / g.outputs["script"]
+                        if not f.is_file() or sha256_file(f) != g.output_sha.get("script"):
+                            self.notes.append(f"{step.id}: captions skipped (the script changed since it was made, "
+                                              f"so they would not match the voice)")
+                            return []
+                        script = load_script(f)
             elif step.script_file:
                 script = load_script(self.project.root / step.script_file)
         except ValueError:

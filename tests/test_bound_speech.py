@@ -132,7 +132,8 @@ def test_bound_text_quote_is_estimate(p):  # noqa: F811
 
 def test_voice_map_missing_language(p):  # noqa: F811
     plan = plan_of(p, {"hooks": ["H"], "languages": ["en", "fr"]})
-    assert any(c.status == "bad" and c.text == "no voice for language fr: add one to the voice map"
+    assert any(c.status == "bad" and c.text.startswith("no voice for language fr: add one to the voice map (on offer: ")
+               and "af_heart" in c.text
                for c in st(plan, "voice-2").checks)
     assert not [c for c in st(plan, "voice-1").checks if c.status == "bad"]
 
@@ -189,3 +190,13 @@ def test_text_from_needs_a_picked_script():
     w2 = wf()
     w2.steps[0].pick = False
     assert any("pick: true" in c.text for c in check_workflow(w2) if c.status == "bad")
+
+
+def test_script_take_status_names_script_json(p, tmp_path):  # noqa: F811
+    plan = plan_of(p, {"hooks": ["H"], "languages": ["en"]})
+    msgs = []
+    k = kw(fake(tmp_path))
+    k["on_status"] = msgs.append
+    run_plan(p, plan, approve(p, plan), **k)
+    line = next(m for m in msgs if "script-1 take 1" in m)
+    assert line.endswith("script.json") and "reply.txt" not in line

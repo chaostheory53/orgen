@@ -20,7 +20,8 @@ const PART = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 const KEY = /^[0-9a-f]{16}$/;
 
 function text(status, body) {
-  return new Response(body + "\n", { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return new Response(body + "\n", { status, headers: { "Content-Type": "text/plain; charset=utf-8",
+                                                         "X-Content-Type-Options": "nosniff" } });
 }
 
 function json(body) {
@@ -49,6 +50,28 @@ async function sign(env, path, exp) {
   return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${path}\n${exp}`)));
 }
 
+async function readCapped(request, max) {
+  // read the body as a stream and stop at the limit, so a lying Content-Length cannot exhaust memory
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  const parts = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.byteLength; }
+  return out.buffer;
+}
+
 function cutName(name) {
   if (name.length <= NAME_MAX) return name;
   const dot = name.lastIndexOf(".");
@@ -71,13 +94,13 @@ async function put(request, env, parts, origin) {
   const max = Number(env.MAX_BYTES) || KV_MAX;
   const declared = Number(request.headers.get("Content-Length"));
   if (Number.isFinite(declared) && declared > max) return text(413, `too large: at most ${max} bytes`);
-  const body = await request.arrayBuffer();
-  if (body.byteLength > max) return text(413, `too large: at most ${max} bytes`);
+  const body = await readCapped(request, max);
+  if (body === null) return text(413, `too large: at most ${max} bytes`);
   const name = cutName(rawName);
   const key = hex(crypto.getRandomValues(new Uint8Array(8)));
   const path = `/f/${prefix}/${key}/${name}`;
   const ttl = ttlOf(request);
-  const type = request.headers.get("Content-Type") || "application/octet-stream";
+  const type = (request.headers.get("Content-Type") || "application/octet-stream").slice(0, 200);
   await env.FILES.put(path.slice(3), body, { expirationTtl: ttl, metadata: { type, size: body.byteLength, prefix } });
   let url = origin + path;
   if (env.SIGNING_KEY) {
@@ -100,7 +123,8 @@ async function get(request, env, path, head) {
   if (value === null) return text(404, "not found (it may have expired)");
   const size = value.byteLength;
   const headers = { "Content-Type": (metadata && metadata.type) || "application/octet-stream",
-                    "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=60" };
+                    "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=60",
+                    "X-Content-Type-Options": "nosniff" };
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
   if (range && (range[1] || range[2])) {
     let start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));

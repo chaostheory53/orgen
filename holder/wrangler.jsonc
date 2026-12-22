@@ -1,7 +1,7 @@
-// The orgen-holder Worker. Setup (once): `npx wrangler kv namespace create FILES`, put the id it prints
-// below, then `npx wrangler secret put TOKEN` (and optionally `npx wrangler secret put SIGNING_KEY`), then
-// `npx wrangler deploy`. Keep your real KV id out of commits (`git update-index --skip-worktree` this file,
-// or keep a local copy). orgen reads ORGEN_HOLDER_URL and ORGEN_HOLDER_TOKEN from .env.
+// The orgen-holder Worker, with placeholders. Setup (once): copy this file to wrangler.local.jsonc (gitignored),
+// run `npx wrangler kv namespace create FILES` and put the id it prints there, then
+// `npx wrangler secret put TOKEN --config wrangler.local.jsonc` (optionally SIGNING_KEY too) and
+// `npx wrangler deploy --config wrangler.local.jsonc`. orgen reads ORGEN_HOLDER_URL and ORGEN_HOLDER_TOKEN from .env.
 {
   "name": "orgen-holder",
   "main": "src/worker.js",

@@ -30,6 +30,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COMMANDS = %(commands)r
 
 
+def pathish(a):
+    """A caller-relative path: one that exists, or a new file in a folder that exists (out.png, sub/x.png)."""
+    if os.path.exists(a):
+        return True
+    looks = "/" in a or os.path.splitext(a)[1] != ""
+    return looks and os.path.isdir(os.path.dirname(os.path.abspath(a)))
+
+
+def fix(a):
+    if a.startswith("--") and "=" in a:
+        k, v = a.split("=", 1)
+        return k + "=" + (os.path.abspath(v) if v and pathish(v) else v)
+    return os.path.abspath(a) if not a.startswith("-") and pathish(a) else a
+
+
 def main(argv):
     if not argv or argv[0] not in COMMANDS:
         sys.stderr.write("usage: %%s models | check | run | poll | sheet | lastframe | ledger [args]\\n"
@@ -45,7 +60,7 @@ def main(argv):
         if a in ("--yes", "-y"):
             sys.stderr.write("--yes is ignored: orgen asks for approval on this terminal\\n")
             continue
-        args.append(os.path.abspath(a) if not a.startswith("-") and os.path.exists(a) else a)
+        args.append(fix(a))
     sys.stderr.write("hint: this is `orgen %%s`\\n" %% " ".join([COMMANDS[argv[0]], *argv[1:2]]))
     return subprocess.call([orgen, COMMANDS[argv[0]], *args], cwd=HERE)
 

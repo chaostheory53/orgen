@@ -127,3 +127,18 @@ def test_adopt_wrapper_in_missing_folder_writes_nothing(tmp_path):
         adopt(d, root="../..", wrapper="sub/orgen.py", write=True)
     assert not (d / "orgen.json").exists() and not (d / "gens").exists()
     assert (d / ".gitignore").read_text() == "build/\n"
+
+
+def test_wrapper_makes_output_paths_absolute(tmp_path):
+    repo, d, w = _wrapper(tmp_path)
+    b = _fake_orgen(tmp_path)
+    (repo / "clip.mp4").write_bytes(b"x")
+    r = _run(w, ["lastframe", "clip.mp4", "out.png"], b, repo)
+    assert f"args=lastframe {repo.resolve() / 'clip.mp4'} {repo.resolve() / 'out.png'}" in r.stdout
+    r = _run(w, ["sheet", "clip.mp4", "--out=sheets/x.png"], b, repo)
+    assert f"--out=sheets/x.png" in r.stdout  # no such folder here: left as given
+    (repo / "sheets").mkdir()
+    r = _run(w, ["sheet", "clip.mp4", "--out=sheets/x.png"], b, repo)
+    assert f"--out={repo.resolve() / 'sheets' / 'x.png'}" in r.stdout
+    r = _run(w, ["poll", "2026-plan"], b, repo)
+    assert "args=resume 2026-plan" in r.stdout
