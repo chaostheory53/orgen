@@ -501,3 +501,17 @@ def test_doctor_is_content_with_only_a_fal_key(tmp_path, monkeypatch, capsys):
     code = main(["doctor"])
     out = capsys.readouterr().out
     assert "✓ FAL_KEY set" in out and KEY not in out and code == 0, out
+
+
+@pytest.mark.parametrize("prop,want", [({"type": "integer", "enum": [5, 10]}, 5),
+                                       ({"type": "string", "enum": ["5s", "8s"]}, "5s"),
+                                       ({"type": "string", "enum": ["5", "10"]}, "5")])
+def test_duration_is_sent_in_the_form_the_endpoint_lists(tmp_path, prop, want):
+    e = entry()
+    sch = e["openapi"]["components"]["schemas"]["Seedance25ReferenceToVideoInput"]["properties"]
+    sch["duration"] = prop
+    caps = find_video_caps([e], FAL_PREFIX + REF)
+    assert 5 in caps.durations
+    req = VideoRequest(id="s", model=caps.id, prompt="walk", duration=5)
+    body = build_fal_body(req, caps, root=tmp_path, res="480p", seed=None, video_urls=[], audio_urls=[])
+    assert body["duration"] == want

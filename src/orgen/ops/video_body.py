@@ -54,7 +54,8 @@ def build_fal_body(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, 
     fields = set(caps.passthrough)
     body: dict = {"model": caps.id, "prompt": req.prompt}
     if caps.durations and "duration" in fields:
-        body["duration"] = str(req.duration)  # fal's duration enums are strings
+        body["duration"] = (req.duration if "duration#int" in fields else  # the form the endpoint lists
+                            f"{req.duration}s" if "duration#s" in fields else str(req.duration))
     if caps.resolutions and "resolution" in fields:
         body["resolution"] = res
     if caps.aspects and "aspect_ratio" in fields:

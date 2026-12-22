@@ -83,6 +83,27 @@ def _enum(prop: dict | None) -> list[str]:
     return [str(v) for v in (prop or {}).get("enum") or [] if str(v) != "auto"]
 
 
+def _durations(prop: dict | None) -> list[int]:
+    """Seconds from a duration enum: 5, "5" and "5s" all read as 5."""
+    out = []
+    for v in _enum(prop):
+        v = v.removesuffix("s")
+        if v.isdigit():
+            out.append(int(v))
+    return out
+
+
+def _duration_form(prop: dict | None) -> list[str]:
+    """How the endpoint writes a duration, kept in passthrough as a marker the body reads: `duration#int`
+    for numbers, `duration#s` for "5s"; plain digit strings need none."""
+    enum = (prop or {}).get("enum") or []
+    if enum and all(isinstance(v, int) and not isinstance(v, bool) for v in enum):
+        return ["duration#int"]
+    if any(isinstance(v, str) and v.endswith("s") and v[:-1].isdigit() for v in enum):
+        return ["duration#s"]
+    return []
+
+
 def fal_video_caps(entry: dict) -> VideoCaps:
     """What a fal video endpoint takes, read from its input schema; nothing is assumed where it is silent."""
     props = _input_schema(entry)
@@ -93,7 +114,7 @@ def fal_video_caps(entry: dict) -> VideoCaps:
     return VideoCaps(
         id=entry["endpoint_id"],
         name=meta.get("display_name") or entry["endpoint_id"],
-        durations=[int(d) for d in _enum(props.get("duration")) if d.isdigit()],
+        durations=_durations(props.get("duration")),
         resolutions=_enum(props.get("resolution")),
         aspects=_enum(props.get("aspect_ratio")),
         frame_types=sorted({t for f, t in FRAME_FIELDS.items() if f in props}),
@@ -101,7 +122,7 @@ def fal_video_caps(entry: dict) -> VideoCaps:
         tasks=_enum(props.get("task")),
         seed="seed" in props,
         audio="generate_audio" in props,
-        passthrough=sorted(props),  # every field the endpoint takes: the body sends no other
+        passthrough=sorted([*props, *_duration_form(props.get("duration"))]),  # every field the endpoint takes: the body sends no other
     )
 
 
