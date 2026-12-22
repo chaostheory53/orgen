@@ -20,6 +20,38 @@ FRAME_FIELDS = {"image_url": "first_frame", "start_image_url": "first_frame", "f
                 "end_image_url": "last_frame", "tail_image_url": "last_frame", "last_frame_url": "last_frame"}
 
 
+FAL_PRICING = FAL_API + "/models/pricing"  # needs FAL_KEY (401 without)
+UNITS = {"seconds": ("duration_seconds", 1.0), "second": ("duration_seconds", 1.0),
+         "1000 tokens": ("video_tokens", 1 / 1000), "tokens": ("video_tokens", 1.0)}
+
+
+def fetch_fal_prices(client: httpx.Client, key: str, endpoints: list[str]) -> dict[str, dict]:
+    """fal's price for each endpoint, {endpoint_id: {unit_price, unit, currency}}. The key goes only to fal's
+    pricing API, never across a redirect. A refused or failed lookup is {}: prices stay unknown (`?`)."""
+    if not endpoints:
+        return {}
+    try:
+        r = client.get(FAL_PRICING, params=[("endpoint_id", e) for e in endpoints],
+                       headers={"Authorization": f"Key {key}"}, timeout=30, follow_redirects=False)
+        data = r.json() if r.status_code == 200 else {}
+    except (httpx.HTTPError, ValueError):
+        return {}
+    rows = data.get("prices") if isinstance(data, dict) else None
+    return {p["endpoint_id"]: p for p in rows or [] if isinstance(p, dict) and isinstance(p.get("endpoint_id"), str)}
+
+
+def fal_skus(price: dict | None) -> dict[str, float]:
+    """A fal price as the SKUs orgen's video pricer reads: per second, or per video token (ByteDance's
+    formula); any other unit (per megapixel, per image...) stays unpriced."""
+    if not isinstance(price, dict) or price.get("currency", "USD") != "USD":
+        return {}
+    unit, amount = UNITS.get(str(price.get("unit", "")).strip().lower()), price.get("unit_price")
+    if unit is None or not isinstance(amount, (int, float)) or isinstance(amount, bool) or amount < 0:
+        return {}
+    sku, scale = unit
+    return {sku: amount * scale}
+
+
 def _page(client: httpx.Client, params: dict) -> dict:
     try:
         r = client.get(FAL_API + "/models", params=params, timeout=30, follow_redirects=False)
@@ -122,6 +154,7 @@ def fal_video_caps(entry: dict) -> VideoCaps:
         tasks=_enum(props.get("task")),
         seed="seed" in props,
         audio="generate_audio" in props,
+        skus=fal_skus(entry.get("pricing")),
         passthrough=sorted([*props, *_duration_form(props.get("duration"))]),  # every field the endpoint takes: the body sends no other
     )
 
@@ -137,13 +170,19 @@ def fal_ids(obj) -> set[str]:
     return set()
 
 
-def fal_entries(client: httpx.Client, ids: set[str] | list[str]) -> list[dict]:
-    """The catalogue entry (with its input schema) of each `fal:` id; an endpoint fal does not have is named."""
+def fal_entries(client: httpx.Client, ids: set[str] | list[str], *, key: str | None = None) -> list[dict]:
+    """The catalogue entry (with its input schema) of each `fal:` id; an endpoint fal does not have is named.
+    With FAL_KEY, each entry also carries fal's price for it under "pricing"."""
     out: list[dict] = []
     for mid in sorted(set(ids)):
         endpoint = mid.removeprefix(FAL_PREFIX)
         got = fetch_fal_models(client, endpoint_id=endpoint, schema=True)
         if not got:
             raise KeyError(f"fal has no endpoint {endpoint}: `orgen models --source fal` lists them")
-        out += got
+        out += [dict(e) for e in got]
+    if key:
+        prices = fetch_fal_prices(client, key, [e["endpoint_id"] for e in out])
+        for e in out:
+            if e["endpoint_id"] in prices:
+                e["pricing"] = prices[e["endpoint_id"]]
     return out

@@ -540,3 +540,97 @@ def test_doctor_flags_a_key_that_is_still_a_placeholder(tmp_path, monkeypatch, c
     code = main(["doctor"])
     out = capsys.readouterr().out
     assert "✗ FAL_KEY looks like a placeholder" in out and value not in out and code == 1, out
+
+
+# ----- fal prices (recorded with a key: fixtures/fal/pricing.json) -----
+
+PRICES = load("pricing.json")["prices"]
+KLING = "fal-ai/kling-video/v2.1/master/text-to-video"
+
+
+def priced(price_for: str = REF) -> dict:
+    e = entry()
+    e["pricing"] = next(p for p in PRICES if p["endpoint_id"] == price_for)
+    return e
+
+
+def test_fal_units_become_skus_orgen_can_price():
+    from orgen.catalog.fal import fal_skus
+    assert fal_skus({"unit_price": 0.28, "unit": "seconds"}) == {"duration_seconds": 0.28}
+    assert fal_skus({"unit_price": 0.0214, "unit": "1000 tokens"}) == {"video_tokens": pytest.approx(0.0000214)}
+    assert fal_skus({"unit_price": 0.025, "unit": "megapixels"}) == {}
+    assert fal_skus(None) == {} and fal_skus({"unit": "seconds"}) == {}
+
+
+def test_fetch_fal_prices_sends_the_key_only_to_fals_pricing_api(respx_mock):
+    from orgen.catalog.fal import fetch_fal_prices
+    route = respx_mock.get(f"{FAL_API}/models/pricing").respond(200, json=load("pricing.json"))
+    with httpx.Client() as c:
+        got = fetch_fal_prices(c, KEY, [REF, KLING])
+    req = route.calls.last.request
+    assert req.headers["Authorization"] == f"Key {KEY}"
+    assert req.url.params.get_list("endpoint_id") == [REF, KLING]
+    assert got[KLING] == {"endpoint_id": KLING, "unit_price": 0.28, "unit": "seconds", "currency": "USD"}
+
+
+def test_a_refused_price_lookup_leaves_prices_unknown_and_never_shows_the_key(respx_mock):
+    from orgen.catalog.fal import fetch_fal_prices
+    respx_mock.get(f"{FAL_API}/models/pricing").respond(401, json=load("pricing-no-key-401.json"))
+    with httpx.Client() as c:
+        assert fetch_fal_prices(c, KEY, [REF]) == {}
+    respx_mock.get(f"{FAL_API}/models/pricing").mock(side_effect=httpx.ConnectError(f"boom {KEY}"))
+    with httpx.Client() as c:
+        assert fetch_fal_prices(c, KEY, [REF]) == {}
+
+
+def test_fal_entries_attach_prices_only_when_there_is_a_key(respx_mock):
+    respx_mock.get(f"{FAL_API}/models").respond(200, json=load("openapi-seedance-2.5-reference-to-video.json"))
+    prices = respx_mock.get(f"{FAL_API}/models/pricing").respond(200, json=load("pricing.json"))
+    with httpx.Client() as c:
+        assert "pricing" not in fal_entries(c, {FAL_PREFIX + REF})[0] and not prices.called
+        got = fal_entries(c, {FAL_PREFIX + REF}, key=KEY)[0]
+    assert got["pricing"]["unit"] == "1000 tokens" and prices.call_count == 1
+
+
+def test_a_per_second_fal_price_quotes_exactly():
+    e = priced(KLING)
+    caps = find_video_caps([e], FAL_PREFIX + REF)
+    q = price_video(caps, VideoPriceReq(duration=5, res="480p", aspect="16:9", audio=False))
+    assert q.confidence == "exact" and q.total == pytest.approx(1.40) and q.show() == "$1.40"
+    assert "fal.ai/dashboard" in q.note
+
+
+def test_a_per_token_fal_price_is_an_estimate_from_bytedances_formula():
+    caps = find_video_caps([priced(REF)], FAL_PREFIX + REF)
+    q = price_video(caps, VideoPriceReq(duration=5, res="480p", aspect="16:9", audio=False))
+    assert q.confidence == "estimate" and q.show().startswith("≈$")
+    w, h = 854, 480
+    assert q.total == pytest.approx(w * h * 24 * 5 / 1024 * 0.0000214, rel=0.02)
+    assert "size" in q.note and "fal.ai/dashboard" in q.note
+
+
+def test_studio_plans_a_priced_fal_shot_without_a_ceiling(tmp_path, respx_mock, video_catalog, monkeypatch):
+    from orgen.config import Settings
+    from orgen.studio import Studio
+    import orgen.studio as studio_mod
+    monkeypatch.setattr(studio_mod, "fetch_catalog", lambda kind, client=None, refresh=False: video_catalog)
+    respx_mock.get(f"{FAL_API}/models").respond(200, json=load("openapi-seedance-2.5-reference-to-video.json"))
+    respx_mock.get(f"{FAL_API}/models/pricing").respond(200, json=load("pricing.json"))
+    p = Project.init(tmp_path / "proj", "demo", 8.0)
+    (p.shots_dir / "f.json").write_text(json.dumps({"prompt": "x", "model": "fal:" + REF, "duration": 5,
+                                                     "resolution": "480p"}))
+    with httpx.Client() as c:
+        models = Studio(p, Settings(fal_key=KEY), c).video_models({"model": "fal:" + REF})
+    plan = plan_shot(p, "f", models=models)
+    assert plan.max_usd is not None and plan.max_usd > 0
+
+
+def test_cli_shows_a_fal_price_when_there_is_a_key(respx_mock, tmp_path, monkeypatch, capsys):
+    from orgen.cli import main
+    monkeypatch.setenv("FAL_KEY", "a1b2c3d4-e5f6:" + "9" * 32)
+    monkeypatch.chdir(tmp_path)
+    respx_mock.get(f"{FAL_API}/models").respond(200, json=load("openapi-seedance-2.5-reference-to-video.json"))
+    respx_mock.get(f"{FAL_API}/models/pricing").respond(200, json=load("pricing.json"))
+    assert main(["models", "--source", "fal", "--id", REF, "--refresh"]) == 0
+    out = capsys.readouterr().out
+    assert "$0.0214 per 1000 tokens" in out and "9" * 32 not in out

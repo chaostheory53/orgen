@@ -13,9 +13,11 @@ TIER_PX = {"360p": 640 * 360, "480p": 854 * 480, "720p": 1280 * 720, "768p": 136
 MP_PREFIX = "cents_per_megapixel_second_"
 UNCOMPUTABLE = "priced in a way orgen cannot compute (e.g. per megapixel): check the model page"
 LONG_NOTE = "long-duration tier threshold not published"
-FAL_NOTE = ("fal publishes prices only with FAL_KEY, so orgen cannot quote fal yet: set a ceiling with "
-            "--max-usd (max_usd in chat). fal does not enforce it and does not report what it billed: "
-            "the real cost shows on fal.ai/dashboard")
+FAL_NOTE = ("no fal price orgen can compute: fal publishes prices only with FAL_KEY, and only per-second and "
+            "per-token prices are computed. Set a ceiling with --max-usd (max_usd in chat). fal does not enforce "
+            "it and does not report what it billed: the real cost shows on fal.ai/dashboard")
+FAL_BILLED = "fal's price; fal does not report what it billed: the real cost shows on fal.ai/dashboard"
+FAL_TOKENS = "fal does not publish the frame size: the token count uses the size orgen expects for this tier"
 
 
 class VideoPriceReq(BaseModel):
@@ -130,6 +132,11 @@ def price_video(caps: VideoCaps, req: VideoPriceReq) -> Quote:
     if caps.id.startswith("fal:") and not caps.skus:
         return Quote(lines=[], total=None, confidence="unknown", note=FAL_NOTE)
     q = _price_one(caps, req)
+    if caps.id.startswith("fal:") and q.total is not None:
+        tokens = any(k.startswith("video_tokens") for k in caps.skus) and not caps.sizes
+        if tokens:
+            q.confidence = "estimate"
+        q.note = "; ".join(n for n in (q.note, FAL_TOKENS if tokens else None, FAL_BILLED) if n)
     for res in caps.resolutions:
         if res.lower() != (req.res or "").lower():
             alt = _price_one(caps, req.model_copy(update={"res": res}))

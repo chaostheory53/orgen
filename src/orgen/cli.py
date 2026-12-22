@@ -363,14 +363,21 @@ def _audio_caps(ctx: Ctx, kind: str, refresh: bool = False) -> list:
 
 
 def _fal_models(a, ctx: Ctx) -> int:
-    from .catalog.fal import FAL_PREFIX, fal_video_caps, fetch_fal_models
-    unpriced = "price ? (fal prices need FAL_KEY; orgen cannot quote fal yet): plan with --max-usd to set a ceiling"
+    from .catalog.fal import FAL_PREFIX, fal_skus, fal_video_caps, fetch_fal_models, fetch_fal_prices
+    unpriced = "price ? (fal prices need FAL_KEY): plan with --max-usd to set a ceiling"
+    key = ctx.settings.fal_key.get_secret_value() if ctx.settings.fal_key else None
     if a.model_id:
         endpoint = a.model_id.removeprefix(FAL_PREFIX)
         found = fetch_fal_models(ctx.client, endpoint_id=endpoint, schema=True, refresh=a.refresh)
         if not found:
             raise Refused(f"fal has no endpoint {endpoint!r}: `orgen models --source fal --category …` lists them")
+        price = fetch_fal_prices(ctx.client, key, [found[0]["endpoint_id"]]).get(found[0]["endpoint_id"]) if key else None
         c = fal_video_caps(found[0])
+        if price:
+            how = "" if fal_skus(price) else " (a unit orgen cannot compute: plan with --max-usd)"
+            unpriced = f"price ${price['unit_price']:g} per {price['unit']} (fal){how}"
+        elif key:
+            unpriced = "price ? (fal gave no price for it with this FAL_KEY): plan with --max-usd to set a ceiling"
         d = c.durations or [0]
         ctx.say(f"{c.id}  ({c.name})", f"  model: {FAL_PREFIX}{c.id}  (in a shot or workflow)",
                 f"  {','.join(c.resolutions) or '-'}  {min(d)}-{max(d)}s  aspects={','.join(c.aspects) or '-'}",

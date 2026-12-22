@@ -639,8 +639,9 @@ Later: avatar/lipsync workflow, effects presets, a fal backend, streamable HTTP,
 The avatar/lipsync workflow waits: it needs a model choice and a policy for real-person content.
 
 **Since M8:** a fal video backend (`fal:<endpoint>` model ids; caps and body fields from each endpoint's
-public OpenAPI schema; queue API submit/status/result; output fetched with no key). fal publishes prices
-only with `FAL_KEY`, so fal steps quote `?` and need a ceiling. Its queue tests use answers written from
+public OpenAPI schema; queue API submit/status/result; output fetched with no key). Prices come from fal's
+pricing API with `FAL_KEY`: per second exact, per 1000 tokens `≈` (ByteDance's formula, size guessed from the
+tier); other units, or no key, quote `?` and need a ceiling. Its queue tests use answers written from
 fal's docs, to be replaced by recordings after a first approved fal call.
 
 ## 7. Left to the builder

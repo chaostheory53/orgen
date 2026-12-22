@@ -8,6 +8,10 @@
   quotes `?` (so it needs `--max-usd`), and runs on fal's queue API with `FAL_KEY`; the body uses the
   endpoint's own field names. Built and tested offline against queue answers written from fal's docs (not
   recorded: a real submit costs money). `FAL_KEY` is scrubbed like every other key.
+- fal prices: with `FAL_KEY`, orgen reads `/v1/models/pricing` (recorded in `tests/fixtures/fal/pricing.json`).
+  Per-second prices quote exactly, per-1000-token prices quote `≈` with ByteDance's token formula, other units
+  stay `?`. `orgen models --source fal --id` shows the price. `orgen doctor` flags a key that is still a
+  placeholder.
 - A price under a cent is never shown as `$0.00`: status, the budget check, the approval prompt and page,
   MCP messages, runner refusals, the ledger and the board print every amount like the quote.
 - `orgen init` and `orgen adopt` gitignore `.env`.

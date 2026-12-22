@@ -87,10 +87,11 @@ class Studio:
 
     def video_models(self, *specs) -> list[dict]:
         """OpenRouter's video catalogue, plus the schema of each `fal:` endpoint the specs name (fetched
-        only when one is named; fal's catalogue is public, so no key goes out)."""
+        only when one is named), with fal's price when FAL_KEY is set (the key goes only to fal's API)."""
         from .catalog.fal import fal_entries, fal_ids
         ids = set().union(*(fal_ids(s) for s in specs)) if specs else set()
-        return fetch_catalog("video", client=self.client) + (fal_entries(self.client, ids) if ids else [])
+        key = self.settings.fal_key.get_secret_value() if self.settings.fal_key else None
+        return fetch_catalog("video", client=self.client) + (fal_entries(self.client, ids, key=key) if ids else [])
 
     def key_budget(self) -> KeyBudget:
         if self.settings.openrouter_key is None:
