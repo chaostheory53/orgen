@@ -145,6 +145,7 @@ class Plan(BaseModel):
     status: Literal["draft", "approved", "running", "paused_at_pick", "done", "failed"] = "draft"
     notes: list[str] = []  # what expanding the workflow left out, and why (not hashed)
     hosted: list[str] = []  # reference URLs still to delete once every take is terminal (not hashed)
+    redo_of: str | None = None  # a redo of cells of that plan: its export takes this plan's picks in
 
     @model_validator(mode="after")
     def _unique_steps(self):
@@ -197,6 +198,8 @@ def plan_hash(plan: Plan) -> str:
     } for s in plan.steps]
     m = plan.max_usd
     payload = {"steps": steps, "max_usd": None if m is None else round(m, 2)}
+    if plan.redo_of is not None:  # hashed only when set: plans made before redo keep their hashes
+        payload["redo_of"] = plan.redo_of
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 

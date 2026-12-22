@@ -50,7 +50,8 @@ plan. You plan, quote, run what they approved, and help them review.
 | `import_assets` | registers input files with their origin (render, photo, footage, ai) | no |
 | `continue_plan` | after the picks, submits a workflow plan's next steps under its approval | **yes** |
 | `qa` | drift score and contact sheet of a video take against its guide | no |
-| `export` | copies a plan's picks to `exports/` with a manifest (JSON and CSV) | no |
+| `export` | copies a plan's picks to `exports/` with a manifest (JSON and CSV); a workflow plan runs its own export step again (with any redos in) | no |
+| `redo` | plans one cell of a plan that has run again (`clips-3`), with what depends on it; a new plan to approve | no (plans only) |
 
 ## The flow
 
@@ -80,6 +81,10 @@ them (swap a model, drop a step), and `save_workflow`. Then:
 5. `continue_plan`: the next steps run under the same approval. It refuses if a picked file changed,
    the plan changed, or the rest would pass what was approved: then plan again.
 6. `qa` scores a clip against its guide; `export` hands the picks on with a manifest.
+7. One cell came out wrong? `redo` with the plan and the step (`clips-3`, `voice-2`): a new small plan with
+   that step and the steps that depend on it, their other inputs taken from the original's picks, quoted at
+   today's prices. It is approved and run like any plan; once its take is picked (or, for a step nobody picks
+   from, once it finishes), `export` of the original uses it in place of the old one.
 
 See `orgen-guide-clip` for the structure frames → stills → clip workflow, `orgen-storyboard-film` for
 a brief → shot list → storyboard → chained clips → music and voice workflow, and `orgen-product-ugc` for

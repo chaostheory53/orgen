@@ -133,6 +133,19 @@ class Studio:
         plan.save(self.project.plans_dir)
         return plan
 
+    def plan_redo(self, plan_id: str, step_id: str, *, takes: int | None = None,
+                  max_usd: float | None = None) -> Plan:
+        """Redo one cell of a plan that has run: a new plan, quoted at today's prices (see redo.py)."""
+        from .redo import models_needed, plan_redo, redo_set
+        plan = self.load_plan(plan_id)
+        kinds = models_needed(redo_set(plan, step_id))
+        models = {k: (self._listing(k) if k.endswith("_listing") else fetch_catalog(k, client=self.client))
+                  for k in sorted(kinds - {"video"})}
+        if "video" in kinds:
+            models["video"] = self.video_models(*[s.request.model for s in plan.steps if s.kind == "video"])
+        return plan_redo(self.project, plan, step_id, models=models, endpoints_for=self.endpoints_for(),
+                         host=pick_host(self.settings, self.client), takes=takes, ceiling_usd=max_usd)
+
     def _listing(self, kind) -> list[dict]:
         """R1: the free listing that carries audio prices. If it cannot be fetched the price shows `?`."""
         from .catalog.fetch import CatalogUnavailable

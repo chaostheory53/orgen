@@ -454,7 +454,11 @@ with agy)` and costs nothing for that step.
   camera words. A first frame whose shape is not the clip's aspect is warned about, never refused.
 - Captions are the script's lines timed over the voice's real length (free). The manifest's `matrix` joins
   the groups on their shared axes (500 rows at most) and is also written as `manifest-matrix.csv`.
-- Deferred: product-drift critique against the packshot, captions timed by transcription, per-cell redo.
+- Deferred: product-drift critique against the packshot, captions timed by transcription.
+- **Since M8:** per-cell redo (`orgen redo PLAN STEP`): a new plan (`redo_of`, hashed when set) holding the step
+  and its dependents, placeholders that point outside it replaced by the original's checked files, bound
+  words, prompts and seeds made literal, every step planned again from its request (fresh quote). The original
+  plan is never changed; its export takes the newest redo with a pick (or a finished take, for unpicked steps).
 - **Since M8:** burned-in captions and a music bed per ad are built as the export's `assemble` (ffmpeg, local,
   free): one finished ad per matrix combination, a film of the picked clips for storyboard-film, captions
   burned into talking-head clips. A voice longer than its clip holds the last frame; the music loops, fades

@@ -23,7 +23,7 @@ pytestmark = pytest.mark.anyio
 FREE = {"catalog", "suggest", "budget", "project_status", "list_presets", "list_ops", "status", "show", "list_workflows",
         "show_workflow"}
 ALL = FREE | {"plan", "pick", "comment", "board", "approve", "run", "resume", "list_workflows", "show_workflow",
-                "save_workflow", "import_assets", "qa", "export", "continue_plan"}
+                "save_workflow", "import_assets", "qa", "export", "continue_plan", "redo"}
 KEY = "sk-or-v1-" + "c" * 24  # the fixture's fake key
 
 

@@ -743,13 +743,34 @@ def cmd_qa(a, ctx: Ctx) -> int:
 
 
 def cmd_export(a, ctx: Ctx) -> int:
-    from .export import export_plan
+    from .export import export_plan, run_export_step
+    plan = _need_plan(ctx, a.plan)
+    step = next((s for s in plan.steps if s.kind == "local" and s.request.op == "export"), None)
     try:
-        r = export_plan(ctx.project, _need_plan(ctx, a.plan), only_picked=not a.all)
+        if step is not None and not a.all and not a.flat and "exported" in step.bound:
+            r = run_export_step(ctx.project, plan, step)  # the workflow's own export again, with any redos in
+        else:
+            r = export_plan(ctx.project, plan, only_picked=not a.all)
     except ValueError as e:
         raise Refused(str(e)) from None
-    ctx.say(f"✓ exported {len(r.files)} file(s) to {r.dir}", f"  {r.manifest.name} · {r.csv.name}")
+    ctx.say(f"✓ exported {len(r.files)} file(s) to {r.dir}", f"  {r.manifest.name} · {r.csv.name}",
+            *[f"  note: {n}" for n in r.notes])
     return 0
+
+
+def cmd_redo(a, ctx: Ctx) -> int:
+    from .redo import RedoError
+    try:
+        plan = ctx.studio.plan_redo(a.plan, a.step, takes=a.takes, max_usd=a.max_usd)
+    except RedoError as e:
+        raise Refused(str(e)) from None
+    room = ctx.room(exclude=plan.id)
+    ctx.say(render_plan_text(plan, room), *[f"note: {n}" for n in plan.notes])
+    bad = any(c.status == "bad" for s in plan.steps for c in s.checks) or \
+        any(c.status == "bad" for c in check_budget(plan, room))
+    if not bad:
+        ctx.say(f"next: `orgen approve {plan.id}` (on your terminal), then `orgen run {plan.id}`")
+    return 1 if bad else 0
 
 
 def cmd_board(a, ctx: Ctx) -> int:
@@ -1022,7 +1043,16 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("export", help="copy a plan's picks (or --all takes) to exports/ with a manifest")
     p.add_argument("plan")
     p.add_argument("--all", action="store_true", help="every finished take, not only the picks")
+    p.add_argument("--flat", action="store_true",
+                   help="a workflow plan: just the picks, not the workflow's own export step again")
     p.set_defaults(f=cmd_export)
+    p = sub.add_parser("redo", help="plan one cell of a plan again (e.g. clips-3), with what depends on it; "
+                                    "spends nothing until approved")
+    p.add_argument("plan")
+    p.add_argument("step", help="the step to redo, as the plan names it (`orgen status PLAN`)")
+    p.add_argument("--takes", type=int, help="takes of that step (default: as many as before)")
+    p.add_argument("--max-usd", type=float, help="ceiling for a price that is not published")
+    p.set_defaults(f=cmd_redo)
     p = sub.add_parser("board", help="write board.html; --serve to pick and comment in the browser")
     p.add_argument("--serve", action="store_true", help="serve it on 127.0.0.1 so picks and comments save")
     p.add_argument("--open", action="store_true", help="open it in the browser")

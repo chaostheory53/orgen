@@ -41,12 +41,16 @@ def price_req_for(project: Project, req: ImageRequest) -> ImagePriceReq:
 
 
 def plan_image_step(project: Project, req: ImageRequest, caps: ImageCaps, endpoints: list[ImageEndpoint], *,
-                    takes: int, ceiling_usd: float | None = None, unavailable: str | None = None) -> Step:
+                    takes: int, ceiling_usd: float | None = None, unavailable: str | None = None,
+                    presets_applied: bool = False) -> Step:
     """`endpoints` empty with `unavailable` set: prices could not be fetched (offline); empty without it:
     no provider serves the model."""
-    task = load_task(req.task, project) if req.task else None
-    style = load_style(req.style, project) if req.style else None
-    req, checks = apply_preset(req, task, style)
+    if presets_applied:  # a request from a plan (a redo): its task and style are already in the prompt
+        checks: list[Check] = []
+    else:
+        task = load_task(req.task, project) if req.task else None
+        style = load_style(req.style, project) if req.style else None
+        req, checks = apply_preset(req, task, style)
     extra: list[Check] = []
     if unavailable:
         ep, quote = None, Quote(lines=[], total=None, confidence="unknown", note=unavailable)

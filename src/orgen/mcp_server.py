@@ -290,6 +290,27 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
                "not you")
         return f"{md}\n\n{nxt}"
 
+    @tool(WRITES_LOCAL)
+    def redo(plan_id: str, step: str, takes: int | None = None, max_usd: float | None = None,
+             project: str | None = None) -> str:
+        """Plan one cell of a plan that has run again (e.g. `clips-3`), with the steps that depend on it; its
+        other inputs are the original's picks. A new plan, quoted at today's prices; spends nothing. Once a
+        take of it is picked, `export` of the original uses it in place of the old one. Show the quote to the
+        person verbatim, then call `approve` with the new plan_id."""
+        from .redo import RedoError
+        p = o.project(project)
+        st = o.studio(p)
+        try:
+            pl = st.plan_redo(_word(plan_id, "plan_id"), _word(step, "step"), takes=takes, max_usd=max_usd)
+        except RedoError as e:
+            raise ValueError(str(e)) from None
+        md = render_plan_markdown(pl, st.room(exclude=pl.id))
+        problems = "problem(s): fix before running" in md
+        nxt = ("next: fix the problems (✗), then redo again" if problems else
+               f"next: show this quote to the person, then call `approve` with plan_id `{pl.id}`; they answer it, "
+               "not you")
+        return f"{md}\n\n" + "".join(f"note: {n}\n" for n in pl.notes) + nxt
+
     @tool(READ_ONLY)
     def status(plan_id: str | None = None, project: str | None = None) -> list:
         """Without plan_id: every plan. With it: each take's state, and previews of finished images (up to 8)."""

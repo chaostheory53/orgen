@@ -2,6 +2,12 @@
 
 ## Since M8
 
+- Redo one cell: `orgen redo PLAN STEP` (MCP `redo`) plans that step again, with the steps that depend on it
+  (a redone scene takes its clip with it), as a new plan. Its other inputs are the original's picks and outputs,
+  checked by hash; a voice of a picked script speaks that script's words and keeps its captions; the quote is
+  fresh. Once the redo's take is picked (or finished, for a step nobody picks from), the original's export uses
+  it in place of the old one, and `orgen export PLAN` of a workflow plan now runs the workflow's own export
+  step again (`--flat` for the old list of picks).
 - Finished videos, made here with ffmpeg and free: an export step's `params.assemble` (`video`, `voice`,
   `music` group names, `burn_captions`, `music_db`, `duck`, `film`) puts each clip together with its voice,
   its captions burned in and a music bed that ducks under the voice, joined through the export's matrix; with

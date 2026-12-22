@@ -96,7 +96,8 @@ orgen approve <plan-id> && orgen run <plan-id>    # stops at the first pick: ⏸
 orgen pick <gen-id> image_1                       # one pick per pick step (board, terminal or agent)
 orgen continue <plan-id>                          # the next steps, under the same approval
 orgen qa <gen-id> [--guide move.mp4]              # drift score and contact sheet against the guide (free)
-orgen export <plan-id> [--all]                    # picks to exports/ with manifest.json and .csv
+orgen export <plan-id> [--all|--flat]             # picks to exports/ with manifest.json and .csv
+orgen redo <plan-id> <step> [--takes N]           # plan one cell again (e.g. clips-3), with what depends on it
 orgen presets camera                              # camera-move presets for {camera}
 orgen presets formats                             # faceless ad formats for {scene} / {action}
 orgen presets effects                             # effect words for {effect} (slow-motion + film-grain)

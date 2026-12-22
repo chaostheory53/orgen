@@ -65,6 +65,28 @@ class _Exporter:
         self.steps = {s.id: s for s in plan.steps}
         self.counts: dict[str, int] = {}
         self.notes: list[str] = []
+        self.redone = self._redone()
+
+    def _redone(self) -> dict[str, tuple[Plan, Step]]:
+        """Steps redone by later plans (`orgen redo`) whose redo has a usable result: the newest one wins. A
+        redo counts once it has a pick (a step people pick from) or a finished take (one they don't)."""
+        out: dict[str, tuple[Plan, Step]] = {}
+        for rp in sorted((p for p in self.project.plans() if p.redo_of == self.plan.id), key=lambda p: p.created):
+            for st in rp.steps:
+                if st.id not in self.steps or st.kind == "local":
+                    continue
+                gens = self.gens(st)
+                done = [g for g in gens if g.status == "completed" and g.plan_id == rp.id]
+                picked = [g for g in done if self.picks.get(g.id)]
+                if picked or (done and not st.pick):
+                    out[st.id] = (rp, st)
+        for sid, (rp, _) in out.items():
+            self.notes.append(f"{sid}: from the redo {rp.id}")
+        return out
+
+    def source(self, sid: str) -> Step:
+        """The step whose takes stand for `sid` in this export: its redo when there is one."""
+        return self.redone[sid][1] if sid in self.redone else self.steps[sid]
 
     def gens(self, step: Step) -> list[Generation]:
         out = []
@@ -86,6 +108,10 @@ class _Exporter:
 
     def outputs(self, step: Step, only_picked: bool, group: str = "") -> list[_Item]:
         items = []
+        if step.id in self.redone and self.steps.get(step.id) is step:
+            step = self.source(step.id)
+            if step.pick or any(self.picks.get(g.id) for g in self.gens(step)):
+                only_picked = True  # a redo with takes to choose from stands in with its pick only
         for g in self.gens(step):
             if g.status != "completed":
                 continue
@@ -114,7 +140,7 @@ class _Exporter:
         script = None
         try:
             if step.text_from and step.text_from in self.steps:
-                for g in self.gens(self.steps[step.text_from]):
+                for g in self.gens(self.source(step.text_from)):
                     if self.picks.get(g.id) and "script" in g.outputs:
                         f = self.project.dir / g.outputs["script"]
                         if not f.is_file() or sha256_file(f) != g.output_sha.get("script"):
@@ -409,9 +435,9 @@ def run_export_step(project: Project, plan: Plan, step: Step) -> ExportResult:
                     raise ValueError(f"export: {sid} has no pick yet")
                 items += got
                 if ex.steps[sid].kind == "speech":
-                    caps = ex.captions(ex.steps[sid], got)
+                    caps = ex.captions(ex.source(sid), got)
                     items += caps
-                    if not got and (ex.steps[sid].text_from or ex.steps[sid].script_file):
+                    if not got and (ex.source(sid).text_from or ex.source(sid).script_file):
                         ex.notes.append(f"{sid}: no captions (the voice take did not complete)")
                 if seq and ex.steps[sid].kind == "video":
                     sequence += [it for it in got if it.src.suffix.lower() == ".mp4"][:1]
