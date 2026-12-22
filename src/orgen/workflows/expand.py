@@ -27,7 +27,7 @@ from ..ops.video import plan_video_step
 from ..plan import LAST, OUT, PICK, CritiqueRequest, LocalRequest, Plan, Step, Take, is_placeholder, new_plan_id, \
     refresh_inputs_sha
 from ..preflight.video import aspect_value, frame_shape_line, is_url
-from ..presets import camera_prompt, load_format, load_style
+from ..presets import camera_prompt, effect_prompt, load_format, load_style
 from ..pricing.chat import critique_checks, price_critique
 from ..pricing.quote import Quote, QuoteLine
 from ..project import Project
@@ -37,7 +37,8 @@ from .model import SLOT, Workflow, WStep, indexed, parse_ref, slot_name
 MEDIA = ("image", "video", "audio", "file")
 VIDEO_LISTS = ("videos", "images", "audios")
 VIDEO_FRAMES = ("first_frame", "last_frame")
-STEP_PARAMS = {"model", "prompt", "takes", "qa_guide", "ceiling_usd", "seed", "shots", "count", "format", "camera"}
+STEP_PARAMS = {"model", "prompt", "takes", "qa_guide", "ceiling_usd", "seed", "shots", "count", "format", "camera",
+               "effect"}
 REPEAT_MAX = 50
 SCRIPT_CHARS_PER_SECOND = 20  # a script holds at most 3 words a second: 20 characters a second errs high
 
@@ -335,6 +336,11 @@ class _Expander:
                 values["camera"] = camera_prompt(str(cam), self.project)
             except KeyError as e:
                 raise ValueError(f"step {st.id}: {e.args[0]}") from None
+        eff = self.value(st.params.get("effect"), item, st)
+        try:
+            values["effect"] = effect_prompt(str(eff), self.project) if eff else ""
+        except KeyError as e:
+            raise ValueError(f"step {st.id}: {e.args[0]}") from None
         style = self.inputs.get("style")
         values["style"] = load_style(style, self.project).prompt if style else ""
         if st.params.get("count") is not None:

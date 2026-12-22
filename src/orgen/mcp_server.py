@@ -241,8 +241,9 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
 
     @tool(READ_ONLY)
     def list_presets(kind: str | None = None, name: str | None = None, project: str | None = None) -> str:
-        """Image task, style, camera-move and ad-format presets (kind: tasks, styles, camera or formats); with a
-        name, that preset in full. Free."""
+        """Image task, style, camera-move, ad-format and effect presets (kind: tasks, styles, camera, formats or
+        effects); with a name, that preset in full. Free. Effects fill `{effect}` from a step's params.effect,
+        joined with + (e.g. "slow-motion + film-grain")."""
         args = ["presets", *([_word(kind, "kind")] if kind else []), *([_word(name, "name")] if name else [])]
         return o.cli(args, project)
 
@@ -638,6 +639,12 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         from .presets import load_format
         proj = _maybe_project(p_default)
         return json.dumps([load_format(n, proj).model_dump() for n, _, _ in _list_presets("formats", proj)], indent=1)
+
+    @resource("orgen://presets/effects")
+    def preset_effects() -> str:
+        from .presets import load_effect
+        proj = _maybe_project(p_default)
+        return json.dumps([load_effect(n, proj).model_dump() for n, _, _ in _list_presets("effects", proj)], indent=1)
 
     @resource("orgen://presets/styles/{name}")
     def preset_style(name: str) -> str:

@@ -16,7 +16,7 @@ COPY = re.compile(r"^(.+)-(\d+)$")
 STEP_REF = re.compile(r"^([\w.@-]+?)\.(outputs|picked|picked\.seed)(\[each\])?$")
 INPUT_EACH = re.compile(r"^inputs\.(\w+)\[each\]$")
 SLOT = re.compile(r"\{(\w+)\}")
-PRESET_SLOTS = {"camera", "style", "scene", "action"}
+PRESET_SLOTS = {"camera", "style", "scene", "action", "effect"}
 SHOT_SLOTS = {"shot", "shots"}  # filled from a shot list (params.shots)
 
 

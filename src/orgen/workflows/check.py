@@ -99,6 +99,8 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
     if isinstance(voice, dict) and voice.get("by") not in (st.matrix or {}):
         out.append(_bad(f"step {st.id}: the voice map is keyed by {voice.get('by')}, which is not an axis of the "
                         f"step's matrix ({', '.join(st.matrix or {}) or 'none'})"))
+    if st.params.get("effect") and "{effect}" not in str(st.params.get("prompt", "")):
+        out.append(_bad(f"step {st.id}: params.effect is set but the prompt has no {{effect}} slot to fill"))
     takes = st.params.get("takes", 1)
     if not (isinstance(takes, int) and not isinstance(takes, bool) and 1 <= takes <= 8):
         out.append(_bad(f"step {st.id}: takes must be a whole number 1–8 (got {takes!r})"))

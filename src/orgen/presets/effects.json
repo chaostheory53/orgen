@@ -1,0 +1,18 @@
+[
+ {"name": "film-grain", "description": "fine film grain and soft halation",
+  "prompt": "Fine film grain and gentle halation around the highlights, like footage shot on 35mm film."},
+ {"name": "golden-hour", "description": "warm, low sunlight with long soft shadows",
+  "prompt": "Warm, low golden-hour sunlight with long soft shadows."},
+ {"name": "light-sweep", "description": "a band of light glides across the subject",
+  "prompt": "A soft band of light sweeps slowly across the subject from one side to the other."},
+ {"name": "rack-focus", "description": "the focus pulls from foreground to subject",
+  "prompt": "A rack focus: the focus pulls smoothly from the foreground to the subject behind it."},
+ {"name": "reveal", "description": "the subject comes out of shadow as the light rises",
+  "prompt": "The subject starts hidden in shadow and is revealed as the light slowly rises."},
+ {"name": "shallow-depth", "description": "subject sharp, background in soft bokeh",
+  "prompt": "Very shallow depth of field: the subject sharp, the background melting into soft bokeh."},
+ {"name": "slow-motion", "description": "smooth slow motion",
+  "prompt": "Shot in smooth slow motion, every movement stretched and graceful."},
+ {"name": "speed-ramp", "description": "normal speed, a sharp slow-down at the key moment, then back",
+  "prompt": "A speed ramp: the motion runs at normal speed, slows sharply at the key moment, then picks up again."}
+]

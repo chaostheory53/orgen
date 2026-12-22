@@ -14,6 +14,13 @@ Describe one camera move from start to end: where it starts, the motion, where i
 "Slow dolly in from the doorway to the window, ending on the view" beats a list of moves. Chain several
 moves as several clips (the last frame of one can start the next: `orgen lastframe clip.mp4`).
 
+## Effects, sparingly
+
+In a workflow step, `params.effect` fills `{effect}` in the prompt with tested words: `slow-motion`,
+`speed-ramp`, `rack-focus`, `light-sweep`, `reveal`, `shallow-depth`, `golden-hour`, `film-grain`
+(`orgen presets effects`). Join two with `+` (`"slow-motion + film-grain"`). One effect per clip reads best;
+a project adds its own in `presets/effects.json`.
+
 ## Frames or references, never both
 
 - **Frames mode:** `first_frame` (and `last_frame`) pin the start and end images. Best when you have the

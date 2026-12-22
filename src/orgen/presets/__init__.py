@@ -77,6 +77,34 @@ def _formats(project) -> dict[str, Format]:
     return out
 
 
+class Effect(BaseModel):
+    """Prompt language for a visual effect, filling `{effect}`."""
+    name: str
+    description: str = ""
+    prompt: str
+
+
+def _effects(project) -> dict[str, Effect]:
+    raw = json.loads((resources.files(__name__) / "effects.json").read_text())
+    out = {m["name"]: Effect.model_validate(m) for m in raw}
+    f = project.dir / "presets" / "effects.json" if project is not None else None
+    if f is not None and f.is_file():
+        out.update({m["name"]: Effect.model_validate(m) for m in json.loads(f.read_text())})
+    return out
+
+
+def load_effect(name: str, project) -> Effect:
+    effects = _effects(project)
+    if name not in effects:
+        raise KeyError(f"unknown effect {name!r}: known effects are {', '.join(sorted(effects))}")
+    return effects[name]
+
+
+def effect_prompt(spec: str, project) -> str:
+    """`slow-motion + film-grain` → their prompt words, in order."""
+    return " ".join(load_effect(n.strip(), project).prompt for n in str(spec).split("+") if n.strip())
+
+
 def load_format(name: str, project) -> Format:
     formats = _formats(project)
     if name not in formats:
@@ -134,8 +162,12 @@ def load_style(name: str, project) -> Style:
     return s.model_copy(update={"refs": [str((path.parent / r).resolve()) for r in s.refs]})
 
 
-def list_presets(kind: Literal["tasks", "styles", "camera", "formats"], project) -> list[tuple[str, str, str]]:
+def list_presets(kind: Literal["tasks", "styles", "camera", "formats", "effects"], project) -> list[tuple[str, str, str]]:
     """(name, description, 'built-in' | 'project'), sorted by name."""
+    if kind == "effects":
+        built = _effects(None)
+        return sorted((n, m.description, "built-in" if built.get(n) == m else "project")
+                      for n, m in _effects(project).items())
     if kind == "formats":
         built = _formats(None)
         return sorted((n, m.description, "built-in" if built.get(n) == m else "project")

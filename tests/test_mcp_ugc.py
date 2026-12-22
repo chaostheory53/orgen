@@ -32,6 +32,8 @@ async def test_mcp_plan_product_ugc_quote(aproj):  # noqa: F811
 async def test_mcp_list_presets_formats(aproj):  # noqa: F811
     r = await call(build_server(project_dir=aproj.dir), "list_presets", {"kind": "formats"})
     assert "hands-demo" in text(r) and "pov-unbox" in text(r)
+    r = await call(build_server(project_dir=aproj.dir), "list_presets", {"kind": "effects"})
+    assert "slow-motion" in text(r) and "rack-focus" in text(r)
     r = await call(build_server(project_dir=aproj.dir), "list_ops")
     assert "matrix" in text(r) and "text_from" in text(r)
 
