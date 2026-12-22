@@ -11,6 +11,7 @@ from .catalog.video import video_caps
 from .pricing.image import ImagePriceReq, price_image
 from .pricing.quote import Quote
 from .pricing.video import VideoPriceReq, price_video
+from .pricing.quote import usd as fmt_usd
 
 
 class Suggestion(BaseModel):
@@ -80,7 +81,7 @@ def suggest_image(need: ImagePriceReq, models: list[dict], endpoints_for: Callab
             parts.append(f"takes {caps.refs_max} refs")
         if need.resolution:
             parts.append(need.resolution)
-        per = f"${usd / need.n:.2f}/image" if usd is not None else "price ?"
+        per = f"{fmt_usd(usd / need.n)}/image" if usd is not None else "price ?"
         parts.append(f"{'≈' if q.confidence == 'estimate' else ''}{per}" + (f" at {ep.provider_name}" if ep else ""))
         items.append((Suggestion(model=caps.id, provider=ep.provider_slug if ep else None, usd=usd,
                                  confidence=q.confidence, reason=" · ".join(parts)), created))
@@ -135,7 +136,7 @@ def audio_unit(caps) -> str:
     if getattr(caps, "usd_per_second", None):
         return f"≈${caps.usd_per_second * 60:.4g}/min"
     if getattr(caps, "usd_per_request", None):
-        return f"${caps.usd_per_request:.2f} per song"
+        return f"{fmt_usd(caps.usd_per_request)} per song"
     return "price ?"
 
 

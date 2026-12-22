@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from .paths import approval_key_path, used_approvals_path
 from .plan import Plan
+from .pricing.quote import usd
 
 Channel = Literal["tty", "elicitation", "local_page"]
 EXPIRES_AFTER = timedelta(hours=24)
@@ -124,7 +125,7 @@ def tty_confirm(plan: Plan, rendered: str, *, stdin: TextIO, out: TextIO) -> boo
     if plan.max_usd is None:
         print("✗ the price of a step is unknown: plan again with --max-usd to set a ceiling", file=out)
         return False
-    out.write(f"Spend up to ${plan.max_usd:.2f} on this plan? [y/N] ")
+    out.write(f"Spend up to {usd(plan.max_usd)} on this plan? [y/N] ")
     out.flush()
     answer = stdin.readline().strip().lower()
     if answer not in ("y", "yes"):

@@ -7,6 +7,7 @@ from ..catalog.audio import MusicCaps, SpeechCaps, SttCaps
 from ..catalog.chat import ChatCaps
 from .chat import CHARS_PER_TOKEN
 from .quote import Quote, QuoteLine, usd_digits
+from .quote import usd
 
 CHARS_PER_SECOND = 15  # spoken English, rounded down so the estimate errs high
 
@@ -14,12 +15,12 @@ CHARS_PER_SECOND = 15  # spoken English, rounded down so the estimate errs high
 def unit_price(v: float) -> str:
     """A unit price in plain decimals with two significant digits: $0.00000099, never 9.9e-07."""
     if v >= 0.01:
-        return f"${v:.2f}"
+        return f"{usd(v)}"
     return f"${v:.{-math.floor(math.log10(v)) + 1}f}"
 
 
 def _unknown(model: str, ceiling_usd: float, why: str = "price not published per call") -> Quote:
-    return Quote(lines=[], total=None, confidence="unknown", note=f"{model}: {why}; ceiling ${ceiling_usd:.2f} per call")
+    return Quote(lines=[], total=None, confidence="unknown", note=f"{model}: {why}; ceiling {usd(ceiling_usd)} per call")
 
 
 def _free() -> Quote:
@@ -79,4 +80,4 @@ def price_text(caps: ChatCaps, *, prompt_chars: int, max_tokens: int, ceiling_us
     text = sum(ln.usd for ln in lines)
     return Quote(lines=lines, total=None, confidence="unknown",
                  note=f"≈${usd_digits(text)} per call if the reply uses every token; tokens are counted by the "
-                      f"provider: ceiling ${ceiling_usd:.2f} per call")
+                      f"provider: ceiling {usd(ceiling_usd)} per call")

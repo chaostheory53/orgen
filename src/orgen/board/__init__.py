@@ -16,6 +16,7 @@ from ..plan import Plan
 from ..project import Project
 from ..render import step_label
 from ..provenance import Generation
+from ..pricing.quote import usd
 
 CSS = """
 img.strip{height:12px;width:auto;display:block;margin:4px 0}
@@ -69,7 +70,7 @@ def _src(rel: str) -> str:
 
 
 def _usd(v: float | None) -> str:
-    return "?" if v is None else f"${v:.2f}"
+    return "?" if v is None else f"{usd(v)}"
 
 
 def _gen(project: Project, gen_id: str | None) -> Generation | None:

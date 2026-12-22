@@ -124,3 +124,16 @@ def test_approval_json_has_no_key(tmp_path):
     k = load_or_create_key()
     path = save_approval(sign(make_plan(tmp_path), "tty", k, NOW), tmp_path)
     assert k.hex() not in path.read_text() and json.loads(path.read_text())["sig"]
+
+
+def test_tty_prompt_shows_a_tiny_price_as_quoted(tmp_path):
+    import io
+    from orgen.approval import tty_confirm
+    from .conftest import make_plan
+
+    class Tty(io.StringIO):
+        def isatty(self):
+            return True
+    out = io.StringIO()
+    tty_confirm(make_plan(tmp_path, total=0.000047), "plan", stdin=Tty("n\n"), out=out)
+    assert "Spend up to $0.000047 on this plan?" in out.getvalue()

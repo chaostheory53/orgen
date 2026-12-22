@@ -44,6 +44,7 @@ from .redact import scrub
 from .render import render_plan_markdown, render_plan_text
 from .runner import RunError
 from .studio import PlanSpec, Studio
+from .pricing.quote import usd
 
 MAX_PAGES = 5
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
@@ -379,7 +380,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
                 return None
         except Exception:  # noqa: BLE001 — the body reports it
             return None
-        mx = f"${plan.max_usd:.2f}"
+        mx = f"{usd(plan.max_usd)}"
         msg = (f"{render_plan_markdown(plan, None)}\n\nThe budget caps are checked again when you approve. "
                f"(plan hash {shown})\n\nApprove only if you, the person, want this spend: up to {mx} on "
                f"plan {plan.id}.")
@@ -403,7 +404,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         st = o.studio(p)
         plan = st.load_plan(plan_id)
         if plan.status == "approved":
-            return (f"plan {plan.id} is already approved (up to ${plan.max_usd:.2f}): call `run` with this "
+            return (f"plan {plan.id} is already approved (up to {usd(plan.max_usd)}): call `run` with this "
                     "plan_id")
         room = st.room(exclude=plan.id)
         blockers = approval_blockers(plan, room)
@@ -419,7 +420,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
                 return f"not approved: the person did not approve plan {plan.id}; nothing will be spent"
             a = sign_shown(p, plan.id, shown, channel="elicitation", client=name, room=st.room(exclude=plan.id),
                            key=load_or_create_key(), now=datetime.now(timezone.utc))
-            return f"✓ approved: plan {plan.id}, up to ${a.max_usd:.2f} (via {name}). Next: `run` with this plan_id."
+            return f"✓ approved: plan {plan.id}, up to {usd(a.max_usd)} (via {name}). Next: `run` with this plan_id."
         why = (f"client '{name}' is not on the elicitation list in ~/.config/orgen/config.json" if form
                else f"client '{name}' has no elicitation")
         _page(p, st, plan, name)
@@ -464,7 +465,7 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         st = o.studio(p)
         a = sign_shown(p, plan_id, shown, channel="local_page", client=name, room=st.room(exclude=plan_id),
                        key=load_or_create_key(), now=datetime.now(timezone.utc))
-        return f"approved: plan {plan_id}, up to ${a.max_usd:.2f}. You can go back to the chat."
+        return f"approved: plan {plan_id}, up to {usd(a.max_usd)}. You can go back to the chat."
 
     # ----- workflows, assets, QA, export -----
 

@@ -41,6 +41,7 @@ from .render import render_plan_text
 from .runner import RunError
 from .studio import PlanSpec, Studio
 from .suggest import SuggestResult, suggest_image, suggest_video
+from .pricing.quote import usd
 
 SETTING_NAMES = {"openrouter_key": "OPENROUTER_API_KEY", "holder_url": "ORGEN_HOLDER_URL",
                  "holder_token": "ORGEN_HOLDER_TOKEN", "mcp_token": "ORGEN_MCP_TOKEN", "r2_bucket": "R2_BUCKET", "r2_public_base": "R2_PUBLIC_BASE"}
@@ -278,7 +279,7 @@ def _approve(ctx: Ctx, plan: Plan) -> bool:
     except ApprovalRefused as e:
         ctx.say(f"✗ not approved: {e}")
         return False
-    ctx.say(f"✓ approved: plan {plan.id}, up to ${approval.max_usd:.2f}")
+    ctx.say(f"✓ approved: plan {plan.id}, up to {usd(approval.max_usd)}")
     return True
 
 
@@ -452,8 +453,8 @@ def cmd_status(a, ctx: Ctx) -> int:
     if not plans:
         ctx.say("no plans yet: `orgen plan SHOT`")
     for p in plans:
-        mx = f"${p.max_usd:.2f}" if p.max_usd is not None else "?"
-        ctx.say(f"{p.id:44} {p.status:15} max {mx:>7}  spent ${_actual(ctx, p.id):.2f}")
+        mx = f"{usd(p.max_usd)}" if p.max_usd is not None else "?"
+        ctx.say(f"{p.id:44} {p.status:15} max {mx:>7}  spent {usd(_actual(ctx, p.id))}")
     return 0
 
 
@@ -493,13 +494,13 @@ def cmd_ledger(a, ctx: Ctx) -> int:
         total += c
         est = sum(r.get("est") or 0 for r in rs)
         ok = sum(r.get("status") == "completed" for r in rs)
-        ctx.say(f"{s:26} {m:32} {len(rs):3} jobs {ok:3} ok  ${c:7.2f} (est ${est:.2f})")
-    ctx.say(f"{'total':59} {len(latest):3} jobs        ${total:7.2f}")
+        ctx.say(f"{s:26} {m:32} {len(rs):3} jobs {ok:3} ok  {usd(c):>7} (est {usd(est)})")
+    ctx.say(f"{'total':59} {len(latest):3} jobs        {usd(total):>7}")
     return 0
 
 
 def _fmt(v: float | None) -> str:
-    return "?" if v is None else f"${v:.2f}"
+    return "?" if v is None else f"{usd(v)}"
 
 
 def _holder(ctx: Ctx) -> HolderHost | None:
@@ -548,7 +549,7 @@ def _say_suggestions(ctx: Ctx, res: SuggestResult) -> None:
     for s in res.items:
         ctx.say(f"{'✓' if s.fits else '·'} {s.model:44} {s.reason}")
     if res.over:
-        ctx.say(f"  {res.over} more over ${res.max_usd:.2f}")
+        ctx.say(f"  {res.over} more over {usd(res.max_usd)}")
 
 
 def cmd_suggest(a, ctx: Ctx) -> int:

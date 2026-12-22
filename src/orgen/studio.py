@@ -24,6 +24,7 @@ from .plan import Plan
 from .project import Project
 from .render import step_label
 from .runner import RunError, continue_plan, resume_plan, run_plan
+from .pricing.quote import usd
 
 Backend = VideoBackend | ImageBackend
 OnStatus = Callable[[str], None]
@@ -240,7 +241,7 @@ class Studio:
     def status_lines(self, plan: Plan) -> list[str]:
         from .qa import continuity_text, critique_text, critiques_by_parent, drift_text
         from .runner import _load_gen, pick_state
-        mx = f"${plan.max_usd:.2f}" if plan.max_usd is not None else "?"
+        mx = f"{usd(plan.max_usd)}" if plan.max_usd is not None else "?"
         out = [f"plan {plan.id} · {plan.status} · max {mx}" + (f" · workflow {plan.workflow}" if plan.workflow else "")]
         gens = {t.gen_id: g for s in plan.steps for t in s.takes
                 if t.gen_id and (g := _load_gen(self.project, t.gen_id)) is not None}

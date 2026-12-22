@@ -8,6 +8,7 @@ import math
 from ..catalog.chat import ChatCaps
 from ..model import Check
 from .quote import Quote, QuoteLine
+from .quote import usd
 
 CHARS_PER_TOKEN = 4
 
@@ -23,7 +24,7 @@ def price_critique(caps: ChatCaps, *, prompt_chars: int, images: int, max_tokens
     p, c = caps.prompt_usd_per_token, caps.completion_usd_per_token
     if p is None or c is None:
         return Quote(lines=[], total=None, confidence="unknown",
-                     note=f"{caps.id}: price varies or is not published; ceiling ${ceiling_usd:.2f} per call")
+                     note=f"{caps.id}: price varies or is not published; ceiling {usd(ceiling_usd)} per call")
     if p == 0 and c == 0 and not caps.image_usd:
         return Quote(lines=[QuoteLine(label="free model", usd=0.0)], total=0.0, confidence="exact")
     tokens = math.ceil(prompt_chars / CHARS_PER_TOKEN)
@@ -31,4 +32,4 @@ def price_critique(caps: ChatCaps, *, prompt_chars: int, images: int, max_tokens
     return Quote(lines=[QuoteLine(label=f"≤{tokens} prompt + {max_tokens} reply tokens", usd=text)], total=None,
                  confidence="unknown",
                  note=f"text and reply ≈${text:.4f}; image tokens for {images} image(s) are not published per "
-                      f"image: ceiling ${ceiling_usd:.2f} per call")
+                      f"image: ceiling {usd(ceiling_usd)} per call")

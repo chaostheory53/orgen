@@ -41,6 +41,7 @@ from .project import Project
 from .model import ImageRequest, Ref, SpeechRequest, TranscribeRequest, VideoRequest
 from .provenance import Generation, media_keys, write_generation
 from .redact import redact_json
+from .pricing.quote import usd
 
 ACTIVITY = "check openrouter.ai/activity before resubmitting"
 JOB_KINDS = ("image", "video", "speech")  # submitted as jobs, then polled and collected (resume collects them)
@@ -521,8 +522,8 @@ CENT_HALF = 0.005
 def _over_approval(project: Project, plan: Plan, max_usd: float) -> str | None:
     spent, rest = _spent(project, plan), _remainder(plan)
     if spent + rest > max_usd + CENT_HALF:  # the approval is signed in cents (round(plan.max_usd, 2))
-        return (f"the rest would pass what was approved: plan the rest again (spent ${spent:.2f} + up to "
-                f"${rest:.2f} still to run > ${max_usd:.2f} approved)")
+        return (f"the rest would pass what was approved: plan the rest again (spent {usd(spent)} + up to "
+                f"{usd(rest)} still to run > {usd(max_usd)} approved)")
     return None
 
 
@@ -939,7 +940,7 @@ def continue_plan(project: Project, plan: Plan, approval: Approval, *, backend: 
             rest = _remainder(plan)
             over = [(n, v) for n, v in room.caps() if rest > v + 1e-9]
             if over:
-                raise RunError("over budget: " + "; ".join(f"${rest:.2f} is more than the ${max(v, 0):.2f} left "
+                raise RunError("over budget: " + "; ".join(f"{usd(rest)} is more than the {usd(max(v, 0))} left "
                                                            f"under the {n}" for n, v in over))
         return advance(project, plan, backend=backend, host=host, on_status=on_status, sleep=sleep, wait=wait,
                        max_usd=approval.max_usd)

@@ -14,6 +14,11 @@ def usd_digits(v: float) -> str:
     return f"{v:.{max(4, -math.floor(math.log10(abs(v))) + 1)}f}"
 
 
+def usd(v: float) -> str:
+    """A dollar amount as orgen prints it everywhere: `$` and `usd_digits`."""
+    return "$" + usd_digits(v)
+
+
 class QuoteLine(BaseModel):
     label: str
     usd: float

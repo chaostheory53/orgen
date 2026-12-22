@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from . import localhttp
 from .gate import ApprovalRefused
 from .plan import Plan
+from .pricing.quote import usd
 
 GRACE_S = 5.0  # after a decision, answer 410 briefly (a double click) before closing
 State = Literal["waiting", "approved", "declined", "expired", "refused"]
@@ -143,7 +144,7 @@ class ApprovePage:
                 f"<p>You can close this tab.</p></body></html>")
 
     def _form(self) -> str:
-        mx = f"${self.plan.max_usd:.2f}" if self.plan.max_usd is not None else "?"
+        mx = f"{usd(self.plan.max_usd)}" if self.plan.max_usd is not None else "?"
         q = f"Spend up to {mx} on plan {self.plan.id}?"
         return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>orgen · approve plan</title>'
                 f'<style>{CSS}</style></head><body><h1>orgen · approve a spend</h1>'

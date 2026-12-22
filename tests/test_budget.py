@@ -118,3 +118,18 @@ def test_fetch_key_budget_never_raises(respx_mock, caplog):
     with httpx.Client() as c:
         assert fetch_key_budget(c, "sk-secret-key") == NOKEY
     assert "sk-secret-key" not in caplog.text
+
+
+def test_a_price_under_a_cent_is_never_shown_as_zero(tmp_path):
+    checks = check_budget(make_plan(tmp_path, total=0.000047), room(tmp_path))
+    assert "$0.000047 fits" in checks[0].text
+
+
+def test_no_dollar_amount_is_cut_to_two_decimals():
+    # AGENTS rule 2: a cost is never rounded; $0.000047 printed as "$0.00" reads as free
+    import re
+    from pathlib import Path
+    src = Path(__file__).parent.parent / "src" / "orgen"
+    hits = [f"{f.relative_to(src)}:{n}" for f in src.rglob("*.py")
+            for n, line in enumerate(f.read_text().splitlines(), 1) if re.search(r"\$\{[^}]*:\d*\.2f\}", line)]
+    assert hits == [], hits
