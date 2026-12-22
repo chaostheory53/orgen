@@ -1,0 +1,146 @@
+{
+ "has_more": true,
+ "models": [
+  {
+   "endpoint_id": "fal-ai/flux/schnell",
+   "metadata": {
+    "category": "text-to-image",
+    "date": "2024-11-25T00:00:00.000Z",
+    "description": "FLUX.1 [schnell] is a 12 billion parameter flow transformer that generates high-quality images from text in 1 to 4 steps, suitable for personal and commercial use.",
+    "display_name": "FLUX.1 [schnell]",
+    "github_url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+    "group": {
+     "key": "flux-1",
+     "label": "Text to Image [schnell]"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/flux/schnell",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9af64d/GxvCUPd3gO-MSYcy06g0x_1641cfe028c2429b8e12e4fc320eb0a8.jpg",
+    "updated_at": "2026-06-24T23:02:10.109Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "elevenlabs/tts/eleven-v4",
+   "metadata": {
+    "category": "text-to-speech",
+    "date": "2026-09-28T16:35:18.269Z",
+    "description": "Generate expressive speech with Eleven v4 from ElevenLabs. Control delivery with audio tags, voice stability, similarity settings, and IPA pronunciation.",
+    "display_name": "Eleven v4",
+    "group": {
+     "key": "eleven-v4",
+     "label": "Eleven V4"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/elevenlabs/tts/eleven-v4",
+    "pinned": false,
+    "status": "active",
+    "stream_url": "https://fal.run/elevenlabs/tts/eleven-v4/stream",
+    "tags": [
+     "audio",
+     "text-to-speech",
+     "voiceover"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aac4241/SUZvoStueCW3Z6uEtzMiA.jpg",
+    "updated_at": "2026-11-08T03:23:16.276Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/nano-banana-pro",
+   "metadata": {
+    "category": "text-to-image",
+    "date": "2025-11-20T14:24:45.001Z",
+    "description": "Nano Banana Pro is Google's new state-of-the-art image generation and editing model",
+    "display_name": "Nano Banana Pro",
+    "group": {
+     "key": "Nano-Banana-Pro",
+     "label": "Text to Image"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/nano-banana-pro",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "realism",
+     "typography"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8691ce/SR0_u1zPJbx8jCIO6bJR0_8c83f0d66bbd48f3b55f825117941f84.jpg",
+    "updated_at": "2026-11-10T03:23:32.955Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-06T21:15:34.162Z",
+    "description": "Happy Wan generates video from reference images, videos, and audio guided by a text prompt, with optional output audio and configurable duration and resolution.",
+    "display_name": "HappyWan Reference to Video",
+    "group": {
+     "key": "happy-wan",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "reference-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c2d9/mA542jBEGrtUW7tG9sv8i_fal-complement-coral-ice-anim-720x405.gif",
+    "updated_at": "2026-12-10T22:50:41.699Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/birefnet/v2",
+   "metadata": {
+    "category": "image-to-image",
+    "date": "2024-10-28T00:00:00.000Z",
+    "description": "bilateral reference framework (BiRefNet) for high-resolution dichotomous image segmentation (DIS)",
+    "display_name": "Birefnet Background Removal V2",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/birefnet/v2",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "background removal",
+     "segmentation",
+     "high-res",
+     "utility"
+    ],
+    "thumbnail_animated_url": "https://storage.googleapis.com/falserverless/gallery/birefnet-animated.webp",
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/gallery/birefnet.webp",
+    "updated_at": "2026-12-11T21:40:33.541Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  }
+ ],
+ "next_cursor": "Mw"
+}

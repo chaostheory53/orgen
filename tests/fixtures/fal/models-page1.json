@@ -1,0 +1,151 @@
+{
+ "has_more": true,
+ "models": [
+  {
+   "endpoint_id": "google/nano-banana-3/edit",
+   "metadata": {
+    "category": "image-to-image",
+    "date": "2026-12-08T17:24:19.175Z",
+    "description": "Nano Banana 3 Edit by Google edits reference images with text instructions, keeping multi-turn edits consistent, with editable SVG layers, transparent backgrounds, adaptive scene effects and output up to 8K.",
+    "display_name": "Nano Banana 3 Edit",
+    "group": {
+     "key": "nano-banana-3",
+     "label": "Edit"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/nano-banana-3/edit",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image editing",
+     "image to image",
+     "editable layers",
+     "transparent background",
+     "typography"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c2f9/f0Y92931C4BpD6Vg0aIM1_fal-turquoise-full-stack-2000x1125.png",
+    "updated_at": "2026-12-10T03:23:39.566Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/nano-banana-pro/edit",
+   "metadata": {
+    "category": "image-to-image",
+    "date": "2025-11-20T14:27:03.344Z",
+    "description": "Nano Banana Pro is Google's new state-of-the-art image generation and editing model",
+    "display_name": "Nano Banana Pro",
+    "group": {
+     "key": "Nano-Banana-Pro",
+     "label": "Image Editing"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/nano-banana-pro/edit",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "realism",
+     "typography"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9c2f0f/p3rXI18zMYTBz1M0qP2h4_b9a2087ce0b64cd788cb5ec067edc26e.jpg",
+    "updated_at": "2026-12-19T03:23:31.307Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/nano-banana-3",
+   "metadata": {
+    "category": "text-to-image",
+    "date": "2026-12-08T17:21:32.299Z",
+    "description": "Nano Banana 3 by Google generates images from text prompts, with editable SVG layers, transparent backgrounds, color and font control, and output up to 8K.",
+    "display_name": "Nano Banana 3",
+    "group": {
+     "key": "nano-banana-3",
+     "label": "Text to Image"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/nano-banana-3",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image generation",
+     "editable layers",
+     "transparent background",
+     "typography",
+     "text rendering"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c250/0daqyOp_nuw3Zh1IVFQeU_fal-brown-drift-2000x1125.png",
+    "updated_at": "2026-12-10T03:23:39.566Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/nano-banana-2/edit",
+   "metadata": {
+    "category": "image-to-image",
+    "date": "2026-02-26T16:20:09.685Z",
+    "description": "Nano Banana 2 is Google's new state-of-the-art image generation and editing model\n",
+    "display_name": "Nano Banana 2",
+    "group": {
+     "key": "nano-banana-2",
+     "label": "Image Editing"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/nano-banana-2/edit",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a900b75/DHb_RgXoXsYLdvzQz6mdn_95e87a44239c43448939b4c382dd957c.jpg",
+    "updated_at": "2026-12-19T03:23:31.200Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "meta/muse-video-2/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-15T22:37:48.203Z",
+    "description": "Muse Video 2 generates videos with audio, guided by text, reference images of characters, products, or locations, and optional voice or music references.",
+    "display_name": "Muse Video 2 Reference to Video",
+    "group": {
+     "key": "muse-video-2",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/meta/muse-video-2/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "reference-to-video",
+     "meta",
+     "muse"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6bbbe/DfBRC-TkIla824pXJpiL6_download.png",
+    "updated_at": "2026-12-22T00:35:11.808Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  }
+ ],
+ "next_cursor": "Mg"
+}

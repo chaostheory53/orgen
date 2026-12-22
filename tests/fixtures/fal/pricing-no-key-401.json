@@ -1,0 +1,6 @@
+{
+ "error": {
+  "message": "API key authentication required",
+  "type": "authorization_error"
+ }
+}

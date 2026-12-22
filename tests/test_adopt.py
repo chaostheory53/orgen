@@ -36,7 +36,7 @@ def test_adopt_writes_project_with_root(tmp_path):
     assert cfg["budget"] == {"project_usd": 20.0, "session_usd": 2.0}
     assert (d / "shots" / "s01.json").read_text() == '{"prompt": "x"}'  # untouched
     assert (d / "gens").is_dir() and (d / "plans").is_dir()
-    assert (d / ".gitignore").read_text() == "build/\ngens/\nexports/\n"  # appended, never replaced
+    assert (d / ".gitignore").read_text() == "build/\ngens/\nexports/\n.env\n"  # appended, never replaced
     from orgen.project import Project
     assert Project.open(d).root == repo.resolve()
 

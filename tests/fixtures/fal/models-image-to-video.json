@@ -1,0 +1,2808 @@
+{
+ "has_more": true,
+ "models": [
+  {
+   "endpoint_id": "meta/muse-video-2/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-15T22:37:48.203Z",
+    "description": "Muse Video 2 generates videos with audio, guided by text, reference images of characters, products, or locations, and optional voice or music references.",
+    "display_name": "Muse Video 2 Reference to Video",
+    "group": {
+     "key": "muse-video-2",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/meta/muse-video-2/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "reference-to-video",
+     "meta",
+     "muse"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6bbbe/DfBRC-TkIla824pXJpiL6_download.png",
+    "updated_at": "2026-12-22T00:35:11.808Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-06T21:15:34.162Z",
+    "description": "Happy Wan generates video from reference images, videos, and audio guided by a text prompt, with optional output audio and configurable duration and resolution.",
+    "display_name": "HappyWan Reference to Video",
+    "group": {
+     "key": "happy-wan",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "reference-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c2d9/mA542jBEGrtUW7tG9sv8i_fal-complement-coral-ice-anim-720x405.gif",
+    "updated_at": "2026-12-10T22:50:41.699Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "meta/muse-video-2/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-15T22:34:24.880Z",
+    "description": "Muse Video 2 animates an input image using text instructions for motion, camera movement, and dialogue, generating 4\u201330-second videos with audio at 720p.",
+    "display_name": "Muse Video 2 Image to Video",
+    "group": {
+     "key": "muse-video-2",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/meta/muse-video-2/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "image-to-video",
+     "meta",
+     "muse"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6965d/t78TIF27B84XoxwlB0QlG.jpg",
+    "updated_at": "2026-12-22T00:34:39.025Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3-max/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-08-23T18:01:01.388Z",
+    "description": "fal's H3 Max is a post-trained variant of MiniMax H3, tuned for stronger prompt adherence and better aesthetics while co-optimized with our custom inference stack for higher throughput with no compromises on output quality",
+    "display_name": "H3 Max Image to Video",
+    "group": {
+     "key": "hailuo-03-new-turbo",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3-max/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa7658f/fSQlWMcduHn4_abgJ7qhQ.jpg",
+    "updated_at": "2026-12-22T03:23:43.786Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/pro/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Kling 3.0 Pro: Top-tier image-to-video with cinematic visuals, fluid motion, and native audio generation, with custom element support.",
+    "display_name": "Kling Video v3 Image to Video [Pro]",
+    "group": {
+     "key": "kling-v3",
+     "label": "Image to Video (pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/pro/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9c2fb3/yPzcdzINnY5RdSoEqHc8G_382d4ec9337344ccaacf5599057f6cd0.jpg",
+    "updated_at": "2026-12-19T03:23:26.633Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "kling/v4.5-preview/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-14T09:32:05.512Z",
+    "description": "Kling 4.5 Preview animates a start frame, an end frame or both into 1080p videos of 3 to 45 seconds, with a 480p Draft Mode.",
+    "display_name": "Kling 4.5 Preview Image to Video",
+    "group": {
+     "key": "kling-v4.5-preview",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/kling/v4.5-preview/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video",
+     "first-last-frame",
+     "draft-mode",
+     "kling"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab65f25/NJY6u9gIPj8K1l-R2MSVO.jpg",
+    "updated_at": "2026-12-21T17:00:30.429Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3-max-turbo/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-09-02T16:51:51.105Z",
+    "description": "fal's H3 Max Turbo is a post-trained variant of MiniMax H3, tuned for stronger prompt adherence and better aesthetics while co-optimized with our custom inference stack for higher throughput with no compromises on output quality",
+    "display_name": "H3 Max Turbo Image to Video",
+    "group": {
+     "key": "hailuo-03-new-max-turbo",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3-max-turbo/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa8d532/tsMg9lPG9DaXI7bqzqz6Y.jpg",
+    "updated_at": "2026-12-22T03:23:43.667Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-06T21:15:34.178Z",
+    "description": "Happy Wan generates video from a first frame, a last frame, or both, guided by a text prompt, with optional audio and configurable duration and resolution.",
+    "display_name": "HappyWan Image to Video",
+    "group": {
+     "key": "happy-wan",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "image-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5614a/_U6Xn5k7QGGKs1EjfODJl.jpg",
+    "updated_at": "2026-12-10T22:50:32.458Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "kling/v4/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-10-16T15:20:11.407Z",
+    "description": "Kling 4.0 animates a starting image into a 3 to 30-second video at 720p, 1080p or native 4K, with optional 10-bit HDR at 1080p and 4K, optional ending frames and per-shot prompts.",
+    "display_name": "Kling 4.0 Image to Video",
+    "group": {
+     "key": "kling-v4",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/kling/v4/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video",
+     "multi-shot",
+     "cinematic",
+     "kling"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c2df/Y39_xk9sKlf8RrrLczHNy_fal-turquoise-mono-pop-anim-720x405.gif",
+    "updated_at": "2026-12-09T18:24:06.476Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-09-22T22:51:16.379Z",
+    "description": "Kling 2.5 Turbo Pro: Top-tier image-to-video generation with unparalleled motion fluidity, cinematic visuals, and exceptional prompt precision.",
+    "display_name": "Kling Video",
+    "group": {
+     "key": "kling-video-v25",
+     "label": "2.5 Turbo (Image to Video) Pro"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform"
+    ],
+    "thumbnail_url": "https://v3.fal.media/files/rabbit/2KNBk1qkmEBXK0FLgfHCl_ee4bb1ada254433bbab296893a8636e3.jpg",
+    "updated_at": "2026-04-26T22:25:17.147Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/prime/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-07T16:48:13.057Z",
+    "description": "HappyWan Prime generates video from a first frame, a last frame, or both, guided by a text prompt. It supports optional audio, adjustable duration, and output up to 4K with optional HDR.",
+    "display_name": "HappyWan Prime Image to Video",
+    "group": {
+     "key": "happy-wan-prime",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/prime/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "image-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5614a/_U6Xn5k7QGGKs1EjfODJl.jpg",
+    "updated_at": "2026-12-17T03:23:13.203Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3-max/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-08-29T16:21:32.325Z",
+    "description": "fal's H3 Max is a post-trained variant of MiniMax H3, tuned for stronger prompt adherence and better aesthetics while co-optimized with our custom inference stack for higher throughput with no compromises on output quality",
+    "display_name": "H3 Max Reference to Video",
+    "group": {
+     "key": "hailuo-03-new-turbo",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3-max/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "typography"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa84d7e/Weqd1RIL2EmDlzxnkQzCq.jpg",
+    "updated_at": "2026-12-22T03:23:44.021Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/prime/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-07T16:48:19.470Z",
+    "description": "HappyWan Prime generates video from a text prompt and reference images, videos, or audio. It supports optional output audio, adjustable duration, and output up to 4K with optional HDR.",
+    "display_name": "HappyWan Prime Reference to Video",
+    "group": {
+     "key": "happy-wan-prime",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/prime/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "reference-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5615a/KcAn3h9aBojPyVwa7Nr40.jpg",
+    "updated_at": "2026-12-17T03:23:13.204Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/standard/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Kling 3.0 Standard: Top-tier image-to-video with cinematic visuals, fluid motion, and native audio generation, with custom element support.",
+    "display_name": "Kling Video v3 Image to Video [Standard]",
+    "group": {
+     "key": "kling-v3",
+     "label": "Image To Video (standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/standard/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8cfcdb/TywpxxNj5_vDG8AUw3Yum_e2172b5c00e64a91a434ab5a38e496f0.jpg",
+    "updated_at": "2026-12-19T03:23:26.610Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.5/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-07-20T21:04:34.821Z",
+    "description": "Dreamina Seedance 2.5 generates video from up to 50 multimodal references images, video, audio, and style inputs, locking a character, set, and palette across a full 30-second take for production-grade consistency.",
+    "display_name": "Seedance 2.5 Reference to Video",
+    "group": {
+     "key": "Seedance-25",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.5/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa30ee1/AvoWQSXcqJuX5CggoM3uh.jpg",
+    "updated_at": "2026-12-10T09:18:29.304Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.6/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-18T02:17:18.428Z",
+    "description": "Dreamina Seedance 2.6 generates, edits and extends video from image, video and audio references, 4 to 30 seconds with native audio at 720p, 1080p or 4K.",
+    "display_name": "Seedance 2.6 Reference to Video",
+    "group": {
+     "key": "Seedance-26",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.6/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6dbf1/6Y9of7qviccesR_089Qb4.jpg",
+    "updated_at": "2026-12-21T13:22:35.847Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v2.6/pro/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-12-02T09:01:46.898Z",
+    "description": "Kling 2.6 Pro: Top-tier image-to-video with cinematic visuals, fluid motion, and native audio generation.",
+    "display_name": "Kling Video v2.6 Image to Video",
+    "group": {
+     "key": "kling-video/v2.6",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v2.6/pro/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a84aa9c/tRb6fibztV71jrhSPfdqP_3359db6ee74a4e4e9fb408a00b02e114.jpg",
+    "updated_at": "2026-10-20T22:32:26.498Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/ai-avatar/v2/standard",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-12-04T12:58:33.998Z",
+    "description": "Kling AI Avatar v2 Standard:  Endpoint for creating avatar videos with realistic humans, animals, cartoons, or stylized characters",
+    "display_name": "Kling AI Avatar v2 Standard",
+    "group": {
+     "key": "Kling-Avatar",
+     "label": "Kling AI Avatar v2 Standard"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/ai-avatar/v2/standard",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a84f39a/V_Zy58fLpOlS1jN3balTm_bf4c62c984b34a1597340c007fac8fe8.jpg",
+    "updated_at": "2026-04-26T22:25:17.147Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/fast/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-10-08T17:04:11.604Z",
+    "description": "Generate videos from your image prompts using Veo 3.1 fast.",
+    "display_name": "Veo 3.1 Fast Image to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "Image to Video (Fast)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/fast/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/tiger/CcVVXXOo5stpgsAJV_6UO_74aa2dbdc79447e7ae69b533a7863038.jpg",
+    "updated_at": "2026-12-22T00:48:20.261Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.5/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-07-20T21:02:38.001Z",
+    "description": "Dreamina Seedance 2.5 animates a single still into a native 30-second clip at up to 4K, extending one frame into continuous, coherent motion without the drift or stitching of shorter multi-clip workflows.",
+    "display_name": "Seedance 2.5 Image to Video",
+    "group": {
+     "key": "Seedance-25",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.5/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa30ef9/4Ux9T9X2458w7LH1AI_oz.jpg",
+    "updated_at": "2026-12-10T09:39:28.744Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.6/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-18T02:14:17.088Z",
+    "description": "Dreamina Seedance 2.6 animates a still image into a 4 to 30 second clip with native audio at 720p, 1080p or 4K, with optional end-frame control.",
+    "display_name": "Seedance 2.6 Image to Video",
+    "group": {
+     "key": "Seedance-26",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.6/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6dbe3/qJ3ib36Dt7KiX5SLODUUI.jpg",
+    "updated_at": "2026-12-21T13:29:17.632Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3-max/lip-sync/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-09-17T08:31:16.184Z",
+    "description": "H3 Max Lip Sync generates a video from an image and supplied audio, synchronizing mouth movements to the soundtrack. It supports optional transcription guidance and output resolutions from 480p to 2K.",
+    "display_name": "H3 Max Lip Sync Image to Video",
+    "group": {
+     "key": "hailuo-03-new-turbo",
+     "label": "Lip Sync"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3-max/lip-sync/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "lipsync",
+     "animation",
+     "audio"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaac3b8/AFRNL61Lm2CQntBtg88Hv.jpg",
+    "updated_at": "2026-10-20T22:39:43.329Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/wan-3.0/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-08-03T23:59:45.555Z",
+    "description": "Wan 3.0 is the latest generation AI video model, delivering enhanced motion smoothness, superior scene fidelity, and greater visual coherence.",
+    "display_name": "Wan 3.0",
+    "group": {
+     "key": "Wan30",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/wan-3.0/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa4eab2/NRKAFB7Ix6zejRmcdJ4ZM.jpg",
+    "updated_at": "2026-10-20T22:08:22.709Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-07-31T05:54:55.532Z",
+    "description": "MiniMax H3 is a frontier video model. This endpoint animates a supplied image into 2K video, using it as the opening frame or pairs a first and last frame to control a transition between two images with the aspect ratio following the input.",
+    "display_name": "MiniMax H3 Image to Video",
+    "group": {
+     "key": "hailuo-03-new",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c30c/m4EnjLXw2rX_DBi_sNRj2_fal-purple-glow-anim-720x405.gif",
+    "updated_at": "2026-12-11T00:47:03.300Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/ai-avatar/v2/pro",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-12-04T12:58:48.770Z",
+    "description": "Kling AI Avatar v2 Pro: The premium endpoint for creating avatar videos with realistic humans, animals, cartoons, or stylized characters",
+    "display_name": "Kling AI Avatar v2 Pro",
+    "group": {
+     "key": "Kling-Avatar",
+     "label": "Kling AI Avatar v2 Pro"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/ai-avatar/v2/pro",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a84f36f/CYuWetfKsuQC0MR6G4EG8_cd62fa685e9844aaaf086c293eddb2ee.jpg",
+    "updated_at": "2026-04-26T22:25:17.147Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/lite/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-03-31T18:35:02.766Z",
+    "description": "Veo 3.1 Lite balances practical utility with professional capabilities, supporting Text-to-Video and Image-to-Video",
+    "display_name": "Veo 3.1 Lite Image to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "Image to Video (Lite)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/lite/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a946101/jRTUp9enYBh3ypsb0Ux0a_fe5ca5e28e704976bfff127c5d23f6a9.jpg",
+    "updated_at": "2026-12-22T00:49:02.388Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/gemini-omni-flash/v1.2/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-11-05T18:32:12.061Z",
+    "description": "Gemini Omni Flash 1.2 is Google's multimodal video model. This endpoint animates a start image into video with synchronized native audio, with an optional end image for first-to-last-frame interpolation of up to 10 seconds. Output is available at 360p, 720p, 1080p, or 4K, with durations from 3 to 15 seconds.",
+    "display_name": "Gemini Omni Flash 1.2 Image to Video",
+    "group": {
+     "key": "gemini-omni-12",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/gemini-omni-flash/v1.2/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab1478e/Nq_aSIbp7BGc5iHqOg3X4.jpg",
+    "updated_at": "2026-11-10T00:39:06.399Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.5/us/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-09-19T01:18:10.313Z",
+    "description": "US-hosted ByteDance Seedance 2.5 generates video with native audio from up to 30 images, 10 videos, and 10 audio references. Supports reference-guided generation, video editing, and extension at 480p, 720p, 1080p or 4K.",
+    "display_name": "Seedance 2.5 US Reference to Video",
+    "group": {
+     "key": "seedance-2.5-us",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.5/us/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaafd55/ogacIYGKhsmZQEk3gCfK-.jpg",
+    "updated_at": "2026-11-23T03:23:15.981Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/bytedance/omnihuman/v1.5",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-09-23T14:00:56.925Z",
+    "description": "Omnihuman v1.5 is a new and improved version of Omnihuman. It generates video using an image of a human figure paired with an audio file. It produces vivid, high-quality videos where the character\u2019s emotions and movements maintain a strong correlation with the audio.",
+    "display_name": "Bytedance Omnihuman V1.5",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/bytedance/omnihuman/v1.5",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video",
+     "lipsync",
+     ""
+    ],
+    "thumbnail_url": "https://v3.fal.media/files/penguin/E4JFEyBXM1DccJUOvp5_e_6414b61bc2e141edb34671e5308addef.jpg",
+    "updated_at": "2026-04-21T17:44:32.423Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-07-31T05:55:07.987Z",
+    "description": "MiniMax H3 is a frontier video model. This endpoint generates 2K video from multimodal references up to 9 images for subject and style, 3 video clips for motion, and 3 audio clips each cited in the prompt by order, keeping subjects consistent while following the referenced motion and audio.",
+    "display_name": "MiniMax H3 Reference to Video",
+    "group": {
+     "key": "hailuo-03-new",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa42dcf/3VDKabd7ifjCezrQpdfEI.jpg",
+    "updated_at": "2026-12-11T00:47:03.300Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/omnihuman/v2",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-10-15T14:59:20.829Z",
+    "description": "Omnihuman v2 generates video using an image of a human figure paired with an audio file. It produces vivid, high-quality videos where the character\u2019s emotions and movements maintain a strong correlation with the audio.",
+    "display_name": "Bytedance Omnihuman V2",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/omnihuman/v2",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aae7dce/7Dya2scYo84ixOeq8iqRt.jpg",
+    "updated_at": "2026-11-11T23:18:37.956Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v2.5-turbo/standard/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-10-22T05:04:22.392Z",
+    "description": "Kling 2.5 Turbo Standard: Top-tier image-to-video generation with unparalleled motion fluidity, cinematic visuals, and exceptional prompt precision.",
+    "display_name": "Kling Video",
+    "group": {
+     "key": "kling-video-v25",
+     "label": "2.5 Turbo (Image to Video) Standard"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v2.5-turbo/standard/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/elephant/BJ1ZIdeClgqnUTW9XgEUS_d00e816ad20849ae9f92b735358d610d.jpg",
+    "updated_at": "2026-04-26T22:25:17.147Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "xai/grok-imagine-video/v1.5/lite/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-09-30T21:33:30.894Z",
+    "description": "Generate videos from images using xAI's Grok Imagine Video 1.5 Lite model.",
+    "display_name": "Grok Imagine Video 1.5 Lite Image to Video",
+    "group": {
+     "key": "grok-imagine15-lite",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/xai/grok-imagine-video/v1.5/lite/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aac8c97/OwXsIilO-VK2xMBqsdbcG.jpg",
+    "updated_at": "2026-11-23T03:23:45.849Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-10-08T17:02:47.996Z",
+    "description": "Veo 3.1 is the latest state-of-the art video generation model from Google DeepMind",
+    "display_name": "Veo 3.1 Image to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/zebra/G680VZS5VpMMQO1pSt2uj_dfbae33f738344aa98a62cf2022c427c.jpg",
+    "updated_at": "2026-12-22T00:47:35.000Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "heygen/avatar-6/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-11-16T19:51:28.857Z",
+    "description": "HeyGen Avatar 6 animates a photo of a person into a talking video lip-synced to a supplied speech track, with the audio setting the video length. Output is 1080p or 2K, and an optional motion prompt directs expression and movement.",
+    "display_name": "HeyGen Avatar 6 Image to Video",
+    "group": {
+     "key": "heygen-avatar-6",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/heygen/avatar-6/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "heygen",
+     "avatar",
+     "talking-avatar",
+     "lip-sync",
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab2bdab/woR5OQai_e7yTgjpAYMi-_avatar6-i2v-thumb.jpg",
+    "updated_at": "2026-11-25T03:23:38.596Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-11-05T18:34:33.083Z",
+    "description": "Gemini Omni Flash 1.2 is Google's multimodal video model. This endpoint generates video from a text prompt combined with up to ten reference images and up to three reference videos, each addressable in the prompt, using them as visual references for subjects and settings. Output is available at 360p, 720p, 1080p, or 4K, with durations from 3 to 15 seconds.",
+    "display_name": "Gemini Omni Flash 1.2 Reference to Video",
+    "group": {
+     "key": "gemini-omni-12",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/gemini-omni-flash/v1.2/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab1479a/ZRG079SdIfk3mwVWCw4l_.jpg",
+    "updated_at": "2026-11-13T12:48:52.831Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.5/us/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-09-19T01:16:54.572Z",
+    "description": "US-hosted ByteDance Seedance 2.5 animates still images with synchronized audio and optional end-frame control. Generate videos up to 30 seconds at 480p, 720p, 1080p or 4K.",
+    "display_name": "Seedance 2.5 US Image to Video",
+    "group": {
+     "key": "seedance-2.5-us",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.5/us/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaafd55/0c84v0HjbaufuRK6VuCFC.jpg",
+    "updated_at": "2026-11-23T03:23:15.963Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "heygen/avatar-6/turbo/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-11-16T19:51:31.933Z",
+    "description": "HeyGen Avatar 6 Turbo, the lower-cost tier, animates a photo of a person into a talking video lip-synced to a supplied speech track, with the audio setting the video length. Output is 1080p or 2K, and an optional motion prompt directs expression and movement.",
+    "display_name": "HeyGen Avatar 6 Turbo Image to Video",
+    "group": {
+     "key": "heygen-avatar-6",
+     "label": "Turbo Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/heygen/avatar-6/turbo/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "heygen",
+     "avatar",
+     "talking-avatar",
+     "lip-sync",
+     "image-to-video",
+     "turbo"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab2bdab/e3YIgY5hMwSavjtnslaox_avatar6-turbo-i2v-thumb.jpg",
+    "updated_at": "2026-11-25T03:23:38.649Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "sand-ai/magi-2/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-11-30T23:31:34.422Z",
+    "description": "Generates 1080p video guided by up to 10 reference images, 5 videos, and 5 audio clips, with optional synchronized audio and durations of 4\u201330 seconds.",
+    "display_name": "Magi 2 Reference to Video",
+    "group": {
+     "key": "magi-2",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/sand-ai/magi-2/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "magi-2",
+     "sand-ai"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab4a0d2/_HV8l9zEPFXALZY7bsg6V.jpg",
+    "updated_at": "2026-12-10T23:02:33.343Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "xai/grok-imagine-video/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-01-29T00:27:07.613Z",
+    "description": "Generate videos from images with audio using xAI's Grok Imagine Video model. ",
+    "display_name": "Grok Imagine Video",
+    "group": {
+     "key": "grok-imagine-video",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/xai/grok-imagine-video/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "grok",
+     "xai",
+     "image-to-video",
+     "i2v"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8a0dd0/3wXg362MQ0pczC2ZQFBfW_c153dd469fd14b75bbd9fa6d27f1b63e.jpg",
+    "updated_at": "2026-04-26T22:32:05.599Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "xai/grok-imagine-video/v1.5/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-05-31T09:39:00.693Z",
+    "description": "Generate videos from images with audio using xAI's Grok Imagine 1.5 Video model.\n",
+    "display_name": "Grok Imagine Video 1.5",
+    "group": {
+     "key": "imagine15",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/xai/grok-imagine-video/v1.5/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9c2fbd/9sTsrztjz1KsxHWj1ONNM_b6a22e5d6ce2424aadbf4c3a7cf5f73a.jpg",
+    "updated_at": "2026-11-23T03:23:45.836Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/o3/pro/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Generate a video by taking a start frame and an end frame, animating the transition between them while following text-driven style and scene guidance.",
+    "display_name": "Kling O3 Image to Video [Pro]",
+    "group": {
+     "key": "kling-o3",
+     "label": "Image To Video (pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/o3/pro/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8cfcae/X9YwYvvnjSHOx_K4G8s69_395daf17841f4097a7cff719154bfad4.jpg",
+    "updated_at": "2026-12-19T03:23:25.687Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "pixverse/v7/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-14T15:50:59.744Z",
+    "description": "PixVerse V7 animates a single image with optional text guidance for motion, generating 3\u201360-second videos at resolutions up to 2K with optional audio generation.",
+    "display_name": "PixVerse V7 Image to Video",
+    "group": {
+     "key": "pixversev7",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/pixverse/v7/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab66802/uZ50rqQjXXvrhueSTCoIa.jpg",
+    "updated_at": "2026-12-15T11:49:09.341Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/o3/pro/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Transform images, elements, and text into consistent, high-quality video scenes, ensuring stable character identity, object details, and environments.",
+    "display_name": "Kling O3 Reference to Video [Pro]",
+    "group": {
+     "key": "kling-o3",
+     "label": "Reference I2V (pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/o3/pro/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "reference-to-video",
+     ""
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8cfcbc/DK-poq8omK9dUDtf0KCbr_41eb518e86be4c40ac1864a4a4fba2be.jpg",
+    "updated_at": "2026-12-19T03:23:25.720Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3-max/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-10-16T01:41:04.623Z",
+    "description": "fal\u2019s FLUX 3 Max is a post-trained variant of FLUX 3 Video, tuned for stronger prompt adherence and better visual quality while optimized for lower latency.",
+    "display_name": "FLUX 3 Max Image to Video",
+    "group": {
+     "key": "flux-3-max",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3-max/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video",
+     "fast",
+     "audio"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaf0ae2/vqNYPsX9h49SQulyxqJyL.jpg",
+    "updated_at": "2026-12-09T01:28:39.252Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "sand-ai/magi-2/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-11-30T23:31:01.008Z",
+    "description": "Animates a starting image into 1080p video with an optional ending frame, motion prompt, and synchronized audio. Supports durations of 4\u201330 seconds and six aspect ratios.",
+    "display_name": "Magi 2 Image to Video",
+    "group": {
+     "key": "magi-2",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/sand-ai/magi-2/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "magi-2",
+     "sand-ai"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab4a0c8/R8X754eOn3kuyLd3Oo3cC.jpg",
+    "updated_at": "2026-12-10T23:02:19.890Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.0/fast/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-04-01T18:43:34.817Z",
+    "description": "ByteDance's most advanced image-to-video model, fast tier. Lower latency and cost with synchronized audio, start and end frame control, and motion prompts.",
+    "display_name": "Seedance 2.0 Fast Image to Video",
+    "group": {
+     "key": "seedance-2.0-fal",
+     "label": "Image to Video Fast"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.0/fast/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9460fd/T3K2mVx51M-pOewqVAb1g_408d1bcc1efc4cfa902293ac5b1f378d.jpg",
+    "updated_at": "2026-11-23T03:23:15.583Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "kling/v4/flash/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-09-28T17:48:56.154Z",
+    "description": "Kling 4.0 Flash animates a starting image into a 720p video, with optional text prompts and durations from 3 to 20 seconds.",
+    "display_name": "Kling 4.0 Flash Image to Video",
+    "group": {
+     "key": "kling-v4-flash",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/kling/v4/flash/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "kling",
+     "v4",
+     "flash",
+     "image-to-video",
+     "audio"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aac440b/ukRC-4FsGtgEuh-uVXJAK.jpg",
+    "updated_at": "2026-11-04T20:08:13.449Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3-max-turbo/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-10-09T16:07:15.973Z",
+    "description": "Generate video with synchronized audio from a prompt and image, video, or audio references with H3 Max Turbo, at 480p, 768p, or 1080p for up to 15 seconds.",
+    "display_name": "H3 Max Turbo Reference to Video",
+    "group": {
+     "key": "hailuo-03-new-max-turbo",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3-max-turbo/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "reference-to-video",
+     "video-generation",
+     "audio"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aadb4ed/Nc_-PFaAPZ_9ikSRTCisF.jpg",
+    "updated_at": "2026-12-22T03:23:43.664Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.5/flash/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-11-15T04:58:15.189Z",
+    "description": "Dreamina Seedance 2.5 Flash is the fast tier of Seedance 2.5. It generates, edits and extends video from up to 10 images, 5 videos and 5 audio references at 480p or 720p.",
+    "display_name": "Seedance 2.5 Flash Reference to Video",
+    "group": {
+     "key": "sd25flash",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.5/flash/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab285d5/UZkA73-Vbq1dyWpa4QuDK.jpg",
+    "updated_at": "2026-11-23T03:23:15.730Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/o3/standard/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Generate a video by taking a start frame and an end frame, animating the transition between them while following text-driven style and scene guidance.",
+    "display_name": "Kling O3 Image to Video [Pro]",
+    "group": {
+     "key": "kling-o3",
+     "label": "Image to Video (standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/o3/standard/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8d2007/gV_LMXNrguqRaDB9sLqir_b5d36b36de5a40bdb5cb2cd3f8af29d7.jpg",
+    "updated_at": "2026-12-19T03:23:25.811Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/v6/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-03-29T09:44:52.746Z",
+    "description": "Pixverse's latest V6 Model",
+    "display_name": "PixVerse V6 Image To Video",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/v6/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a94048a/NbqGsBzItNNlvMmlYie7E_7d241b8764b64124b42edbcd5da51960.jpg",
+    "updated_at": "2026-10-20T22:57:27.755Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "veed/fabric-1.0",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-09-19T22:01:20.442Z",
+    "description": "VEED Fabric 1.0 is an image-to-video API that turns any image into a talking video",
+    "display_name": "Fabric 1.0",
+    "group": {
+     "key": "fabric-1.0",
+     "label": "Image To Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/veed/fabric-1.0",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "lipsync",
+     "avatar",
+     ""
+    ],
+    "thumbnail_url": "https://v3.fal.media/files/zebra/t3xqW_dkjrcRc2vmUS0EN_10a217d1a5ba4488be7bb1967189ef65.jpg",
+    "updated_at": "2026-11-19T00:08:56.127Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "heygen/heygen-video/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-10-20T22:36:17.886Z",
+    "description": "HeyGen Video animates your image as the first frame of a 5 to 15 second clip, with generated sound, built on MiniMax H3 and post-trained by HeyGen.",
+    "display_name": "HeyGen Video Image to Video",
+    "group": {
+     "key": "heygen-video",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/heygen/heygen-video/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "heygen",
+     "image-to-video",
+     "audio",
+     "video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaf314c/yeLGH-MM-_N78NxqoZ9Rj.jpg",
+    "updated_at": "2026-12-08T17:59:33.666Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/fast/first-last-frame-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-10-08T17:10:43.612Z",
+    "description": "Generate videos from a first/last frame using Google's Veo 3.1 Fast",
+    "display_name": "Veo 3.1 Fast First/Last Frame to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "First/Last Frame to Video (Fast)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/fast/first-last-frame-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/rabbit/8tRJcj1P_EtIcpbdkP3m7_f9984366e4054165a8919d0671acbcb3.jpg",
+    "updated_at": "2026-12-22T00:48:26.861Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "pixverse/v7/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-14T15:53:03.167Z",
+    "description": "PixVerse V7 generates videos guided by image and video references, with optional audio references to control appearance, motion, camera movement, and rhythm through named references in the prompt.",
+    "display_name": "PixVerse V7 Reference to Video",
+    "group": {
+     "key": "pixversev7",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/pixverse/v7/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "reference-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab66812/wnxSKS9rei5jHT30FVE57.jpg",
+    "updated_at": "2026-12-15T11:49:04.126Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/hailuo-02/standard/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-06-18T00:47:27.952Z",
+    "description": "MiniMax Hailuo-02 Image To Video API (Standard, 768p, 512p): Advanced image-to-video generation model with 768p and 512p resolutions",
+    "display_name": "MiniMax Hailuo 02 [Standard] (Image to Video)",
+    "duration_estimate": 4,
+    "group": {
+     "key": "hailuo-02",
+     "label": "Image to Video (standard) "
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/minimax/hailuo-02/standard/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/fal/Upscale.jpg",
+    "updated_at": "2026-10-20T22:35:19.996Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/o3/standard/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Transform images, elements, and text into consistent, high-quality video scenes, ensuring stable character identity, object details, and environments.",
+    "display_name": "Kling O3 Reference to Video [Standard]",
+    "group": {
+     "key": "kling-o3",
+     "label": "Reference I2V (standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/o3/standard/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "reference-to-video",
+     ""
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8d1fe9/PkQKfXd6hVfEW3ckzhBep_2bab784ff390459d971d45c8da8f6a8c.jpg",
+    "updated_at": "2026-12-19T03:23:25.818Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.5/flash/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-11-15T04:57:33.356Z",
+    "description": "Dreamina Seedance 2.5 Flash is the fast tier of Seedance 2.5. It animates a still image into a 4 to 30 second clip with native audio at 480p or 720p, with optional end-frame control.",
+    "display_name": "Seedance 2.5 Flash Image to Video",
+    "group": {
+     "key": "sd25flash",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.5/flash/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab285d2/MHFgbC6FvdXJB56-miePl.jpg",
+    "updated_at": "2026-11-23T03:23:15.756Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.0/fast/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-04-01T18:46:16.471Z",
+    "description": "ByteDance's most advanced reference-to-video model, fast tier. Lower latency and cost with up to 9 images, 3 videos, and 3 audio clips as inputs.",
+    "display_name": "Seedance 2.0 Fast Reference to Video",
+    "group": {
+     "key": "seedance-2.0-fal",
+     "label": "Reference to Video Fast"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.0/fast/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9c2f0f/CksSmhus-kf2wceFqGv6u_28b605ee7aca4793871852ab3ecd70b6.jpg",
+    "updated_at": "2026-11-23T03:23:15.319Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/wan-3.0-prime/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-08-24T04:37:45.099Z",
+    "description": "Wan 3.0 Prime Image-to-Video turns still images into dynamic, cinematic sequences with rapid turnaround, natural motion, and excellent visual continuity. It preserves the identity, composition, and atmosphere of the source image while introducing expressive movement, camera dynamics, and richly detailed animation.",
+    "display_name": "Wan 3.0 Prime",
+    "group": {
+     "key": "Wan30prime",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/wan-3.0-prime/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image",
+     "video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c2e7/wTJGAxe-WJpnco_IGhZct_fal-turquoise-glow-2000x1125.png",
+    "updated_at": "2026-12-09T18:25:20.813Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/wan/v2.7/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-03-28T19:58:40.182Z",
+    "description": "Wan 2.7 is the latest generation AI video model, delivering enhanced motion smoothness, superior scene fidelity, and greater visual coherence.",
+    "display_name": "Wan",
+    "group": {
+     "key": "Wan27",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/wan/v2.7/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a94048a/7oM_ro6v_fh2pGHvBbpyc_9db05a8e25034dcbb16db5192560d4af.jpg",
+    "updated_at": "2026-10-20T22:38:22.321Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/gemini-omni-flash/v1.1/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-08-25T23:13:54.630Z",
+    "description": "Gemini Omni Flash 1.1 is Google's multimodal video model. This endpoint animates a still image into video with synchronized audio, extending a single frame into coherent motion that reflects the logic of the real world.",
+    "display_name": "Gemini Omni Flash 1.1 Image to Video",
+    "group": {
+     "key": "gemini-omni-11",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/gemini-omni-flash/v1.1/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa7d026/PJ7ZGzXOLHWc0V7C2aN9r.jpg",
+    "updated_at": "2026-10-20T22:39:01.452Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-2.3/image-to-video/fast",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-03-05T15:34:01.598Z",
+    "description": "LTX-2.3 is a high-quality, fast AI video model available in Pro and Fast variants for text-to-video, image-to-video, and audio-to-video.",
+    "display_name": "LTX 2.3 Video Fast",
+    "group": {
+     "key": "ltx-2-3",
+     "label": "Image to Video (Fast)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltx-2.3/image-to-video/fast",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a90deec/VLgiT5pFEJA28BXrrulvj_7d7b24f447f945ffab1acb33ae27d9b9.jpg",
+    "updated_at": "2026-07-13T19:05:24.786Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "tbc/mischief/mischief-2/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-20T10:04:05.895Z",
+    "description": "Mischief 2 generates 768p videos with audio from text prompts and an optional starting image, with support for a final-frame image, 5-, 10-, or 15-second durations, and landscape or portrait formats.",
+    "display_name": "Mischief 2 Image to Video",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/tbc/mischief/mischief-2/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "image-to-video",
+     "text-to-video",
+     "mischief-2",
+     "tbc"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab72a58/HCkjczVRW1-aY-mTgi398.jpg",
+    "updated_at": "2026-12-21T07:19:08.246Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/first-last-frame-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-10-08T17:09:32.703Z",
+    "description": "Generate videos from a first and last framed using Google's Veo 3.1",
+    "display_name": "Veo 3.1 First/Last Frame to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "First/Last Frame to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/first-last-frame-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/monkey/5YSsAJ8Fbwuj97_9vBiTW.jpg",
+    "updated_at": "2026-12-22T00:47:42.654Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3.1/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-09T11:49:46.329Z",
+    "description": "FLUX 3.1 Video is Black Forest Labs' newest video model. Generate video with sound guided by up to 8 reference images, videos and audio clips, in 720p up to 4K.",
+    "display_name": "Flux 3.1 Video",
+    "group": {
+     "key": "bfl31-video",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3.1/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "flux-3.1-video",
+     "black-forest-labs",
+     "reference-to-video",
+     "4k"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5b99a/2dCliXAsWZFybJ7tkeBKS.jpg",
+    "updated_at": "2026-12-10T17:48:27.298Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.0/mini/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-06-23T19:22:43.862Z",
+    "description": "Seedance 2.0 Mini is a faster version of Seedance 2.0 that brings great performance and high generation speed at a lower cost.",
+    "display_name": "Seedance 2.0 Mini Image to Video",
+    "group": {
+     "key": "seedance-2.0-fal",
+     "label": "Image to Video Mini"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.0/mini/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f7e64/hqSxiLW2DPExuIrP_Nh6e_9e1fcd4255554d659310e3fd469b3cb3.jpg",
+    "updated_at": "2026-11-23T03:23:15.511Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/lite/first-last-frame-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-03-31T18:36:21.180Z",
+    "description": "Veo 3.1 Lite balances practical utility with professional capabilities, supporting Text-to-Video and Image-to-Video",
+    "display_name": "Veo 3.1 Lite First/Last Frame to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "First/Last Frame to Video (Lite)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/lite/first-last-frame-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9460ff/_H3biJgSOvAGtxsxEVvCo_509e251f717a47cd9b5bad4a878551cd.jpg",
+    "updated_at": "2026-12-22T00:49:13.688Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/hailuo-2.3-fast/standard/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-10-27T13:12:54.242Z",
+    "description": "MiniMax Hailuo-2.3-Fast Image To Video API (Standard, 768p): Advanced fast image-to-video generation model with 768p resolution",
+    "display_name": "MiniMax Hailuo 2.3 Fast [Standard] (Image to Video)",
+    "group": {
+     "key": "hailuo-23",
+     "label": "Fast Image To Video (standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/minimax/hailuo-2.3-fast/standard/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/penguin/wEXBG5qZxdJ1Ed5P-EWYT_c69665fc168a437bb53d99ae8534eabe.jpg",
+    "updated_at": "2026-10-20T22:11:49.137Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/swap",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-11-10T14:14:52.148Z",
+    "description": "Generate high quality video clips by swapping person, objects and background using Pixverse Swap.",
+    "display_name": "PixVerse Swap",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/swap",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/lion/NannfsqTmo5KZP4HWcpBx_ee601644250b4ed589741220176495fe.jpg",
+    "updated_at": "2026-10-20T22:12:18.857Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/gemini-omni-flash/v1.1/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-08-25T23:16:50.754Z",
+    "description": "Gemini Omni Flash 1.1 is Google's multimodal video model. This endpoint generates video from combined multimodal references, images, videos and text together. Reasoning across all inputs to produce a single coherent result, with characters retaining their face, clothing, and voice throughout",
+    "display_name": "Gemini Omni Flash 1.1 Reference to Video",
+    "group": {
+     "key": "gemini-omni-11",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/gemini-omni-flash/v1.1/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa7d03a/HppeV9Qlias-2csW09e9s.jpg",
+    "updated_at": "2026-10-20T22:39:04.330Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/o1/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-12-01T11:39:20.265Z",
+    "description": "Generate a video by taking a start frame and an end frame, animating the transition between them while following text-driven style and scene guidance.",
+    "display_name": "Kling O1 First Frame Last Frame to Video [Pro]",
+    "group": {
+     "key": "kling-video/o1",
+     "label": "FLFV [Pro]"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/o1/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/monkey/fPJwa1EtpB5bYyqS2u7us_ddd5fec670b149288123785cd5ee6e54.jpg",
+    "updated_at": "2026-04-26T22:25:17.147Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3.1/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-09T11:47:39.237Z",
+    "description": "FLUX 3.1 Video is Black Forest Labs' newest video model. Animate a starting image into video with sound, in 720p up to 4K and 5 to 20 seconds long.",
+    "display_name": "Flux 3.1 Video",
+    "group": {
+     "key": "bfl31-video",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3.1/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "flux-3.1-video",
+     "black-forest-labs",
+     "image-to-video",
+     "4k"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5b98e/OLC3p9hKAWHn0qgGjFZFp.jpg",
+    "updated_at": "2026-12-10T17:48:11.743Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.0/mini/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-06-23T20:04:48.224Z",
+    "description": "Seedance 2.0 Mini is a faster version of Seedance 2.0 that brings great performance and high generation speed at a lower cost.",
+    "display_name": "Seedance 2.0 Mini",
+    "group": {
+     "key": "seedance-2.0-fal",
+     "label": "Reference to Video Mini"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.0/mini/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f7e63/evQshZj8rTqx3E564ZJOf_17a33801d0344490944bae38639ba9fd.jpg",
+    "updated_at": "2026-11-23T03:23:15.906Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3-max/camera-controls",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-09-11T15:56:44.375Z",
+    "description": "H3 Max Multi Angle turns a single image into a video with precise, keyframe-based control over the camera's orbit, elevation, and distance in 3D space",
+    "display_name": "H3 Max Camera Controls",
+    "group": {
+     "key": "hailuo-03-new-turbo",
+     "label": "Camera Controls"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3-max/camera-controls",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "editing"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaa0943/TDxACZJeJzny7u-Q-tV7w.jpg",
+    "updated_at": "2026-12-18T03:23:42.962Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "lightricks/ltx-2.5/image-to-video/fast",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-08-11T14:32:49.093Z",
+    "description": "LTX-2.5 is Lightricks' open-source audio-video model. This endpoint animates a still image into video with synchronized audio in a single pass, in a speed-optimized mode for quick iteration.",
+    "display_name": "LTX 2.5 Image to Video Fast",
+    "group": {
+     "key": "ltx-2.5-api",
+     "label": "Image to Video (Fast)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/lightricks/ltx-2.5/image-to-video/fast",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lip-sync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c31d/vSnfYfydDszRKH-qOrAOp_fal-analogous-silt-2000x1126.png",
+    "updated_at": "2026-12-09T18:34:18.990Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/turbo/standard/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-06-16T17:23:41.742Z",
+    "description": "Kling 3.0 Turbo Standard animates a first-frame reference image into 720P video with native audio, delivering quick, affordable image-driven motion for fast turnaround",
+    "display_name": "Kling Video V3 Standard Turbo Image to Video",
+    "group": {
+     "key": "kling-v3-turbo",
+     "label": "Image to Video (Standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/turbo/standard/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9e8d71/TxBCnKdpvigMDNbGcyta-_75938bbec6fe473e85a8d89094378c1e.jpg",
+    "updated_at": "2026-12-19T03:23:26.685Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/wan-25-preview/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-09-24T01:52:47.880Z",
+    "description": "Wan 2.5 image-to-video model.",
+    "display_name": "Wan 2.5 Image to Video",
+    "group": {
+     "key": "wan-25-preview",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/wan-25-preview/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3.fal.media/files/rabbit/jryVrAZdQNdLdN_4rTlN7_9bebc94cb69a482fb4d948bdd06d6a5e.jpg",
+    "updated_at": "2026-04-26T23:07:28.840Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "wan/v2.6/image-to-video/flash",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-01-18T08:06:36.211Z",
+    "description": "Wan 2.6 image-to-video flash model.",
+    "display_name": "V2.6",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/wan/v2.6/image-to-video/flash",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/model_tests/video_models/Gemini_Generated_Image_k9ohc1k9ohc1k9oh.png",
+    "updated_at": "2026-10-20T22:40:36.339Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/turbo/pro/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-06-16T17:22:15.393Z",
+    "description": "Generate high quality 1080p videos from images using Kling's Turbo 3.0 model, with improved lipsync and multishot generation capabilities.",
+    "display_name": "Kling Video V3 Turbo Pro Image to Video",
+    "group": {
+     "key": "kling-v3-turbo",
+     "label": "Image to Video (Pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/turbo/pro/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "kling",
+     "v3",
+     "turbo",
+     "1080p"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9e8d44/5jNAG5z5SIpJ3reiFLvE9_0dd9aa0ccefd417db62e1249cd258693.jpg",
+    "updated_at": "2026-12-19T03:23:26.689Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "heygen/heygen-video/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-10-20T22:33:27.250Z",
+    "description": "HeyGen Video builds a new 5 to 15 second scene with sound that keeps the products, people or places from your reference images, videos or audio.",
+    "display_name": "HeyGen Video Reference to Video",
+    "group": {
+     "key": "heygen-video",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/heygen/heygen-video/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "heygen",
+     "reference-to-video",
+     "audio",
+     "video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaf3125/dgnBBX3mq3uzXTqTgOuOM.jpg",
+    "updated_at": "2026-12-21T19:47:50.301Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/heygen/avatar4/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-02-23T18:33:44.115Z",
+    "description": "Heygen Photo Avatar 4 Model",
+    "display_name": "Heygen",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/heygen/avatar4/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a90145c/8wK3ckSYxnnVDeNdGTbc8_4c2266798c21413da1f19c6026d5df52.jpg",
+    "updated_at": "2026-04-26T23:12:40.164Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-07-17T15:55:34.710Z",
+    "description": "FLUX 3 is Black Forest Labs' frontier video model. This endpoint animates a single still image into video, extending one frame into coherent, natural motion.",
+    "display_name": "FLUX 3 Image to Video",
+    "group": {
+     "key": "flux-3-new",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa2a1a0/7r9D_BVT3VK7MAtfsHBj9.jpg",
+    "updated_at": "2026-10-20T22:27:58.482Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "xai/grok-imagine-video/v1.5/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-07-29T22:42:07.062Z",
+    "description": "Generate videos from images and audio references using xAI's Grok Imagine 1.5 Video model.\n",
+    "display_name": "Grok Imagine Video 1.5 Reference to Video",
+    "group": {
+     "key": "imagine15",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/xai/grok-imagine-video/v1.5/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa44028/2nTJFjWkMjyrXI-b6-euJ.jpg",
+    "updated_at": "2026-11-23T03:23:45.920Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.6/flash/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-18T02:22:40.599Z",
+    "description": "Dreamina Seedance 2.6 Flash is the fast tier of Seedance 2.6. It animates a still image into a 4 to 30 second clip with native audio at 720p or 1080p, with optional end-frame control.",
+    "display_name": "Seedance 2.6 Flash Image to Video",
+    "group": {
+     "key": "sd26flash",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.6/flash/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6dc11/vK4TlmLxS7oxfZkn7Purg.jpg",
+    "updated_at": "2026-12-21T16:45:37.869Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.6/flash/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-18T02:25:25.093Z",
+    "description": "Dreamina Seedance 2.6 Flash is the fast tier of Seedance 2.6. It generates, edits and extends video from image, video and audio references, 4 to 30 seconds at 720p or 1080p.",
+    "display_name": "Seedance 2.6 Flash Reference to Video",
+    "group": {
+     "key": "sd26flash",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.6/flash/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6dc23/biU4AdB89NQeUycvOHgzH.jpg",
+    "updated_at": "2026-12-21T16:47:27.533Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/us/prime/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-12-08T20:03:50.202Z",
+    "description": "HappyWan Prime US generates video from reference images, videos, and audio guided by a text prompt, with optional output audio and configurable duration and resolution. Inference runs in the US region.",
+    "display_name": "HappyWan Prime US Reference to Video",
+    "group": {
+     "key": "happy-wan-prime-us",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/us/prime/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "reference-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5615a/KcAn3h9aBojPyVwa7Nr40.jpg",
+    "updated_at": "2026-12-10T22:52:11.346Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ffmpeg-api/images-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-05-05T20:33:58.379Z",
+    "description": "A fal.ai endpoint that stitches an ordered list of images into an MP4 video by holding each image for a specified number of frames at a configurable frame rate",
+    "display_name": "Ffmpeg Api Images to Video",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ffmpeg-api/images-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "utility",
+     "editing"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a99021f/66-TU4tuGYUlScYEZCwkp_f2989ba3ae084e379f0a4362f6f54e9c.jpg",
+    "updated_at": "2026-07-01T04:56:00.169Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "luma/agent/ray/v3.2/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-06-09T11:24:05.002Z",
+    "description": "Luma Ray 3.2 animates a source image into cinematic motion guided by a text prompt, preserving the starting frame's look while controlling resolution, duration, and seamless looping.",
+    "display_name": "Luma Ray 3.2 Image to Video",
+    "group": {
+     "key": "ray-32",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/luma/agent/ray/v3.2/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9d98c5/bGUKcElNU84zDuONbJcfm_72859703947a48629cc1b9773d784260.jpg",
+    "updated_at": "2026-10-20T22:39:10.896Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/hailuo-2.3/standard/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-10-27T13:11:19.864Z",
+    "description": "MiniMax Hailuo-2.3 Image To Video API (Standard, 768p): Advanced image-to-video generation model with 768p resolution",
+    "display_name": "MiniMax Hailuo 2.3 [Standard] (Image to Video)",
+    "group": {
+     "key": "hailuo-23",
+     "label": "Image To Video (standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/minimax/hailuo-2.3/standard/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/zebra/7kDvX2hsHnnUu9mSt-I_C_3a18467c2b234f6590e01edd53840f2d.jpg",
+    "updated_at": "2026-10-20T22:12:09.629Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-10-08T17:07:06.022Z",
+    "description": "Generate Videos from images using Google's Veo 3.1",
+    "display_name": "Veo 3.1 Reference to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/tiger/IwzOGSbzp6e8N00QuLtFF_129417bb24f248298e95c3fa2b1b82fb.jpg",
+    "updated_at": "2026-12-22T00:47:52.073Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v1/pro/ai-avatar",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-09-13T07:23:01.405Z",
+    "description": "Kling AI Avatar Pro: The premium endpoint for creating avatar videos with realistic humans, animals, cartoons, or stylized characters",
+    "display_name": "Kling AI Avatar Pro",
+    "group": {
+     "key": "Kling-Avatar",
+     "label": "Kling AI Avatar Pro"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v1/pro/ai-avatar",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f9229/3XhAorXk_J0ZalO2fpf6c_GVGG0NLz.png",
+    "updated_at": "2026-06-24T11:28:26.613Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/sync-lipsync/v3/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-06-22T17:36:55.325Z",
+    "description": "sync-3 image to video turns a single still into a talking character, and works with any illustration or animated frame paired with a voice track",
+    "display_name": "sync-3 Avatar Image to Video",
+    "group": {
+     "key": "sync-3",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/sync-lipsync/v3/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "animation",
+     "lip sync",
+     "text-to-speech"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f5836/AuJPMp_Mj03AlRY0-sjy9_65d33ab7767344b7ba7e44d14319e189.jpg",
+    "updated_at": "2026-07-01T04:52:04.240Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "wan/v2.6/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-12-15T17:25:59.831Z",
+    "description": "Wan 2.6 image-to-video model.",
+    "display_name": "Wan v2.6 Image to Video",
+    "group": {
+     "key": "v2.6",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/wan/v2.6/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "image-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a86d2e1/KF3SBRRkzqdothbEr6ANe.png",
+    "updated_at": "2026-10-20T22:40:33.720Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/4k/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-04-22T08:25:28.440Z",
+    "description": "Kling's Native 4K is a video generation model that directly outputs professional-grade 4K video in one step, eliminating the need for post-production upscaling",
+    "display_name": "Kling Video",
+    "group": {
+     "key": "kling-v3",
+     "label": "Image to Video (4K)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/4k/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9740b3/ctjfWfLHCPzYgYUcWgTAz_ea95e9bfce584107b6937050fa127cca.jpg",
+    "updated_at": "2026-12-19T03:23:26.556Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/gemini-omni-flash/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-06-30T16:37:17.885Z",
+    "description": "Animates a still image into video with audio. Extends a single frame into coherent motion, grounded in Gemini's physical understanding of how scenes and subjects behave.",
+    "display_name": "Gemini Omni Flash",
+    "group": {
+     "key": "gemini-omni-flash",
+     "label": "Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/gemini-omni-flash/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa064c4/0I6OScPBof7TKGPvufHPG.jpg",
+    "updated_at": "2026-10-20T22:38:36.727Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "lightricks/ltx-2.5/image-to-video/pro",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-08-11T14:36:55.563Z",
+    "description": "LTX-2.5 is Lightricks' open-source audio-video model. This endpoint animates a still image into video with synchronized audio in a single pass, in a quality-optimized mode for high-fidelity final output.",
+    "display_name": "LTX 2.5 Image to Video Pro",
+    "group": {
+     "key": "ltx-2.5-api",
+     "label": "Image to Video (Pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/lightricks/ltx-2.5/image-to-video/pro",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lip-sync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa5eb8a/FBy0EMCANnRLiPCNoAh10.jpg",
+    "updated_at": "2026-08-14T23:11:35.262Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/hailuo-02-fast/image-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2025-08-06T17:29:12.950Z",
+    "description": "Create blazing fast and economical videos with MiniMax Hailuo-02 Image To Video API at 512p resolution",
+    "display_name": "Minimax",
+    "group": {
+     "key": "hailuo-02",
+     "label": "Fast Image to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/minimax/hailuo-02-fast/image-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f921d/RHcsJffErSrCYhfAxUF1Y_Y4MdqvFW.png",
+    "updated_at": "2026-10-20T22:56:31.414Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "xai/grok-imagine-video/reference-to-video",
+   "metadata": {
+    "category": "image-to-video",
+    "date": "2026-03-24T17:55:41.616Z",
+    "description": "Generate videos using multiple reference images with xAI's Grok Imagine video model",
+    "display_name": "Grok Imagine Reference to Video",
+    "group": {
+     "key": "grok-imagine-video",
+     "label": "Reference to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/xai/grok-imagine-video/reference-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video-edit",
+     "v2v",
+     "grok",
+     "xai"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a937ab6/vW4pJVZGWgLX9tSTMZPiz_314f49c562014442a5a64eed32ab69ae.jpg",
+    "updated_at": "2026-04-26T22:32:05.599Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  }
+ ],
+ "next_cursor": "Mg"
+}

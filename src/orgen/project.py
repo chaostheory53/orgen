@@ -11,7 +11,7 @@ from .budget import Ledger
 from .plan import Plan
 
 LAYOUT = ("assets", "shots", "plans", "gens", "exports")
-GITIGNORE = "gens/\nexports/\n"
+GITIGNORE = "gens/\nexports/\n.env\n"
 
 
 class Budget(BaseModel):

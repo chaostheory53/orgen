@@ -1,0 +1,2788 @@
+{
+ "has_more": true,
+ "models": [
+  {
+   "endpoint_id": "meta/muse-video-2/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-15T22:32:29.604Z",
+    "description": "Muse Video 2 generates videos with audio from text descriptions of scenes, actions, camera movements, and dialogue, with configurable durations from 4 to 30 seconds.",
+    "display_name": "Muse Video 2 Text to Video",
+    "group": {
+     "key": "muse-video-2",
+     "label": "Text To Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/meta/muse-video-2/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "text-to-video",
+     "meta",
+     "muse"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab69650/zIpDQfyeH3E_u4yv1zcal.jpg",
+    "updated_at": "2026-12-22T00:34:00.582Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3-max/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-08-23T17:56:01.222Z",
+    "description": "fal's H3 Max is a post-trained variant of MiniMax H3, tuned for stronger prompt adherence and better aesthetics while co-optimized with our custom inference stack for higher throughput with no compromises on output quality",
+    "display_name": "H3 Max Text to Video",
+    "group": {
+     "key": "hailuo-03-new-turbo",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3-max/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa7657e/LlavC7cCdZ_GGyvyglA82.jpg",
+    "updated_at": "2026-12-22T03:23:44.146Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "kling/v4.5-preview/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-14T09:29:00.751Z",
+    "description": "Kling 4.5 Preview generates 1080p videos from text prompts, 3 to 45 seconds long, with a 480p Draft Mode that converts to 1080p.",
+    "display_name": "Kling 4.5 Preview Text to Video",
+    "group": {
+     "key": "kling-v4.5-preview",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/kling/v4.5-preview/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video",
+     "cinematic",
+     "draft-mode",
+     "kling"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab65f11/l9iU2QQNO8KCGyZ2pDRb_.jpg",
+    "updated_at": "2026-12-21T17:00:25.678Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-06T21:15:34.188Z",
+    "description": "Happy Wan generates video from text prompts with optional audio, configurable resolution, duration, and aspect ratio.",
+    "display_name": "HappyWan Text to Video",
+    "group": {
+     "key": "happy-wan",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "text-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5c2cc/h_CAaEjzFBdFgUTWrTOoG_fal-complement-coral-ice-2000x1126.png",
+    "updated_at": "2026-12-10T22:50:24.021Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3-max-turbo/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-09-02T16:44:59.129Z",
+    "description": "fal's H3 Max Turbo is a post-trained variant of MiniMax H3, tuned for stronger prompt adherence and better aesthetics while co-optimized with our custom inference stack for higher throughput with no compromises on output quality",
+    "display_name": "H3 Max Turbo Text to Video",
+    "group": {
+     "key": "hailuo-03-new-max-turbo",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3-max-turbo/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa8d50b/vj4BiCoQwOlmK7ku4KBZq.jpg",
+    "updated_at": "2026-12-22T03:23:43.676Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/prime/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-07T16:48:01.988Z",
+    "description": "HappyWan Prime generates video from a text prompt with optional audio and adjustable duration and aspect ratio. Output resolutions include 4K and 4K HDR.",
+    "display_name": "HappyWan Prime Text to Video",
+    "group": {
+     "key": "happy-wan-prime",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/prime/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "text-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab56139/mjGxziCCfZ7qzslZayFgD.jpg",
+    "updated_at": "2026-12-17T03:23:13.229Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/lipsync/audio-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-03-27T00:00:00.000Z",
+    "description": "Kling LipSync is an audio-to-video model that generates realistic lip movements from audio input.",
+    "display_name": "Kling LipSync Audio-to-Video",
+    "duration_estimate": 12,
+    "group": {
+     "key": "kling-video-lipsync",
+     "label": "LipSync (Audio to Video)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/lipsync/audio-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "audio to video",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/elephant/njNipNC0TkA9fJguiS1NB_c75b090e2ebb4d9581d21d66cfc4a0d3.jpg",
+    "updated_at": "2026-04-26T22:25:17.147Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.6/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-18T02:10:52.876Z",
+    "description": "Dreamina Seedance 2.6 generates 4 to 30 second video with native audio from a text prompt at 720p, 1080p or 4K.",
+    "display_name": "Seedance 2.6 Text to Video",
+    "group": {
+     "key": "Seedance-26",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.6/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6dbbf/mG_RkPxnA0JHuRuIUhoTa.jpg",
+    "updated_at": "2026-12-21T13:28:59.879Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/pro/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Kling 3.0 Pro: Top-tier text-to-video with cinematic visuals, fluid motion, and native audio generation, with multi-shot support.",
+    "display_name": "Kling Video v3 Text to Video [Pro]",
+    "group": {
+     "key": "kling-v3",
+     "label": "Text to Video (pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/pro/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8cfd13/t6TSkWzl6cFAzvO1PCdDu_f38263f637d245929f03881454951540.jpg",
+    "updated_at": "2026-12-19T03:23:26.562Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "kling/v4/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-10-16T15:18:34.007Z",
+    "description": "Kling 4.0 generates videos from text prompts at 720p, 1080p or native 4K, with optional 10-bit HDR at 1080p and 4K, durations from 3 to 30 seconds and support for per-shot prompts.",
+    "display_name": "Kling 4.0 Text to Video",
+    "group": {
+     "key": "kling-v4",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/kling/v4/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video",
+     "multi-shot",
+     "cinematic",
+     "kling"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aae9ff4/BBn7FmeY6HUb0EJgkXkWJ.jpg",
+    "updated_at": "2026-11-20T03:23:40.142Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/fast",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-08T17:05:11.177Z",
+    "description": "Faster and more cost effective version of Google's Veo 3.1! ",
+    "display_name": "Veo 3.1 Fast Text to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "Text to Video (Fast)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/fast",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/lion/o5x4rjXr3fAEwQgr4Y5vp_69ee214c658e428ba2f8f8b054d70a0e.jpg",
+    "updated_at": "2026-12-22T00:48:13.451Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/wan-3.0/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-08-03T22:57:05.176Z",
+    "description": "Wan 3.0 is the latest generation AI video model, delivering enhanced motion smoothness, superior scene fidelity, and greater visual coherence.",
+    "display_name": "Wan Text to Video",
+    "group": {
+     "key": "Wan30",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/wan-3.0/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa4e92e/GZJ8RhOR3CRLj5vpHI2ah.jpg",
+    "updated_at": "2026-10-20T22:08:28.198Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/standard/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Kling 3.0 Standard: Top-tier text-to-video with cinematic visuals, fluid motion, and native audio generation, with multi-shot support.",
+    "display_name": "Kling Video v3 Text to Video [Standard]",
+    "group": {
+     "key": "kling-v3",
+     "label": "Text To Video (standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/standard/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8cfc9f/dei5OqFRB9HK8AgSHwk8f_9a5eea197b3045d1be55aedb0213f6f9.jpg",
+    "updated_at": "2026-12-19T03:23:26.643Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v2.5-turbo/pro/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-09-22T22:48:44.637Z",
+    "description": "Kling 2.5 Turbo Pro: Top-tier text-to-video generation with unparalleled motion fluidity, cinematic visuals, and exceptional prompt precision.",
+    "display_name": "Kling v2.5 Text to Video",
+    "group": {
+     "key": "kling-video-v25",
+     "label": "2.5 Turbo (Text to Video) Pro"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v2.5-turbo/pro/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "animation",
+     "stylized"
+    ],
+    "thumbnail_url": "https://v3.fal.media/files/panda/6YaK9lV7ySsUA9I3dUp5r_8a807b0c8e2641db9e345107ab8a809e.jpg",
+    "updated_at": "2026-10-20T22:09:09.586Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/gemini-omni-flash/v1.2/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-11-05T18:30:18.248Z",
+    "description": "Gemini Omni Flash 1.2 is Google's multimodal video model. This endpoint generates video with synchronized native audio from a text prompt, at 360p, 720p, 1080p, or 4K, in 16:9 or 9:16, with durations from 3 to 15 seconds.",
+    "display_name": "Gemini Omni Flash 1.2 Text to Video",
+    "group": {
+     "key": "gemini-omni-12",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/gemini-omni-flash/v1.2/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab14781/UISxw0DDUlcr-cybhArB1.jpg",
+    "updated_at": "2026-11-10T00:39:06.399Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-07-31T05:56:07.158Z",
+    "description": "MiniMax H3 is a frontier video model. This endpoint generates video from a text prompt alone, rendering at 2K in durations from 5 to 15 seconds across seven aspect ratios.",
+    "display_name": "MiniMax H3 Text to Video",
+    "group": {
+     "key": "hailuo-03-new",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa42d8c/uJC3CQO20PyPi5iM7eu3a.jpg",
+    "updated_at": "2026-12-11T00:47:03.300Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1/lite",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-03-31T18:33:44.437Z",
+    "description": "Veo 3.1 Lite balances practical utility with professional capabilities, supporting Text-to-Video and Image-to-Video",
+    "display_name": "Veo 3.1 Lite Text to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "Text to Video (Lite)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1/lite",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a946102/2xgttJeG8mvXo4sZCyUWG_d59c1e8028224e278f47fb7cb3f8d878.jpg",
+    "updated_at": "2026-12-22T00:48:56.065Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.5/us/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-09-19T01:16:28.104Z",
+    "description": "US-hosted ByteDance Seedance 2.5 generates cinematic video from text with synchronized audio, up to 30-second duration, and 480p, 720p, 1080p or 4K output.",
+    "display_name": "Seedance 2.5 US Text to Video",
+    "group": {
+     "key": "seedance-2.5-us",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.5/us/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaafd52/5TgJyrglFwBoFB-lx_IZg.jpg",
+    "updated_at": "2026-11-23T03:23:15.983Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3.1",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-08T17:01:21.561Z",
+    "description": "Veo 3.1 by Google, the most advanced AI video generation model in the world. With sound on!",
+    "display_name": "Veo 3.1 Text to Video",
+    "group": {
+     "key": "veo3.1",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3.1",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/tiger/TGTZBJyLk9HdwjB6SB90e.png",
+    "updated_at": "2026-12-22T00:47:26.222Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "pixverse/v7/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-14T15:48:25.306Z",
+    "description": "PixVerse V7 generates videos from text prompts describing scenes, subject actions, and camera movements, with durations of 3\u201360 seconds, resolutions up to 2K, and optional audio generation.",
+    "display_name": "PixVerse V7 Text to Video",
+    "group": {
+     "key": "pixversev7",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/pixverse/v7/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab667f0/C7fudTaL4uEx32xrkMmyz.jpg",
+    "updated_at": "2026-12-15T11:50:25.843Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v2.6/pro/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-12-02T09:03:38.171Z",
+    "description": "Kling 2.6 Pro: Top-tier text-to-video with cinematic visuals, fluid motion, and native audio generation.",
+    "display_name": "Kling Video v2.6 Text to Video",
+    "group": {
+     "key": "kling-video/v2.6",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v2.6/pro/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a84aab6/uMErfUYxq7gJBJ0-MOKS7_2640fde44b6049a59bc34adf72e38ed7.jpg",
+    "updated_at": "2026-10-20T22:32:30.535Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "xai/grok-imagine-video/v1.5/lite/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-10-01T20:22:24.341Z",
+    "description": "Generate videos from text prompts using xAI's Grok Imagine Video 1.5 Lite model.",
+    "display_name": "Grok Imagine Video 1.5 Lite Text to Video",
+    "group": {
+     "key": "grok-imagine15-lite",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/xai/grok-imagine-video/v1.5/lite/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aac8c97/q0dnsNb5Wra4NzkWywH-S.jpg",
+    "updated_at": "2026-11-23T03:23:45.865Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/v6/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-03-29T09:43:09.635Z",
+    "description": "Pixverse's latest v6 Model.",
+    "display_name": "PixVerse V6 Text To Video",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/v6/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a940489/sEtg0Kth_fWhHMR5MS664_222abe748d96461ba565ba860c3061d8.jpg",
+    "updated_at": "2026-12-22T00:35:34.252Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3-max/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-10-16T01:38:32.705Z",
+    "description": "fal\u2019s FLUX 3 Max is a post-trained variant of FLUX 3 Video, tuned for stronger prompt adherence and better visual quality while optimized for lower latency.",
+    "display_name": "FLUX 3 Max Text to Video",
+    "group": {
+     "key": "flux-3-max",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3-max/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video",
+     "fast",
+     "audio"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aae8ccd/cfm_KIh1OltujxYuHIzzV.jpg",
+    "updated_at": "2026-12-09T01:27:26.053Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "xai/grok-imagine-video/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-01-29T00:26:17.072Z",
+    "description": "Generate videos with audio from text using Grok Imagine Video.",
+    "display_name": "Grok Imagine Video",
+    "group": {
+     "key": "grok-imagine-video",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/xai/grok-imagine-video/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "xai",
+     "grok",
+     "t2v",
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8a0dd6/EDbXLIstjumsrgtGfV4NA_b75e853d42ea45f695d07e434331bdfb.jpg",
+    "updated_at": "2026-04-26T22:32:05.599Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "sand-ai/magi-2/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-11-30T23:14:43.037Z",
+    "description": "Generates 1080p video from a text prompt with optional synchronized audio, durations of 4\u201330 seconds, and six aspect ratios.",
+    "display_name": "Magi 2 Text to Video",
+    "group": {
+     "key": "magi-2",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/sand-ai/magi-2/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "magi-2",
+     "sand-ai"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab4a0bd/2GkkNddG8Olk-x-aPY8Yh.jpg",
+    "updated_at": "2026-12-10T23:02:08.104Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.5/flash/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-11-15T04:56:52.533Z",
+    "description": "Dreamina Seedance 2.5 Flash is the fast tier of Seedance 2.5. It generates 4 to 30 second video with native audio from a text prompt at 480p or 720p.",
+    "display_name": "Seedance 2.5 Flash Text to Video",
+    "group": {
+     "key": "sd25flash",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.5/flash/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab285cf/e6awRuthfFlNdoFdftBz0.jpg",
+    "updated_at": "2026-11-23T03:23:15.830Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.0/fast/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-04-01T18:47:38.648Z",
+    "description": "ByteDance's most advanced text-to-video model, fast tier. Lower latency and cost with cinematic output, native audio, multi-shot editing, and director-level camera control.",
+    "display_name": "Seedance 2.0 Fast Text to Video",
+    "group": {
+     "key": "seedance-2.0-fal",
+     "label": "Text to Video Fast"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.0/fast/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9c2f1c/JJWaVP5VEiyeEiqaEXWli_321bd6ab4d3f4ee8bf0003a332814416.jpg",
+    "updated_at": "2026-11-23T03:23:15.696Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/gemini-omni-flash/v1.1/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-08-25T23:11:57.494Z",
+    "description": "Gemini Omni Flash 1.1 is Google's multimodal video model. This endpoint generates video with synchronized native audio from a text prompt, grounded in Gemini's real-world knowledge and physics understanding, with cinematic camera control expressed in natural language.",
+    "display_name": "Gemini Omni Flash 1.1 Text to Video",
+    "group": {
+     "key": "gemini-omni-11",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/gemini-omni-flash/v1.1/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa7d019/qS1ezqi3w1fIQVwJCCw-r.jpg",
+    "updated_at": "2026-10-20T22:39:08.307Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "xai/grok-imagine-video/v1.5/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-07-29T22:44:13.415Z",
+    "description": "Generate videos from prompts with audio using xAI's Grok Imagine 1.5 Video model.\n",
+    "display_name": "Grok Imagine Video 1.5 Text to Video",
+    "group": {
+     "key": "imagine15",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/xai/grok-imagine-video/v1.5/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa44035/2zU-0vqvgLDc1B_n0vut0.jpg",
+    "updated_at": "2026-11-23T03:23:45.917Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-2.3/text-to-video/fast",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-03-05T15:32:51.533Z",
+    "description": "LTX-2.3 is a high-quality, fast AI video model available in Pro and Fast variants for text-to-video, image-to-video, and audio-to-video.",
+    "display_name": "LTX 2.3 Video Fast",
+    "group": {
+     "key": "ltx-2-3",
+     "label": "Text to Video (Fast)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltx-2.3/text-to-video/fast",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a90df05/Q8IcsF5FX1zYHwG048tqT_320cb845b0c74f44920f1c6520981b9e.jpg",
+    "updated_at": "2026-10-20T22:34:16.415Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "heygen/heygen-video/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-10-20T22:42:24.099Z",
+    "description": "HeyGen Video, built on MiniMax H3 and post-trained by HeyGen, turns a prompt into a 5 to 15 second clip with its own sound.",
+    "display_name": "HeyGen Video Text to Video",
+    "group": {
+     "key": "heygen-video",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/heygen/heygen-video/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "heygen",
+     "text-to-video",
+     "audio",
+     "video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaf310e/ILb3IF4i4sFXwWa_JvJca.jpg",
+    "updated_at": "2026-12-08T17:59:19.106Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "kling/v4/flash/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-09-28T17:39:55.090Z",
+    "description": "Kling 4.0 Flash generates videos from text prompts at 720p, with durations from 3 to 20 seconds and configurable aspect ratios.",
+    "display_name": "Kling 4.0 Flash Text to Video",
+    "group": {
+     "key": "kling-v4-flash",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/kling/v4/flash/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "kling",
+     "v4",
+     "flash",
+     "text-to-video",
+     "audio"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aac43e9/RDST_nZ6cCgMOlimfd3LJ.jpg",
+    "updated_at": "2026-11-18T03:23:40.032Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3.1/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-09T11:44:55.501Z",
+    "description": "FLUX 3.1 Video is Black Forest Labs' newest video model. Generate video with sound from a text prompt, in 720p up to 4K and 5 to 20 seconds long.",
+    "display_name": "Flux 3.1 Video",
+    "group": {
+     "key": "bfl31-video",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3.1/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "flux-3.1-video",
+     "black-forest-labs",
+     "text-to-video",
+     "4k"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5b97a/gaSWe0C1_VDvLdP_z2skt.jpg",
+    "updated_at": "2026-12-10T17:47:51.546Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.0/mini/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-06-23T18:05:01.397Z",
+    "description": "Seedance 2.0 Mini is a faster version of Seedance 2.0 that brings great performance and high generation speed at a lower cost.",
+    "display_name": "Seedance 2.0 Mini Text to Video",
+    "group": {
+     "key": "seedance-2.0-fal",
+     "label": "Text to Video mini"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.0/mini/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f7e59/QR4fszdxC1WKHff7uSfwK_027c3c79ba7b49ab855976d21fc1171b.jpg",
+    "updated_at": "2026-11-23T03:23:15.564Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-07-17T15:59:29.756Z",
+    "description": "FLUX 3 is Black Forest Labs' frontier video model. This endpoint generates video directly from a text prompt, translating a written description into motion, composition, and scene.",
+    "display_name": "Flux 3 Text to Video",
+    "group": {
+     "key": "flux-3-new",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa2a1ba/d-iPMFNVrztnc6ysi2tPQ.jpg",
+    "updated_at": "2026-10-20T22:28:33.871Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/wan-3.0-prime/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-08-24T04:26:21.187Z",
+    "description": "Wan 3.0 Prime Text-to-Video transforms written prompts into polished videos with accelerated generation, fluid motion, strong scene fidelity, and coherent visual storytelling. Built for fast creative iteration, it brings complex ideas to life while preserving visual detail and cinematic consistency throughout each shot.",
+    "display_name": "Wan 3.0 Prime",
+    "group": {
+     "key": "Wan30prime",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/wan-3.0-prime/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text",
+     "video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa793dd/pgwWiHzdAkUN08U5j8_6f.jpg",
+    "updated_at": "2026-10-20T22:55:00.451Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.6/flash/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-18T02:20:01.375Z",
+    "description": "Dreamina Seedance 2.6 Flash is the fast tier of Seedance 2.6. It generates 4 to 30 second video with native audio from a text prompt at 720p or 1080p.",
+    "display_name": "Seedance 2.6 Flash Text to Video",
+    "group": {
+     "key": "sd26flash",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.6/flash/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab6dc01/jmlHeUX5xYdnG5VijffbR.jpg",
+    "updated_at": "2026-12-21T16:45:25.246Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/o3/standard/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Generate realistic videos using Kling O3 from Kling Team!",
+    "display_name": "Kling O3 Text to Video [Standard]",
+    "group": {
+     "key": "kling-o3",
+     "label": "Text to Video (standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/o3/standard/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8cfce0/-uK5wEuvOst_sCRKg3PqO_0e1bf50a5a624877b395523e43c3fcc0.jpg",
+    "updated_at": "2026-12-19T03:23:25.804Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/o3/pro/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-02-04T15:48:44.935Z",
+    "description": "Generate realistic videos using Kling O3 from Kling Team!",
+    "display_name": "Kling O3 Text to Video [Pro]",
+    "group": {
+     "key": "kling-o3",
+     "label": "Text To Video (pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/o3/pro/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8c3ad2/Z4ZRnSwVTn1ZsiXuSVpE-_ee73b123ab38450684f4902430914242.jpg",
+    "updated_at": "2026-12-19T03:23:25.696Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "lightricks/ltx-2.5/text-to-video/fast",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-08-11T14:35:56.314Z",
+    "description": "LTX-2.5 is Lightricks' open-source audio-video model. This endpoint generates synchronized video and audio from a text prompt in a single pass, in a speed-optimized mode built for rapid iteration and previews.",
+    "display_name": "Ltx 2.5 Text to Video Fast",
+    "group": {
+     "key": "ltx-2.5-api",
+     "label": "Text to Video (Fast)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/lightricks/ltx-2.5/text-to-video/fast",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa5ebb1/szS8gNC3Szq_suLVnrwmV.jpg",
+    "updated_at": "2026-10-20T22:58:07.988Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/hailuo-02/standard/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-06-18T00:40:08.840Z",
+    "description": "MiniMax Hailuo-02 Text To Video API (Standard, 768p): Advanced video generation model with 768p resolution",
+    "display_name": "MiniMax Hailuo 02 [Standard] (Text to Video)",
+    "duration_estimate": 4,
+    "group": {
+     "key": "hailuo-02",
+     "label": "Text to Video (standard) "
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/minimax/hailuo-02/standard/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/fal/for%20videos-1.jpg",
+    "updated_at": "2026-04-21T17:52:01.991Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/wan-25-preview/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-09-24T02:07:33.047Z",
+    "description": "Wan 2.5 text-to-video model.",
+    "display_name": "Wan 2.5 Text to Video",
+    "group": {
+     "key": "wan-25-preview",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/wan-25-preview/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3.fal.media/files/koala/yojKCMBipiqJvLr9a3sLC_deec1d2b5b2c4019bc353f6060ec0c09.jpg",
+    "updated_at": "2026-04-27T18:04:43.973Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/wan/v2.7/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-03-28T20:45:33.782Z",
+    "description": "Wan 2.7 is the latest generation AI video model, delivering enhanced motion smoothness, superior scene fidelity, and greater visual coherence.",
+    "display_name": "Wan Text to Video",
+    "group": {
+     "key": "Wan27",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/wan/v2.7/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a94047b/ktfxD5Hs3lGJdXwk7FurU_856b1abaad064b23bb2ae7dee66cf2f3.jpg",
+    "updated_at": "2026-10-20T22:38:28.440Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3/fast",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-07-09T16:38:31.244Z",
+    "description": "Faster and more cost effective version of Google's Veo 3! ",
+    "display_name": "Veo 3 Fast",
+    "group": {
+     "key": "veo3",
+     "label": "Text to Video [fast]"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3/fast",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/fal/Sound-3.jpg",
+    "updated_at": "2026-11-17T21:54:16.190Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3.1/fast/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-09T11:50:44.601Z",
+    "description": "FLUX 3.1 Video Fast is the fast mode of Black Forest Labs' newest video model, at a lower price for high-volume work. Generate video with sound from a text prompt, in 720p up to 4K.",
+    "display_name": "Flux 3.1 Video Fast",
+    "group": {
+     "key": "bfl31-video",
+     "label": "Text to Video Fast"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3.1/fast/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "flux-3.1-video",
+     "black-forest-labs",
+     "text-to-video",
+     "4k"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab5b97a/gaSWe0C1_VDvLdP_z2skt.jpg",
+    "updated_at": "2026-12-10T17:48:39.696Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "lightricks/ltx-2.5/text-to-video/pro",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-08-11T14:24:06.314Z",
+    "description": "LTX-2.5 is Lightricks' open-source audio-video model. This endpoint generates synchronized video and audio from a text prompt in a single pass, in a quality-optimized mode for final, high-fidelity output.",
+    "display_name": "Ltx 2.5 Text to Video Pro",
+    "group": {
+     "key": "ltx-2.5-api",
+     "label": "Text to Video (Pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/lightricks/ltx-2.5/text-to-video/pro",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa5eb39/hd2sKCSz-CxI-omfTEXYi.jpg",
+    "updated_at": "2026-12-16T19:36:29.013Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/turbo/standard/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-06-16T17:29:22.634Z",
+    "description": "Kling 3.0 Turbo Standard is a fast, cost-efficient video generation model that turns text prompts directly into 720P video with native audio, optimized for rapid iteration and high-volume production",
+    "display_name": "Kling Video V3 Standard Turbo Text to Video",
+    "group": {
+     "key": "kling-v3-turbo",
+     "label": "Text to Video (Standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/turbo/standard/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9e8d89/LDScfQJoDfPCdVK2OWRky_c8428cc1efc84391b93c08e4a2529c35.jpg",
+    "updated_at": "2026-12-19T03:23:26.746Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "google/gemini-omni-flash",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-06-30T16:35:19.139Z",
+    "description": "Creates video with synchronized audio from text input. Grounded in Gemini's real-world knowledge, with improved physics understanding for more coherent motion and interaction.",
+    "display_name": "Gemini Omni Flash",
+    "group": {
+     "key": "gemini-omni-flash",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/google/gemini-omni-flash",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa0649d/TFqtIbw6p_p4rMT-44N8X.jpg",
+    "updated_at": "2026-10-20T22:38:30.390Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "wan/v2.6/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-12-16T05:12:22.693Z",
+    "description": "Wan 2.6 text-to-video model.",
+    "display_name": "Wan v2.6 Text to Video",
+    "group": {
+     "key": "v2.6",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/wan/v2.6/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a86d2d7/3WTDnIgc5z_RVh24RgF-D.png",
+    "updated_at": "2026-10-20T22:41:03.360Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-2.3/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-03-05T15:30:04.535Z",
+    "description": "LTX-2.3 is a high-quality, fast AI video model available in Pro and Fast variants for text-to-video, image-to-video, and audio-to-video.",
+    "display_name": "LTX Video 2.3 Pro",
+    "group": {
+     "key": "ltx-2-3",
+     "label": "Text to Video (Pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltx-2.3/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a90def0/4BRBakcGh2ZvP4Nw02RJl_aec88be7e2714348b2195104cff18dfd.jpg",
+    "updated_at": "2026-07-13T19:05:24.786Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-horse/v1.1/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-06-21T19:48:05.751Z",
+    "description": "Happy Horse 1.1 is Alibaba's #1-ranked video model. This text-to-video endpoint generates 1080p video with synchronized native audio and multilingual lip-sync from a text prompt alone.",
+    "display_name": "Happy Horse 1.1 Text to Video",
+    "group": {
+     "key": "happy-horse-1.1",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-horse/v1.1/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "happy-horse",
+     "video",
+     "text"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f395f/8hP5jLvVFWOWXKzo9BWRv_1b09aff553b045fb98313142db068d58.jpg",
+    "updated_at": "2026-10-20T22:27:16.058Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/turbo/pro/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-06-16T17:24:27.367Z",
+    "description": "Generate high quality 1080p videos using Kling's Turbo 3.0 model, with improved lipsync and multishot generation capabilities.",
+    "display_name": "Kling Video V3 Turbo Pro Text to Video",
+    "group": {
+     "key": "kling-v3-turbo",
+     "label": "Text to Video (Pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/turbo/pro/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "kling",
+     "v3",
+     "1080p",
+     "turbo"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9e8d77/SDWDZwZ_Rz7vgKlPopK8x_be12e85845f242deb7a652ef22831bfa.jpg",
+    "updated_at": "2026-12-19T03:23:26.694Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/hailuo-2.3/standard/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-27T13:06:48.176Z",
+    "description": "MiniMax Hailuo-2.3 Text To Video API (Standard, 768p): Advanced text-to-video generation model with 768p resolution",
+    "display_name": "MiniMax Hailuo 2.3 [Standard] (Text to Video)",
+    "group": {
+     "key": "hailuo-23",
+     "label": "Text To Video (standard)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/minimax/hailuo-2.3/standard/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/elephant/j3hSIKLqmWT7NXmIwTUQ0_1ec8fc1d7a53473fac7c2892ff459693.jpg",
+    "updated_at": "2026-10-20T22:12:12.982Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "luma/agent/ray/v3.2/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-06-09T11:19:52.469Z",
+    "description": "Luma Ray 3.2 generates cinematic video from a text prompt, with control over resolution, duration, and seamless looping, plus reference images to lock in subject and style.",
+    "display_name": "Luma Ray 3.2 Text to Video",
+    "group": {
+     "key": "ray-32",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/luma/agent/ray/v3.2/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9d98a0/DwsmVaf6M6SVp2KIN3bId_321b3394d9f243de98b9f6295b4c48b5.jpg",
+    "updated_at": "2026-10-20T22:58:08.477Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/veo3",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-06-05T20:59:51.339Z",
+    "description": "Veo 3 by Google, the most advanced AI video generation model in the world. With sound on!",
+    "display_name": "Veo 3",
+    "group": {
+     "key": "veo3",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/veo3",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/fal/Sound-2.jpg",
+    "updated_at": "2026-11-17T21:54:15.411Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2024-10-04T00:00:00.000Z",
+    "description": "Generate videos from prompts using LTX Video 0.9.1",
+    "display_name": "LTX Video (preview)",
+    "group": {
+     "key": "ltx-video",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "research",
+    "model_url": "https://fal.run/fal-ai/ltx-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/model_tests/cogvideox/panda.gif.gif",
+    "updated_at": "2026-10-19T14:56:33.867Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-wan/us/prime/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-12-08T20:01:28.614Z",
+    "description": "HappyWan Prime US generates video from text prompts with optional audio, configurable resolution, duration, and aspect ratio. Inference runs in the US region.",
+    "display_name": "HappyWan Prime US Text to Video",
+    "group": {
+     "key": "happy-wan-prime-us",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-wan/us/prime/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "text-to-video",
+     "happy-wan"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab56139/mjGxziCCfZ7qzslZayFgD.jpg",
+    "updated_at": "2026-12-10T22:51:55.910Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "alibaba/happy-horse/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-04-24T18:10:56.231Z",
+    "description": "Generate 1080p video with synchronized native audio from a text prompt. Aspect ratios: 16:9, 9:16, 1:1, 4:3, 3:4. Duration: 3\u201315s.",
+    "display_name": "Happy Horse",
+    "group": {
+     "key": "happy-horse",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/alibaba/happy-horse/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "happy-horse",
+     ""
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a975556/O6OH_JWwjWGMR4ujnmQPC_b3d0863dc24748e28b1e44880d861185.jpg",
+    "updated_at": "2026-10-20T22:26:46.807Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/vidu/q3/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-01-31T07:32:31.870Z",
+    "description": "Vidu's latest Q3 pro models",
+    "display_name": "Vidu",
+    "group": {
+     "key": "Vidu Q3",
+     "label": "Text to Video "
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/vidu/q3/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8c9162/vH4Zl7noFCQBFqWM-eu9I_802e7d65387f44f0ae3eb0587b38422f.jpg",
+    "updated_at": "2026-10-20T22:37:47.715Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v3/4k/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-04-22T08:23:16.624Z",
+    "description": "Kling's Native 4K is a video generation model that directly outputs professional-grade 4K video in one step, eliminating the need for post-production upscaling",
+    "display_name": "Kling Video V3 Text to Video 4K",
+    "group": {
+     "key": "kling-v3",
+     "label": "Text to Video (4K)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v3/4k/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a970c17/m0f2ooX6jkF2UDw8yeU7w_0478d228dd9b4f58b26d5c833644465d.jpg",
+    "updated_at": "2026-12-19T03:23:26.550Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/c1/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-04-08T21:02:06.348Z",
+    "description": "Generate film-grade videos from text prompts with native audio, up to 1080p and 15 seconds, using PixVerse C1.",
+    "display_name": "PixVerse C1 Text To Video",
+    "group": {
+     "key": "pixverse-c1",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/c1/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video-generation",
+     "text-to-video",
+     "pixverse",
+     "cinematic",
+     "film",
+     "1080p",
+     "audio"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a957a29/F9h26mxs4zndIlypwPTV5_c4d0e69c4b514f5cb70075b8a5a6987c.jpg",
+    "updated_at": "2026-10-20T22:56:33.252Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "bytedance/seedance-2.0/us/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-09-15T16:58:14.090Z",
+    "description": "US hosted version of ByteDance's most advanced text-to-video model. Cinematic output with native audio, multi-shot editing, real-world physics, and director-level camera control.",
+    "display_name": "Seedance 2.0 US Text to Video",
+    "group": {
+     "key": "seedance-us",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/bytedance/seedance-2.0/us/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aaa8c18/G-pLPV2kcuJH5WkGAe6od.jpg",
+    "updated_at": "2026-11-23T03:23:15.898Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/hailuo-2.3/pro/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-27T13:05:46.983Z",
+    "description": "MiniMax Hailuo-2.3 Text To Video API (Pro, 1080p): Advanced text-to-video generation model with 1080p resolution",
+    "display_name": "MiniMax Hailuo 2.3 [Pro] (Text to Video)",
+    "group": {
+     "key": "hailuo-23",
+     "label": "Text To Video (pro)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/minimax/hailuo-2.3/pro/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/kangaroo/x_n_LT1ApmpYZnZw8sdNq_0147471d0d7e4bbba8780820dee6a3da.jpg",
+    "updated_at": "2026-04-21T17:52:04.297Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/vidu/q3/text-to-video/turbo",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-02-06T20:22:55.043Z",
+    "description": "Vidu's Q3 Turbo Model.",
+    "display_name": "Vidu",
+    "group": {
+     "key": "Vidu Q3",
+     "label": "Text to Video (Turbo)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/vidu/q3/text-to-video/turbo",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8d6e01/BMufnODRfLxM62qPgxeYS_fe39c8df0dd848f1bfc25a0710be1c1e.jpg",
+    "updated_at": "2026-10-20T22:37:50.369Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "blackforestlabs/flux-3/text-to-video/draft",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-08-04T02:53:20.458Z",
+    "description": "FLUX.3 is Black Forest Labs' frontier audio/video model. Generate fast, low-cost draft previews from a text prompt, with a reusable draft cache for full-quality enhancement.\n",
+    "display_name": "Flux 3 Text To Video Draft",
+    "group": {
+     "key": "flux-3-new-draft",
+     "label": "Text to Video Draft"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/blackforestlabs/flux-3/text-to-video/draft",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa4eec9/YRkVDI1WNJNET3ET9H26M.jpg",
+    "updated_at": "2026-10-21T15:16:16.333Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/v5/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-08-23T10:50:22.733Z",
+    "description": "Generate high quality video clips from text and image prompts using PixVerse v5",
+    "display_name": "PixVerse V5 Text To Video",
+    "group": {
+     "key": "pixverse-5",
+     "label": "Text to Video v5"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/v5/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/gallery/pixverse-v3.5.webp",
+    "updated_at": "2026-10-20T22:14:00.208Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/video-01",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2024-02-13T00:00:00.000Z",
+    "description": "Generate video clips from your prompts using MiniMax model",
+    "display_name": "MiniMax (Hailuo AI) Video 01",
+    "group": {
+     "key": "minimax-video",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "model_url": "https://fal.run/fal-ai/minimax/video-01",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "motion",
+     "transformation"
+    ],
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/gallery/red_clouds.jpg",
+    "updated_at": "2026-04-21T17:52:13.503Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-2.3-22b/distilled/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-03-14T02:08:28.493Z",
+    "description": "Generate video with audio from text using LTX-2.3 Distilled",
+    "display_name": "LTX-2.3 22B Distilled",
+    "group": {
+     "key": "ltx-2.3-22b-distilled",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltx-2.3-22b/distilled/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9289be/bEbjXj3FMaublu4e4WsLD__tmp_b006-ice--samurai-helm.jpg",
+    "training_endpoint_ids": [
+     "fal-ai/ltx23-video-trainer"
+    ],
+    "updated_at": "2026-10-20T22:10:19.066Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/o3/4k/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-04-22T08:27:30.591Z",
+    "description": "Kling's Native 4K is a video generation model that directly outputs professional-grade 4K video in one step, eliminating the need for post-production upscaling",
+    "display_name": "Kling Video",
+    "group": {
+     "key": "kling-o3",
+     "label": "Text to Video (4K)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/o3/4k/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lipsync"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9740a0/uJcikAkIJZE8L06x0HY5R_78d7451cfa254ef7bbd247305bc1b84c.jpg",
+    "updated_at": "2026-12-19T03:23:25.647Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "pixverse/v6/max/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-10-20T14:59:49.201Z",
+    "description": "Generate videos from text with PixVerse V6 Max, with optional audio and multi-clip generation.",
+    "display_name": "PixVerse V6 Max Text To Video",
+    "group": {
+     "key": "pixverse-v6-max",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/pixverse/v6/max/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a940489/sEtg0Kth_fWhHMR5MS664_222abe748d96461ba565ba860c3061d8.jpg",
+    "updated_at": "2026-12-22T00:36:40.703Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-video-13b-distilled",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-05-17T01:49:06.775Z",
+    "description": "Generate videos from prompts using LTX Video-0.9.7 13B Distilled and custom LoRA",
+    "display_name": "LTX Video-0.9.7 13B Distilled",
+    "group": {
+     "key": "ltx-video-13b-distilled",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltx-video-13b-distilled",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "ltx-video",
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/fal/Training-4.jpg",
+    "training_endpoint_ids": [
+     "fal-ai/ltx-video-trainer"
+    ],
+    "updated_at": "2026-10-20T22:34:20.078Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/longcat-video/distilled/text-to-video/720p",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-30T14:41:43.380Z",
+    "description": "Generate long videos in 720p/30fps from text using LongCat Video Distilled",
+    "display_name": "LongCat Video Distilled",
+    "group": {
+     "key": "longcat-distilled",
+     "label": "Text to Video (720p)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/longcat-video/distilled/text-to-video/720p",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/rabbit/Xh3L9IfiYFQpDx1WpQH8T_e0057041856c45b1ab31a267f8132455.jpg",
+    "updated_at": "2026-01-26T21:42:29.849Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/v4.5/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-05-15T15:48:45.845Z",
+    "description": "Generate high quality video clips from text and image prompts using PixVerse v4.5",
+    "display_name": "PixVerse V4.5 Text To Video",
+    "duration_estimate": 1,
+    "group": {
+     "key": "pixverse-45",
+     "label": "Text to Video v4.5"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/v4.5/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform"
+    ],
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/gallery/pixverse-v3.5.webp",
+    "updated_at": "2026-10-20T22:12:57.611Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/hailuo-02/pro/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-06-18T00:41:11.159Z",
+    "description": "MiniMax Hailuo-02 Text To Video API (Pro, 1080p): Advanced video generation model with 1080p resolution",
+    "display_name": "MiniMax Hailuo 02 [Pro] (Text to Video)",
+    "duration_estimate": 8,
+    "group": {
+     "key": "hailuo-02",
+     "label": "Text to Video (pro) "
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/minimax/hailuo-02/pro/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/fal/Upscale-2.jpg",
+    "updated_at": "2026-10-20T22:34:58.154Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/longcat-video/distilled/text-to-video/480p",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-28T23:29:22.398Z",
+    "description": "Generate long videos from text using LongCat Video Distilled",
+    "display_name": "LongCat Video Distilled",
+    "group": {
+     "key": "longcat-distilled",
+     "label": "Text to Video (480p)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/longcat-video/distilled/text-to-video/480p",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/zebra/wjjJyktF2Y8GLxCDR9XsW_11eea2cee7e94b67aa89b3fc28ee55e1.jpg",
+    "updated_at": "2026-01-26T21:42:31.218Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "heygen/avatar-6/identity-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-11-16T19:51:36.902Z",
+    "description": "HeyGen Avatar 6 generates a talking video of a stock HeyGen avatar speaking a text script in a selected HeyGen voice, or lip-synced to an uploaded audio file. Output is 1080p or 2K in 16:9, 9:16, 1:1, 4:5 or 5:4.",
+    "display_name": "HeyGen Avatar 6 Identity to Video",
+    "group": {
+     "key": "heygen-avatar-6",
+     "label": "Identity to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/heygen/avatar-6/identity-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "heygen",
+     "avatar",
+     "talking-avatar",
+     "lip-sync",
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab2bdab/zb7gk9DX4zdItYH-VPSWF_avatar6-identity-thumb.jpg",
+    "updated_at": "2026-11-25T03:23:38.561Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "heygen/avatar-6/turbo/identity-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-11-16T19:51:38.770Z",
+    "description": "HeyGen Avatar 6 Turbo, the lower-cost tier, generates a talking video of a stock HeyGen avatar speaking a text script in a selected HeyGen voice, or lip-synced to an uploaded audio file. Output is 1080p or 2K in 16:9, 9:16, 1:1, 4:5 or 5:4.",
+    "display_name": "HeyGen Avatar 6 Turbo Identity to Video",
+    "group": {
+     "key": "heygen-avatar-6",
+     "label": "Turbo Identity to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/heygen/avatar-6/turbo/identity-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "heygen",
+     "avatar",
+     "talking-avatar",
+     "lip-sync",
+     "text-to-video",
+     "turbo"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0ab2bdab/AR78lxxoYRWfYsQJQZRmm_avatar6-turbo-identity-thumb.jpg",
+    "updated_at": "2026-11-25T03:23:38.627Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/v5.5/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-12-01T16:59:49.183Z",
+    "description": "Generate high quality video clips from text and image prompts using PixVerse v5.5",
+    "display_name": "PixVerse V5.5 Text To Video",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/v5.5/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f92cc/poyvEi1p-X7BvVUUq5ZdG_qMPjpi2n.png",
+    "updated_at": "2026-12-09T22:31:16.307Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/video-01-live",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2024-12-16T00:00:00.000Z",
+    "description": "Generate video clips from your prompts using MiniMax model",
+    "display_name": "MiniMax (Hailuo AI) Video 01 Live",
+    "group": {
+     "key": "minimax-video",
+     "label": "Text to Video (Live)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "model_url": "https://fal.run/fal-ai/minimax/video-01-live",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "motion",
+     "transformation"
+    ],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/Fal_Visuals_V1_016.jpg",
+    "updated_at": "2026-04-21T17:52:15.277Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/heygen/v3/video-agent",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-04-16T14:17:14.120Z",
+    "description": "Generate videos with a single prompt. Describe what you want in plain text, and the agent handles avatar selection, scripting, scene composition - all in one. \n",
+    "display_name": "Heygen Video Agent",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/heygen/v3/video-agent",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a967e3d/nTk59cJwBYo_fP1nr7be0_580a3501e6ab43e3854f054f865c3642.jpg",
+    "updated_at": "2026-04-26T23:11:58.879Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/vidu/q2/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-22T16:40:07.242Z",
+    "description": "Use the latest Vidu Q2 models which much more better quality and control on your videos.",
+    "display_name": "Vidu",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/vidu/q2/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/kangaroo/ui3mJj8_Fmxg22mCDuesY_38c8acb860cf4072899ec0c062efcf9e.jpg",
+    "updated_at": "2026-10-20T22:37:13.564Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltxv-13b-098-distilled",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-07-17T03:01:15.578Z",
+    "description": "Generate long videos from prompts using LTX Video-0.9.8 13B Distilled and custom LoRA",
+    "display_name": "LTX-Video 13B 0.9.8 Distilled",
+    "duration_estimate": 1,
+    "group": {
+     "key": "ltx-video-13b-098",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltxv-13b-098-distilled",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "video",
+     "ltx-video",
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/fal/Training-4.jpg",
+    "updated_at": "2026-07-13T19:05:24.786Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-2.3-22b/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-03-14T01:49:44.949Z",
+    "description": "Generate video with audio from text using LTX-2.3",
+    "display_name": "LTX-2.3 22B",
+    "group": {
+     "key": "ltx-2.3-22b",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltx-2.3-22b/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9289be/SGtOOBIRqFPtmKPSmoNzE__tmp_avatar-v2.jpg",
+    "training_endpoint_ids": [
+     "fal-ai/ltx23-video-trainer"
+    ],
+    "updated_at": "2026-10-20T22:11:36.602Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/heygen/avatar5/digital-twin",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-05-17T23:23:57.673Z",
+    "description": "Create natural HeyGen Avatar V digital twin videos from text or audio, with lip-sync, optional backgrounds, captions, and MP4/WebM output.",
+    "display_name": "Heygen v5 Digital Twin",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/heygen/avatar5/digital-twin",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "avatar",
+     "digital-twin",
+     "talking-avatar",
+     "text-to-video",
+     "lip-sync",
+     "heygen",
+     "video-generation"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9aa011/vdGl5om9jDtRhB8kiH8LS_70badfd7deb047e1a3d8c0bf65609406.jpg",
+    "updated_at": "2026-10-20T22:31:40.264Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "minimax/h3/text-to-video/lora",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-08-02T23:26:20.888Z",
+    "description": "Generate video with synchronized audio from a text prompt using MiniMax H3; load a trained LoRA at adjustable strength to lock in style, character, or motion.",
+    "display_name": "MiniMax H3 Text to Video LoRA",
+    "group": {
+     "key": "hailuo-03-lora",
+     "label": "Text to Video LoRA"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/minimax/h3/text-to-video/lora",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "utility",
+     "editing"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa4c826/eJSEtWE-CowTbabIAcO5f.jpg",
+    "training_endpoint_ids": [
+     "minimax/h3/t2v/trainer"
+    ],
+    "updated_at": "2026-12-11T00:47:03.300Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kandinsky6-pro/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-10-05T12:44:36.136Z",
+    "description": "Kandinsky 6.0 Pro is Kandinsky Lab's flagship text-to-video model, generating high-resolution clips with cinematic motion and precise prompt adherence.",
+    "display_name": "Kandinsky 6.0 Pro",
+    "group": {
+     "key": "kandinsky6-pro",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kandinsky6-pro/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video",
+     "kandinsky",
+     "lightweight"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aad2929/Z9eM0SNw8Gulk3vXDU5K8.jpg",
+    "updated_at": "2026-10-26T09:45:43.643Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/longcat-video/text-to-video/720p",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-30T16:24:45.138Z",
+    "description": "Generate long videos in 720p/30fps from text using LongCat Video",
+    "display_name": "LongCat Video",
+    "group": {
+     "key": "longcat",
+     "label": "Text to Video (720p)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/longcat-video/text-to-video/720p",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/panda/yE1r-CAPmdJnlspqz6rJf_520c6560105249e1a1720c47f830c299.jpg",
+    "updated_at": "2026-01-26T21:42:29.128Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/kling-video/v1.6/standard/effects",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-03-06T00:00:00.000Z",
+    "description": "Generate video clips from your prompts using Kling 1.6 (std)",
+    "display_name": "Kling 1.6",
+    "duration_estimate": 6,
+    "group": {
+     "key": "kling-video-effects",
+     "label": "v1.6 Effects (std)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/kling-video/v1.6/standard/effects",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9f92d5/yDlKh1ALP5JpLxc3GNe_T_VNGQo4Bj.png",
+    "updated_at": "2026-12-22T03:23:26.814Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/v5.6/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-01-26T17:02:31.936Z",
+    "description": "Use the latest pixverse v5.6 model to turn your texts into amazing videos.",
+    "display_name": "PixVerse V5.6 Text To Video",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/v5.6/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a8bf630/B3GZjoCeMcK3mjcRg_gSU_cdbadbe8b3d84cd1a4bbfb2ef6f3675b.jpg",
+    "updated_at": "2026-12-22T00:39:31.465Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ovi",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-03T12:43:15.945Z",
+    "description": "A unified paradigm for audio-video generation",
+    "display_name": "Ovi Text to Video",
+    "group": {
+     "key": "ovi",
+     "label": "Text to video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ovi",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3.fal.media/files/lion/yU9aRgq2QMYK4eGH5mohA_2822a9b5892d46699e218791b207ae5c.jpg",
+    "updated_at": "2026-04-21T17:52:37.338Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/longcat-video/text-to-video/480p",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-10-30T14:50:01.405Z",
+    "description": "Generate long videos from text using LongCat Video",
+    "display_name": "LongCat Video",
+    "group": {
+     "key": "longcat",
+     "label": "Text to Video (480p)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/longcat-video/text-to-video/480p",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/penguin/rYYa2jpouP8HP5sofxQjq_194c767959414548bff2c3f04fedbe0f.jpg",
+    "updated_at": "2026-01-26T21:42:29.531Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "veed/fabric-1.0/text",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-12-12T15:22:12.764Z",
+    "description": "VEED Fabric 1.0 text-to-video API",
+    "display_name": "Fabric 1.0",
+    "group": {
+     "key": "fabric-1.0",
+     "label": "Text To Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/veed/fabric-1.0/text",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "lipsync",
+     "avatar",
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a860513/IhQfhGTiM994lkg1kPlOX_4836a8df5844488399dc1205ef3cc083.jpg",
+    "updated_at": "2026-11-19T00:10:16.050Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-2.3-quality/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-06-01T20:24:08.222Z",
+    "description": "Generate high-quality video with audio from text using LTX-2.3",
+    "display_name": "Ltx 2.3 Quality",
+    "group": {
+     "key": "ltx-2.3-quality",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltx-2.3-quality/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video",
+     "video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9c9702/fmggLmMmNhdfHCd7l0GpE_QYCC91lB.png",
+    "training_endpoint_ids": [
+     "fal-ai/ltx23-video-trainer"
+    ],
+    "updated_at": "2026-10-20T22:34:06.726Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/pixverse/v4/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-04-01T02:42:23.743Z",
+    "description": "Generate high quality video clips from text and image prompts using PixVerse v4",
+    "display_name": "PixVerse V4 Text To Video",
+    "duration_estimate": 1,
+    "group": {
+     "key": "pixverse",
+     "label": "Text to Video v4"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/pixverse/v4/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/gallery/pixverse-v3.5.webp",
+    "updated_at": "2026-10-20T22:13:25.361Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/vidu/q1/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-05-09T03:10:36.806Z",
+    "description": "Vidu Q1 Text to Video generates high-quality 1080p videos with exceptional visual quality and motion diversity",
+    "display_name": "Vidu Text to Video",
+    "group": {
+     "key": "vidu-q1",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/vidu/q1/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform"
+    ],
+    "thumbnail_url": "https://storage.googleapis.com/fal_cdn/fal/Upscale-1.jpeg",
+    "updated_at": "2026-04-27T03:35:06.506Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "veed/avatars/text-to-video",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-05-28T14:20:10.759Z",
+    "description": "Generate high-quality videos with UGC-like avatars from text",
+    "display_name": "Avatars",
+    "group": {
+     "key": "veed-avatars-1",
+     "label": "Text To Video"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/veed/avatars/text-to-video",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "lipsync",
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/gallery/veed_logo.webp",
+    "updated_at": "2026-11-19T00:10:34.258Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/heygen/avatar3/digital-twin",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-02-23T18:28:07.025Z",
+    "description": "Heygen Avatar V3 Model for Digital Twin",
+    "display_name": "Heygen",
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/heygen/avatar3/digital-twin",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "text-to-video"
+    ],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a90144d/5pYP_7oyKhCOtdFK_2sNY_d4a3e0b219364f3184738088b45b9fcf.jpg",
+    "updated_at": "2026-04-26T23:11:58.879Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/ltx-2.3-22b/text-to-video/lora",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2026-03-14T02:18:21.797Z",
+    "description": "Generate video with audio from text using LTX-2.3 and custom LoRA",
+    "display_name": "LTX-2.3 22B",
+    "group": {
+     "key": "ltx-2.3-22b",
+     "label": "Text to Video with LoRA"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "kind": "inference",
+    "license_type": "commercial",
+    "model_url": "https://fal.run/fal-ai/ltx-2.3-22b/text-to-video/lora",
+    "pinned": false,
+    "status": "active",
+    "tags": [],
+    "thumbnail_url": "https://v3b.fal.media/files/b/0a9289c7/bS0a9Lmjo40XfRJfTOEOX__tmp_b008-gold-spiral-stair.jpg",
+    "training_endpoint_ids": [
+     "fal-ai/ltx23-video-trainer"
+    ],
+    "updated_at": "2026-10-20T22:11:39.546Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  },
+  {
+   "endpoint_id": "fal-ai/minimax/video-01-director",
+   "metadata": {
+    "category": "text-to-video",
+    "date": "2025-02-11T00:00:00.000Z",
+    "description": "Generate video clips more accurately with respect to natural language descriptions and using camera movement instructions for shot control.",
+    "display_name": "MiniMax (Hailuo AI) Video 01 Director",
+    "group": {
+     "key": "minimax-video",
+     "label": "T2V-01 Director (Camera Control)"
+    },
+    "highlighted": false,
+    "is_favorited": null,
+    "model_url": "https://fal.run/fal-ai/minimax/video-01-director",
+    "pinned": false,
+    "status": "active",
+    "tags": [
+     "motion",
+     "transformation",
+     "camera-controls"
+    ],
+    "thumbnail_url": "https://storage.googleapis.com/falserverless/gallery/red_clouds.jpg",
+    "updated_at": "2026-04-21T17:52:14.021Z"
+   },
+   "replacement": null,
+   "retires_at": null
+  }
+ ],
+ "next_cursor": "Mg"
+}

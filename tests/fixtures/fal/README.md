@@ -1,0 +1,16 @@
+# fal recordings
+
+Recorded on 2026-12-22 from fal's public Platform API, with no key (the person agreed to these recordings).
+Use them for tests; never call fal from a test.
+
+| file | request |
+|---|---|
+| `models-page1.json` | `GET https://api.fal.ai/v1/models?limit=5` (has `next_cursor`, `has_more`) |
+| `models-page2.json` | the same with `cursor=Mg` |
+| `models-text-to-video.json` | `GET /v1/models?category=text-to-video&limit=100&status=active` |
+| `models-image-to-video.json` | `GET /v1/models?category=image-to-video&limit=100&status=active` |
+| `openapi-seedance-2.5-reference-to-video.json` | `GET /v1/models?endpoint_id=bytedance/seedance-2.5/reference-to-video&expand=openapi-3.0` (the input schema is the model's capabilities) |
+| `pricing-no-key-401.json` | `GET /v1/models/pricing?endpoint_id=fal-ai/flux/dev` without a key: 401, so prices need `FAL_KEY` |
+
+Not recorded yet: `/v1/models/pricing` with a key (prices), and the queue API (submit, status, result),
+which spends money.

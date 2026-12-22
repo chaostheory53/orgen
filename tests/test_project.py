@@ -15,6 +15,7 @@ def test_init_creates_layout_and_gitignore(tmp_path):
     assert cfg["name"] == "demo" and cfg["budget"] == {"project_usd": 8.0, "session_usd": 3.0}
     gi = (p.dir / ".gitignore").read_text().split()
     assert "gens/" in gi and "exports/" in gi
+    assert ".env" in gi  # keys live in the project's .env: a fresh git repo must never pick it up
 
 
 def test_init_refuses_existing(tmp_path):
