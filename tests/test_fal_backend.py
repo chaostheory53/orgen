@@ -529,3 +529,14 @@ def test_preflight_warns_about_inputs_a_fal_endpoint_cannot_take(tmp_path):
     assert "2 image reference(s) not sent" in text and "no_such_field" in text, text
     assert "draft" not in text
     assert not [c for c in pf.checks if "OpenRouter" in c.text]  # that warning is about OpenRouter's API
+
+
+@pytest.mark.parametrize("value", ["<your key>", "your-key-here", "xxx", "changeme"])
+def test_doctor_flags_a_key_that_is_still_a_placeholder(tmp_path, monkeypatch, capsys, value):
+    from orgen.cli import main
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-" + "a" * 40)
+    monkeypatch.setenv("FAL_KEY", value)
+    monkeypatch.chdir(tmp_path)
+    code = main(["doctor"])
+    out = capsys.readouterr().out
+    assert "✗ FAL_KEY looks like a placeholder" in out and value not in out and code == 1, out

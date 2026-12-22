@@ -46,6 +46,14 @@ from .pricing.quote import usd
 SETTING_NAMES = {"openrouter_key": "OPENROUTER_API_KEY", "fal_key": "FAL_KEY", "holder_url": "ORGEN_HOLDER_URL",
                  "holder_token": "ORGEN_HOLDER_TOKEN", "mcp_token": "ORGEN_MCP_TOKEN", "r2_bucket": "R2_BUCKET", "r2_public_base": "R2_PUBLIC_BASE"}
 LIMITS_STALE_DAYS = 60
+SECRET_FIELDS = ("openrouter_key", "fal_key", "holder_token", "mcp_token")
+PLACEHOLDERS = ("your", "changeme", "placeholder", "example", "xxx", "todo", "replace")
+
+
+def _placeholder(v: str) -> bool:
+    """A value left from an example: angle brackets, spaces, a stock word, or far too short for a key."""
+    low = v.lower()
+    return len(v) < 12 or any(c in v for c in "<> ") or any(w in low for w in PLACEHOLDERS)
 
 
 class Refused(Exception):
@@ -790,7 +798,13 @@ def gen_lines(project: Project, gen_id: str) -> list[str]:
 def cmd_doctor(a, ctx: Ctx) -> int:
     problems = 0
     for field, name in SETTING_NAMES.items():
-        present = getattr(ctx.settings, field) is not None
+        value = getattr(ctx.settings, field)
+        present = value is not None
+        secret = value.get_secret_value() if hasattr(value, "get_secret_value") else value
+        if present and field in SECRET_FIELDS and _placeholder(str(secret)):
+            ctx.say(f"✗ {name} looks like a placeholder, not a real key: put the key itself in .env")
+            problems += 1
+            continue
         ctx.say(f"{'✓' if present else '·'} {name} {'set' if present else 'not set'}")
     if ctx.settings.openrouter_key is None and ctx.settings.fal_key is None:  # at least one provider
         problems += 1
