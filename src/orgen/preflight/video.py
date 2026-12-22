@@ -39,14 +39,18 @@ def is_url(s: str) -> bool:
     return str(s).startswith("https://")
 
 
-PLACEHOLDERS = ("orgen-pick:", "orgen-out:")
+PLACEHOLDERS = ("orgen-pick:", "orgen-out:", "orgen-last:")
 
 
 def placeholder_detail(s: str) -> str | None:
     """Refs a workflow fills only after an earlier step runs (see plan.PICK): what to show instead of a size."""
-    for mark, what in (("orgen-pick:", "after the pick of"), ("orgen-out:", "every output of")):
+    for mark, what in (("orgen-pick:", "after the pick of"), ("orgen-out:", "every output of"),
+                       ("orgen-last:", "the last frame of the pick of")):
         if str(s).startswith(mark):
-            return f"{what} {s[len(mark):]}"
+            sid, _, idx = s[len(mark):].partition("#")
+            if idx:
+                return f"output {idx} of {sid}" if mark == "orgen-out:" else f"{what} {sid} (item {idx})"
+            return f"{what} {sid}"
     return None
 
 

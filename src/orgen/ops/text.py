@@ -83,3 +83,47 @@ def plan_text(project: Project, req: TextRequest, caps: ChatCaps, *, ceiling_usd
     return Step(id=req.id, kind="text", request=req, res=None, takes=[Take(n=1, seed=None)], refs=[], checks=checks,
                 warnings=[], quote=q, inputs_sha={},
                 ceiling_usd=ceiling_usd if q.total is None or q.confidence == "unknown" else None, caps=caps)
+
+
+def load_shots(path) -> list[Shot]:
+    """A shots.json (`{"shots": [{"prompt", "camera"}]}`), as written by the text op or by a person."""
+    from pathlib import Path
+    try:
+        data = json.loads(Path(path).read_text())
+    except (OSError, ValueError) as e:
+        raise ValueError(f"cannot read the shot list {path}: {type(e).__name__}") from None
+    raw = data.get("shots") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        raise ValueError(f'{path} has no "shots" list')
+    out = []
+    for i, s in enumerate(raw, 1):
+        if not isinstance(s, dict) or not str(s.get("prompt") or "").strip():
+            raise ValueError(f"{path}: shot {i} has no prompt")
+        out.append(Shot(prompt=str(s["prompt"]).strip(), camera=str(s.get("camera") or "").strip()))
+    return out
+
+
+def shot_text(shot: Shot, project=None) -> str:
+    """`{shot}`: the shot's prompt, then its camera move's words."""
+    from ..presets import camera_prompt
+    try:
+        cam = camera_prompt(shot.camera, project) if shot.camera else ""
+    except KeyError:
+        cam = ""
+    return f"{shot.prompt} {cam}".strip()
+
+
+def shots_text(shots: list[Shot]) -> str:
+    """`{shots}`: every shot, numbered."""
+    return " ".join(f"{i}. {s.prompt}" + (f" ({s.camera})" if s.camera else "") for i, s in enumerate(shots, 1))
+
+
+def fill_shots(prompt: str, shots: list[Shot], n: int | None, project=None, where: str = "the shot list") -> str:
+    """Fill {shots} and {shot} (shot n). Raises ValueError when the list is too short."""
+    if "{shot}" in prompt:
+        if n is None or n > len(shots):
+            raise ValueError(f"{where} has {len(shots)} shot(s); shot {n} is needed")
+        prompt = prompt.replace("{shot}", shot_text(shots[n - 1], project))
+    if "{shots}" in prompt:
+        prompt = prompt.replace("{shots}", shots_text(shots))
+    return prompt

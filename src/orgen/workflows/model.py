@@ -1,6 +1,7 @@
 """A workflow: the person's own JSON (copied from a template, then edited freely). Data only, no logic:
 `in` and `params` values are references (`inputs.<slot>`, `<step>.outputs`, `<step>.picked`,
-`<step>.picked.seed`, `each`) or literals, and prompts fill `{slot}` placeholders."""
+`<step>.picked.seed`, `each`, and `<ref>[each]` for item n of a list in copy n) or literals, and prompts
+fill `{slot}` placeholders."""
 from __future__ import annotations
 
 import re
@@ -10,16 +11,18 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..model import safe_id
 
-OPS = ("image", "video", "critique", "export")
+OPS = ("image", "video", "critique", "export", "speech", "music", "transcribe", "text", "split")
 COPY = re.compile(r"^(.+)-(\d+)$")
-STEP_REF = re.compile(r"^([\w.@-]+?)\.(outputs|picked|picked\.seed)$")
+STEP_REF = re.compile(r"^([\w.@-]+?)\.(outputs|picked|picked\.seed)(\[each\])?$")
+INPUT_EACH = re.compile(r"^inputs\.(\w+)\[each\]$")
 SLOT = re.compile(r"\{(\w+)\}")
 PRESET_SLOTS = {"camera", "style"}
+SHOT_SLOTS = {"shot", "shots"}  # filled from a shot list (params.shots)
 
 
 class Slot(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["image", "video", "audio", "text", "number"]
+    kind: Literal["image", "video", "audio", "text", "number", "file"]
     many: bool = False
     optional: bool = False
     default: Any = None
@@ -29,13 +32,20 @@ class Slot(BaseModel):
 class WStep(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
     id: str
-    op: Literal["image", "video", "critique", "export"]
+    op: Literal["image", "video", "critique", "export", "speech", "music", "transcribe", "text", "split"]
     in_: dict[str, Any] = Field(default_factory=dict, alias="in")
     params: dict[str, Any] = {}
     pick: bool = False
     for_each: str | None = None
+    repeat: str | None = None  # inputs.<number>: that many copies, `each` = 1…N
+    chain: bool = False  # repeat + video: copy n starts on the last frame of copy n−1's pick
     when_missing: str | None = None
+    only_if: str | None = None  # inputs.<optional slot>: left out when that input is empty
     optional: bool = False
+
+    @property
+    def copies(self) -> bool:
+        return self.for_each is not None or self.repeat is not None
 
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
@@ -57,7 +67,7 @@ class Workflow(BaseModel):
     def base_of_copy(self, sid: str) -> tuple[WStep | None, int | None]:
         """A for_each step whose copy n is named sid (stills-1 → stills, 1), whatever else is named sid."""
         m = COPY.match(sid)
-        if m and (st := self.step(m.group(1))) is not None and st.for_each is not None and int(m.group(2)) >= 1:
+        if m and (st := self.step(m.group(1))) is not None and st.copies and int(m.group(2)) >= 1:
             return st, int(m.group(2))
         return None, None
 
@@ -68,19 +78,26 @@ class Workflow(BaseModel):
         return (st, None) if st is not None else self.base_of_copy(sid)
 
 
-Ref = tuple  # ("input", slot) | ("each",) | ("step", id, "outputs" | "picked" | "picked.seed") | ("literal", value)
+Ref = tuple  # ("input", slot[, "each"]) | ("each",) | ("step", id, "outputs" | "picked" | "picked.seed"[, "each"])
+#              | ("literal", value)
 
 
 def parse_ref(v: Any) -> Ref:
     if isinstance(v, str):
         if v == "each":
             return ("each",)
+        if m := INPUT_EACH.match(v):
+            return ("input", m.group(1), "each")
         if v.startswith("inputs."):
             return ("input", v[len("inputs."):])
         m = STEP_REF.match(v)
         if m and not v.startswith(("http://", "https://")) and "/" not in v:
-            return ("step", m.group(1), m.group(2))
+            return ("step", m.group(1), m.group(2)) + (("each",) if m.group(3) else ())
     return ("literal", v)
+
+
+def indexed(r: Ref) -> bool:
+    return len(r) > 0 and r[-1] == "each" and r[0] in ("input", "step")
 
 
 def refs_in(value: Any) -> list[Ref]:

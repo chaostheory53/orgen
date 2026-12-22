@@ -18,10 +18,11 @@ from ..catalog.image import ImageEndpoint, find_image_caps
 from ..catalog.video import find_video_caps
 from ..hosting.base import Host
 from ..media import sha256_file
-from ..model import Check, ImageRequest, Ref, VideoRequest
+from ..media import grid_layout
+from ..model import Check, ImageRequest, MusicRequest, Ref, SpeechRequest, TextRequest, TranscribeRequest, VideoRequest
 from ..ops.image import plan_image_step
 from ..ops.video import plan_video_step
-from ..plan import OUT, PICK, CritiqueRequest, LocalRequest, Plan, Step, Take, is_placeholder, new_plan_id, \
+from ..plan import LAST, OUT, PICK, CritiqueRequest, LocalRequest, Plan, Step, Take, is_placeholder, new_plan_id, \
     refresh_inputs_sha
 from ..preflight.video import is_url
 from ..presets import camera_prompt, load_style
@@ -29,12 +30,13 @@ from ..pricing.chat import critique_checks, price_critique
 from ..pricing.quote import Quote, QuoteLine
 from ..project import Project
 from .check import MAX_FOR_EACH, check_workflow, order
-from .model import SLOT, Workflow, WStep, parse_ref, slot_name
+from .model import SLOT, Workflow, WStep, indexed, parse_ref, slot_name
 
-MEDIA = ("image", "video", "audio")
+MEDIA = ("image", "video", "audio", "file")
 VIDEO_LISTS = ("videos", "images", "audios")
 VIDEO_FRAMES = ("first_frame", "last_frame")
-STEP_PARAMS = {"model", "prompt", "takes", "qa_guide", "ceiling_usd", "seed"}
+STEP_PARAMS = {"model", "prompt", "takes", "qa_guide", "ceiling_usd", "seed", "shots", "count"}
+REPEAT_MAX = 50
 
 
 def _empty(v: Any) -> bool:
@@ -131,6 +133,9 @@ class _Expander:
         self.models, self.endpoints_for, self.host, self.ceiling_usd = models, endpoints_for, host, ceiling_usd
         self.instances: dict[str, list[Step]] = {}
         self.provided: dict[str, list[str]] = {}
+        self.dropped: set[str] = set()  # only_if steps left out
+        self.notes: list[str] = []
+        self.idx: int | None = None  # the copy being built (1-based), for [each]
 
     # values ---------------------------------------------------------------------------------------
     def value(self, v: Any, item: Any, st: WStep) -> Any:
@@ -146,22 +151,51 @@ class _Expander:
         if r[0] == "each":
             return item
         if r[0] == "input":
-            return self.inputs.get(r[1])
+            got = self.inputs.get(r[1])
+            return self.nth(got if isinstance(got, list) else [got], v, st) if indexed(r) else got
         sid, what = r[1], r[2]
         base, copy = self.wf.base(sid)
         sid = base.id if base is not None else sid
-        if sid in self.skip:
-            raise ValueError(f"step {st.id} uses {r[1]}.{what}, but {sid} is skipped")
+        if sid in self.skip or sid in self.dropped:
+            if st.op == "export":
+                return []  # an export of a step left out exports nothing for it
+            raise ValueError(f"step {st.id} uses {r[1]}.{what}, but {sid} is "
+                             f"{'skipped' if sid in self.skip else 'left out'}")
         if what == "picked.seed":
             return None  # bound at run time from the picked take (Step.seed_from)
         mark = PICK if what == "picked" else OUT
-        got = list(self.provided[sid]) if sid in self.provided else [f"{mark}{s.id}" for s in self.instances[sid]]
+        provided = sid in self.provided
+        got = list(self.provided[sid]) if provided else [f"{mark}{s.id}" for s in self.instances[sid]]
+        if indexed(r) and copy is None:
+            if provided or len(got) > 1:
+                return self.nth(got, v, st)
+            return f"{got[0]}#{self.idx}"  # item n of one step's outputs: known after it runs
         if copy is None:
             return got
         if copy > len(got):
             raise ValueError(f"step {st.id} uses {r[1]}.{what}, but {sid} has {len(got)} "
                              f"cop{'y' if len(got) == 1 else 'ies'}: there is no {r[1]}")
         return got[copy - 1]
+
+    def nth(self, items: list, ref: str, st: WStep):
+        if self.idx is None or self.idx > len(items):
+            raise ValueError(f"step {st.id}: {ref} has no item {self.idx} (it has {len(items)})")
+        return items[self.idx - 1]
+
+    def shots(self, st: WStep) -> tuple[list | None, str | None]:
+        """The shot list a step's prompt fills from: (shots now, None) when the file is known at plan time,
+        (None, step id) when it is picked later."""
+        if not st.params.get("shots"):
+            return None, None
+        got = self.value(st.params["shots"], None, st)
+        got = got if isinstance(got, list) else [got]
+        if len(got) != 1:
+            raise ValueError(f"step {st.id}: params.shots must name one shot list, got {len(got)}")
+        src = got[0]
+        if is_placeholder(src):
+            return None, src.split(":", 1)[1].split("#")[0]
+        from ..ops.text import load_shots
+        return load_shots(self.project.root / src), None
 
     def deps(self, st: WStep) -> list[str]:
         out: list[str] = []
@@ -183,8 +217,10 @@ class _Expander:
         r = parse_ref(st.params.get("seed"))
         return r[1] if r[0] == "step" and r[2] == "picked.seed" else None
 
-    def prompt(self, st: WStep, item: Any, sends_video: bool) -> str:
-        text = self.value(st.params.get("prompt", ""), item, st)
+    def prompt(self, st: WStep, item: Any, sends_video: bool, key: str = "prompt") -> str:
+        text = self.value(st.params.get(key, ""), item, st)
+        if text is None:
+            text = ""
         values = {k: str(v) for k, v in self.inputs.items()
                   if self.wf.inputs[k].kind in ("text", "number") and v is not None}
         move = self.inputs.get("camera_move")
@@ -194,8 +230,28 @@ class _Expander:
             values["camera"] = camera_prompt(move, self.project) if move else ""
         style = self.inputs.get("style")
         values["style"] = load_style(style, self.project).prompt if style else ""
+        if st.params.get("count") is not None:
+            n = self.value(st.params["count"], item, st)
+            if isinstance(n, (int, float)) and n >= 1:
+                rows, cols = grid_layout(int(n))
+                values["grid"] = f"{cols}×{rows}"
         filled = SLOT.sub(lambda m: values.get(m.group(1), m.group(0)), str(text))
+        shots, _ = self.shots(st)
+        if shots is not None:
+            from ..ops.text import fill_shots
+            want = max(self.idx or 0, int(self.value(st.params.get("count"), item, st) or 0)
+                       if "{shots}" in filled else 0)
+            if want > len(shots):
+                raise ValueError(f"step {st.id}: the shot list has {len(shots)} shot(s); {want} are needed")
+            filled = fill_shots(filled, shots, self.idx, self.project, where=f"step {st.id}'s shot list")
         return re.sub(r"\s+", " ", filled).strip()
+
+    def late_shots(self, st: WStep, step: Step) -> None:
+        """A prompt that fills from a shot list picked later: bound at run time (R7)."""
+        _, sid = self.shots(st)
+        if sid is not None:
+            step.shots_from = sid
+            step.shot_n = self.idx if st.repeat is not None else None
 
     def extra(self, st: WStep, item: Any, fields: dict) -> dict:
         out = {}
@@ -237,6 +293,7 @@ class _Expander:
             eps = []
         step = plan_image_step(self.project, req, caps, eps, takes=int(st.params.get("takes", 1)),
                                ceiling_usd=st.params.get("ceiling_usd", self.ceiling_usd), unavailable=unavailable)
+        self.late_shots(st, step)
         if self.wf.rules.get("structure_must_be_original"):
             step.checks += self.structure_checks(step)
         return step
@@ -278,6 +335,8 @@ class _Expander:
                     fields[k] = items[0]
             else:
                 fields[k] = items
+        if st.chain and self.idx is not None and self.idx > 1:
+            fields["first_frame"] = f"{LAST}{st.id}-{self.idx - 1}"  # where the picked copy n−1 ends
         seed_from = self.seed_from(st)
         seed = None if seed_from else self.value(st.params.get("seed"), item, st)
         req = VideoRequest(id=sid, model=model, prompt=self.prompt(st, item, bool(fields.get("videos"))), **fields,
@@ -297,6 +356,85 @@ class _Expander:
                                                                  f"take's seed will not be sent"))
         guide = self.value(st.params.get("qa_guide"), item, st)
         step.qa_guide = guide if isinstance(guide, str) and guide else None
+        self.late_shots(st, step)
+        return step
+
+    def text(self, st: WStep, sid: str, item: Any) -> Step:
+        from ..ops.text import TEXT_CEILING, plan_text
+        from ..presets import list_presets
+        model = self.model(st, "text")
+        raw = next((m for m in self.models.get("chat", []) if m.get("id") == model), None)
+        if raw is None:
+            raise ValueError(f"step {st.id}: unknown chat model {model!r}: run `orgen models --kind chat`")
+        count = self.value(st.params.get("count"), item, st)
+        if isinstance(count, bool) or not isinstance(count, (int, float)):
+            raise ValueError(f"step {st.id}: params.count must be a number")
+        req = TextRequest(id=sid, model=model, brief=str(self.value(st.params.get("brief"), item, st) or ""),
+                          count=int(count), camera_moves=[n for n, _, _ in list_presets("camera", self.project)],
+                          max_tokens=int(st.params.get("max_tokens", 1500)))
+        return plan_text(self.project, req, chat_caps(raw),
+                         ceiling_usd=float(st.params.get("ceiling_usd", TEXT_CEILING)))
+
+    def music(self, st: WStep, sid: str, item: Any) -> Step:
+        from ..catalog.audio import find_music_caps
+        from ..ops.audio import MUSIC_CEILING, plan_music
+        model = self.model(st, "music")
+        try:
+            caps = find_music_caps(self.models.get("chat", []), model)
+        except KeyError as e:
+            raise ValueError(f"step {st.id}: {e.args[0]}") from None
+        secs = self.value(st.params.get("seconds"), item, st)
+        req = MusicRequest(id=sid, model=model, prompt=self.prompt(st, item, False),
+                           seconds=int(secs) if isinstance(secs, (int, float)) and not isinstance(secs, bool) else None)
+        return plan_music(self.project, req, caps, takes=int(st.params.get("takes", 1)),
+                          ceiling_usd=float(st.params.get("ceiling_usd", MUSIC_CEILING)))
+
+    def speech(self, st: WStep, sid: str, item: Any) -> Step:
+        from ..catalog.audio import find_speech_caps
+        from ..ops.audio import SPEECH_CEILING, plan_speech
+        model = self.model(st, "speech")
+        try:
+            caps = find_speech_caps(self.models.get("speech", []), self.models.get("speech_listing", []), model)
+        except KeyError as e:
+            raise ValueError(f"step {st.id}: {e.args[0]}") from None
+        extra = {k: v for k in ("voice", "format", "speed", "instructions")
+                 if not _empty(v := self.value(st.params.get(k), item, st))}
+        req = SpeechRequest(id=sid, model=model, text=self.prompt(st, item, False, key="text"), **extra)
+        return plan_speech(self.project, req, caps, takes=int(st.params.get("takes", 1)),
+                           ceiling_usd=float(st.params.get("ceiling_usd", SPEECH_CEILING)))
+
+    def transcribe(self, st: WStep, sid: str, item: Any) -> Step:
+        from ..catalog.audio import find_stt_caps
+        from ..ops.audio import TRANSCRIBE_CEILING, plan_transcribe
+        model = self.model(st, "transcribe")
+        try:
+            caps = find_stt_caps(self.models.get("stt", []), self.models.get("stt_listing", []), model)
+        except KeyError as e:
+            raise ValueError(f"step {st.id}: {e.args[0]}") from None
+        src = self.value(st.in_.get("source"), item, st)
+        src = [x for x in (src if isinstance(src, list) else [src]) if not _empty(x)]
+        if len(src) != 1:
+            raise ValueError(f"step {st.id}: in.source must be one audio file, got {len(src)}")
+        lang = self.value(st.params.get("language"), item, st)
+        req = TranscribeRequest(id=sid, model=model, source=src[0], language=lang or None,
+                                diarize=bool(st.params.get("diarize", False)))
+        return plan_transcribe(self.project, req, caps, host=self.host,
+                               ceiling_usd=float(st.params.get("ceiling_usd", TRANSCRIBE_CEILING)))
+
+    def split(self, st: WStep, sid: str, item: Any) -> Step:
+        grid = self.value(st.in_.get("grid"), item, st)
+        grid = [x for x in (grid if isinstance(grid, list) else [grid]) if not _empty(x)]
+        if len(grid) != 1:
+            raise ValueError(f"step {st.id}: in.grid must be one image, got {len(grid)}")
+        count = self.value(st.params.get("count"), item, st)
+        if isinstance(count, bool) or not isinstance(count, (int, float)) or not 1 <= count <= REPEAT_MAX:
+            raise ValueError(f"step {st.id}: params.count must be a number 1–{REPEAT_MAX}")
+        rows, cols = grid_layout(int(count))
+        req = LocalRequest(id=sid, op="split", inputs={"grid": grid}, layout=f"{rows}x{cols}", count=int(count))
+        step = Step(id=sid, kind="local", request=req, res=None, takes=[Take(n=1, seed=None)], refs=[],
+                    checks=[Check(status="ok", text=f"cut the grid into {int(count)} panels ({cols}×{rows}), here")],
+                    warnings=[], quote=_free_quote("runs here, free"), inputs_sha={})
+        step.inputs_sha = refresh_inputs_sha(step, self.project.root)
         return step
 
     def critique(self, st: WStep, sid: str, item: Any) -> Step:
@@ -358,6 +496,10 @@ class _Expander:
             st = self.wf.step(sid)
             if sid in self.skip:
                 continue
+            if st.only_if and _empty(self.inputs.get(slot_name(st.only_if))):
+                self.dropped.add(sid)
+                self.notes.append(f"{sid}: left out (no {slot_name(st.only_if)})")
+                continue
             slot = slot_name(st.when_missing)
             if slot and not _empty(self.inputs.get(slot)):
                 steps.append(self.provided_step(st, slot))
@@ -369,16 +511,27 @@ class _Expander:
                     raise ValueError(f"step {st.id}: for_each over {len(items)} items: at most {MAX_FOR_EACH}")
                 if not items:
                     raise ValueError(f"step {st.id}: for_each over {st.for_each}, which is empty")
+            if st.repeat:
+                n = self.inputs.get(slot_name(st.repeat))
+                if isinstance(n, bool) or not isinstance(n, (int, float)) or n != int(n) or not 1 <= n <= REPEAT_MAX:
+                    raise ValueError(f"step {st.id}: repeat {st.repeat} is {n!r}: it must be a whole number "
+                                     f"1–{REPEAT_MAX}")
+                items = list(range(1, int(n) + 1))
             self.literal_paths(st)
             made = []
+            build = {"image": self.image, "video": self.video, "critique": self.critique, "export": self.export,
+                     "text": self.text, "music": self.music, "speech": self.speech, "transcribe": self.transcribe,
+                     "split": self.split}[st.op]
             for i, item in enumerate(items, 1):
-                iid = f"{st.id}-{i}" if st.for_each else st.id
-                build = {"image": self.image, "video": self.video, "critique": self.critique,
-                         "export": self.export}[st.op]
+                self.idx = i if st.copies else None
+                iid = f"{st.id}-{i}" if st.copies else st.id
                 step = build(st, iid, item)
                 step.depends_on = self.deps(st)
+                if st.chain and i > 1:
+                    step.depends_on.append(f"{st.id}-{i - 1}")
                 step.pick = st.pick
                 made.append(step)
+            self.idx = None
             self.instances[st.id] = made
             steps += made
         return steps
@@ -398,7 +551,8 @@ def expand(project: Project, wf: Workflow, inputs: dict, *, skip: set[str] | fro
         if not st.optional:
             raise ValueError(f"{sid} is not optional: only steps marked `optional: true` can be skipped")
     resolved = resolve_inputs(project, wf, inputs)
-    steps = _Expander(project, wf, resolved, set(skip), models, endpoints_for, host, ceiling_usd).run()
+    ex = _Expander(project, wf, resolved, set(skip), models, endpoints_for, host, ceiling_usd)
+    steps = ex.run()
     digest = hashlib.sha256(wf.model_dump_json(by_alias=True).encode()).hexdigest()[:12]
     return Plan(id=new_plan_id(wf.name), workflow=f"{wf.name}@{digest}", steps=steps,
-                created=datetime.now(timezone.utc))
+                created=datetime.now(timezone.utc), notes=ex.notes)

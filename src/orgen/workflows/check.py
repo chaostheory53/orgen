@@ -3,7 +3,7 @@ writes nothing."""
 from __future__ import annotations
 
 from ..model import Check
-from .model import PRESET_SLOTS, SLOT, Workflow, WStep, parse_ref, refs_in, slot_name, step_deps
+from .model import PRESET_SLOTS, SHOT_SLOTS, SLOT, Workflow, WStep, indexed, parse_ref, refs_in, slot_name, step_deps
 
 MAX_FOR_EACH = 50
 
@@ -20,8 +20,10 @@ def _refs(wf: Workflow, st: WStep) -> list[Check]:
                 if r[0] == "input" and r[1] not in wf.inputs:
                     out.append(_bad(f"step {st.id}: {where}.{key} refers to inputs.{r[1]}, which the workflow does "
                                     f"not declare (inputs: {', '.join(wf.inputs) or 'none'})"))
-                elif r[0] == "each" and st.for_each is None:
-                    out.append(_bad(f"step {st.id}: {where}.{key} uses `each` but the step has no for_each"))
+                elif r[0] == "each" and not st.copies:
+                    out.append(_bad(f"step {st.id}: {where}.{key} uses `each` but the step has no for_each or repeat"))
+                if indexed(r) and not st.copies:
+                    out.append(_bad(f"step {st.id}: {where}.{key} uses [each] outside a repeat or for_each step"))
                 elif r[0] == "step":
                     src, _ = wf.base(r[1])
                     if src is None:
@@ -35,34 +37,52 @@ def _refs(wf: Workflow, st: WStep) -> list[Check]:
     return out
 
 
+NEEDS = {"image": ("params", "prompt"), "video": ("params", "prompt"), "music": ("params", "prompt"),
+         "speech": ("params", "text"), "text": ("params", "brief"), "transcribe": ("in", "source")}
+
+
 def _needs(wf: Workflow, st: WStep) -> list[Check]:
     out: list[Check] = []
-    if st.op in ("image", "video"):
+    if st.op in NEEDS:
         if not (st.params.get("model") or wf.defaults.get(f"{st.op}_model")):
             out.append(_bad(f"step {st.id}: no model (set params.model, or defaults.{st.op}_model)"))
-        if not st.params.get("prompt"):
-            out.append(_bad(f"step {st.id}: no prompt (params.prompt)"))
+        where, key = NEEDS[st.op]
+        if not (st.params if where == "params" else st.in_).get(key):
+            out.append(_bad(f"step {st.id}: no {key} ({where}.{key})"))
+        if st.op == "text" and not st.params.get("count"):
+            out.append(_bad(f"step {st.id}: a shot list needs params.count (e.g. inputs.shot_count)"))
+    elif st.op == "split" and not st.in_.get("grid"):
+        out.append(_bad(f"step {st.id}: split needs in.grid (e.g. board.picked)"))
     elif st.op == "critique":
         if not st.in_.get("subject"):
             out.append(_bad(f"step {st.id}: a critique needs in.subject (e.g. draft.outputs)"))
         else:
             r = parse_ref(st.in_["subject"])
             src, copy = wf.base(r[1]) if r[0] == "step" else (None, None)
-            if src is not None and (copy is not None or src.for_each is not None or src.when_missing is not None):
+            if src is not None and (copy is not None or src.copies or src.when_missing is not None):
                 out.append(_bad(f"step {st.id}: a critique needs the outputs of one step that is always generated "
                                 f"(not a for_each or when_missing step): {st.in_['subject']}"))
     seed = parse_ref(st.params.get("seed"))
     if seed[0] == "step" and seed[2] == "picked.seed":
         src, copy = wf.base(seed[1])
-        if src is not None and (copy is not None or src.for_each is not None):
-            out.append(_bad(f"step {st.id}: takes its seed from {seed[1]}, which has a for_each: take it from "
-                            "a single step's pick (e.g. draft.picked.seed)"))
+        if src is not None and (copy is not None or src.copies):
+            out.append(_bad(f"step {st.id}: takes its seed from {seed[1]}, which has a for_each or repeat: take "
+                            "it from a single step's pick (e.g. draft.picked.seed)"))
     elif st.op == "export" and not st.in_:
         out.append(_bad(f"step {st.id}: an export needs at least one input (e.g. final.outputs)"))
     prompt = st.params.get("prompt")
     if isinstance(prompt, str):
         for name in SLOT.findall(prompt):
-            if name not in wf.inputs and name not in PRESET_SLOTS:
+            if name in SHOT_SLOTS:
+                if not st.params.get("shots"):
+                    out.append(_bad(f"step {st.id}: the prompt uses {{{name}}} but has no params.shots "
+                                    "(e.g. shotlist.picked)"))
+                elif name == "shot" and st.repeat is None:
+                    out.append(_bad(f"step {st.id}: the prompt uses {{shot}}, which needs a repeat step"))
+            elif name == "grid":
+                if not st.params.get("count"):
+                    out.append(_bad(f"step {st.id}: the prompt uses {{grid}} but has no params.count"))
+            elif name not in wf.inputs and name not in PRESET_SLOTS:
                 out.append(_bad(f"step {st.id}: the prompt uses {{{name}}}, which is neither an input nor "
                                 f"{{camera}} / {{style}}"))
     return out
@@ -81,6 +101,25 @@ def _slots(wf: Workflow, st: WStep) -> list[Check]:
         slot = wf.inputs.get(name)
         if slot is None or not slot.optional:
             out.append(_bad(f"step {st.id}: when_missing {name} must name an optional input"))
+    if st.repeat is not None:
+        slot = wf.inputs.get(slot_name(st.repeat))
+        if not st.repeat.startswith("inputs.") or slot is None or slot.kind != "number":
+            out.append(_bad(f"step {st.id}: repeat {st.repeat} must name a number input (inputs.<slot>)"))
+        if st.for_each is not None:
+            out.append(_bad(f"step {st.id}: a step takes repeat or for_each, not both"))
+    if st.chain:
+        if st.repeat is None:
+            out.append(_bad(f"step {st.id}: chain needs repeat (copy n starts where copy n−1 ends)"))
+        if st.op != "video":
+            out.append(_bad(f"step {st.id}: chain works only on video steps"))
+        elif not st.pick:
+            out.append(_bad(f"step {st.id}: chain needs `pick: true` (copy n starts on the picked take of n−1)"))
+    if st.only_if is not None:
+        slot = wf.inputs.get(slot_name(st.only_if))
+        if not st.only_if.startswith("inputs.") or slot is None or not slot.optional:
+            out.append(_bad(f"step {st.id}: only_if {st.only_if} must name an optional input"))
+        if not st.optional:
+            out.append(_bad(f"step {st.id}: only_if needs `optional: true`"))
     return out
 
 

@@ -24,10 +24,20 @@ from .pricing.quote import Quote
 
 PICK = "orgen-pick:"  # a ref that exists only after a person picks among a step's takes
 OUT = "orgen-out:"  # every output of every take of a step, known after it runs
+LAST = "orgen-last:"  # the last frame of the picked take of a video step (a chain)
+MARKS = (PICK, OUT, LAST)
 
 
 def is_placeholder(src: str) -> bool:
-    return isinstance(src, str) and src.startswith((PICK, OUT))
+    return isinstance(src, str) and src.startswith(MARKS)
+
+
+def ph_target(src: str) -> tuple[str, str, int | None]:
+    """(mark, step id, 1-based index or None) of a placeholder: `orgen-out:panels#3` → (OUT, "panels", 3)."""
+    mark = next(m for m in MARKS if src.startswith(m))
+    rest = src[len(mark):]
+    sid, _, idx = rest.partition("#")
+    return mark, sid, int(idx) if idx.isdigit() else None
 
 
 class CritiqueRequest(BaseModel):
@@ -47,9 +57,11 @@ class LocalRequest(BaseModel):
     kind: Literal["local"] = "local"
     id: str
     model: str = "orgen"
-    op: Literal["export", "provided"]
+    op: Literal["export", "provided", "split"]
     inputs: dict[str, list[str]] = {}
     origin: str | None = None  # provided: what the files are, e.g. "origin ai, made with agy"
+    layout: str | None = None  # split: "ROWSxCOLS" of the grid
+    count: int | None = None  # split: how many panels to keep, row by row
 
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
@@ -86,6 +98,8 @@ class Step(BaseModel):
     source: Literal["generated", "provided"] = "generated"
     seed_from: str | None = None  # take the seed of the take picked in that step (bound at run time)
     qa_guide: str | None = None  # video steps: the guide the QA sheet and drift score compare against
+    shots_from: str | None = None  # fill {shot} / {shots} from the shot list picked in that step (at run time)
+    shot_n: int | None = None  # which shot {shot} is: copy n of a repeat step
     bound: dict = {}  # files and seeds bound to placeholders after picks: not hashed
 
     @property
@@ -121,6 +135,7 @@ class Plan(BaseModel):
     steps: list[Step]
     created: datetime
     status: Literal["draft", "approved", "running", "paused_at_pick", "done", "failed"] = "draft"
+    notes: list[str] = []  # what expanding the workflow left out, and why (not hashed)
     hosted: list[str] = []  # reference URLs still to delete once every take is terminal (not hashed)
 
     @model_validator(mode="after")
@@ -162,7 +177,7 @@ def plan_hash(plan: Plan) -> str:
     steps = [{
         "id": s.id,
         "kind": s.kind,
-        "request": s.request.model_dump(mode="json"),
+        "request": _request_dump(s.request),
         "res": s.res,
         "takes": len(s.takes),
         "seeds": [t.seed for t in s.takes],
@@ -175,6 +190,17 @@ def plan_hash(plan: Plan) -> str:
     m = plan.max_usd
     payload = {"steps": steps, "max_usd": None if m is None else round(m, 2)}
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _request_dump(req) -> dict:
+    """The request as hashed. Fields M5 added to LocalRequest are left out while unset, so plans made
+    before them keep their hashes."""
+    d = req.model_dump(mode="json")
+    if isinstance(req, LocalRequest):
+        for k in ("layout", "count"):
+            if d.get(k) is None:
+                d.pop(k, None)
+    return d
 
 
 def _workflow_fields(s: Step) -> dict:
@@ -191,6 +217,10 @@ def _workflow_fields(s: Step) -> dict:
         out["depends_on"] = s.depends_on
     if s.pick:
         out["pick"] = True
+    if s.shots_from is not None:
+        out["shots_from"] = s.shots_from
+    if s.shot_n is not None:
+        out["shot_n"] = s.shot_n
     return out
 
 

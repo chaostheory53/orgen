@@ -48,6 +48,8 @@ def media_keys(kind: str, gen: Generation) -> list[str]:
         return [k for k in ("transcript", "srt") if k in gen.outputs]
     if kind == "text":
         return [k for k in ("shots",) if k in gen.outputs]
+    if kind == "local":  # a split: its panels, in order
+        return sorted((k for k in gen.outputs if k.startswith("panel_")), key=lambda k: int(k.split("_")[1]))
     return [k for k in gen.outputs if k.startswith("image_")]
 
 

@@ -100,6 +100,21 @@ def contact_sheet(clip: Path, out: Path, guide: Path | None = None, n: int = 6) 
     return out
 
 
+def grid_layout(n: int) -> tuple[int, int]:
+    """(rows, cols) for n panels: the fewest empty cells, then the squarest, with rows ≤ cols ≤ 2 × rows."""
+    if n < 1:
+        raise ValueError("a grid needs at least one panel")
+    best = None
+    for rows in range(1, n + 1):
+        cols = -(-n // rows)
+        if cols < rows or cols > 2 * rows:
+            continue
+        key = (rows * cols - n, cols - rows)
+        if best is None or key < best[0]:
+            best = (key, (rows, cols))
+    return best[1] if best else (1, n)
+
+
 def split_grid(path: Path, rows: int, cols: int, outdir: Path) -> list[Path]:
     """Cut a grid image into rows × cols equal panels: <stem>-r1c1.png, row by row."""
     from PIL import Image

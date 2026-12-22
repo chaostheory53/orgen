@@ -35,7 +35,7 @@ from .ops.image_body import build_image_body, ref_urls_for
 from .ops.video_body import build_video_body
 from .paths import global_ledger_path
 from .picks import Picks
-from .plan import OUT, PICK, Plan, Step, Take, is_placeholder, refresh_inputs_sha
+from .plan import LAST, OUT, PICK, Plan, Step, Take, is_placeholder, ph_target, refresh_inputs_sha
 from .preflight.video import is_url
 from .project import Project
 from .model import ImageRequest, Ref, TranscribeRequest, VideoRequest
@@ -171,6 +171,24 @@ def _free_qa(outputs: dict, guide, outdir, on_status: Callable[[str], None]) -> 
     return {"drift": d.model_dump()}
 
 
+def _continuity(project: Project, plan: Plan, step: Step, outputs: dict, on_status: Callable[[str], None]) -> dict:
+    """A chained clip: how well its first frame matches the last frame of the pick it continues (free, R10)."""
+    from .qa import CONTINUITY_FLAG, continuity_score
+    src = getattr(step.request, "first_frame", None)
+    if not (isinstance(src, str) and src.startswith(LAST)) or "clip" not in outputs:
+        return {}
+    pairs = picked(project, plan, ph_target(src)[1])
+    if len(pairs) != 1 or "last" not in pairs[0][0].outputs:
+        return {}
+    prev = pairs[0][0]
+    try:
+        score = continuity_score(project.dir / prev.outputs["last"], outputs["clip"])
+    except (subprocess.CalledProcessError, OSError, ValueError) as e:
+        on_status(f"  ! continuity not computed: {type(e).__name__}")
+        return {}
+    return {"continuity": {"score": score, "flagged": score < CONTINUITY_FLAG, "after": prev.id}}
+
+
 def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: Backend,
                  on_status: Callable[[str], None], sleep: Callable[[float], None] | None) -> None:
     def report(st):
@@ -198,6 +216,8 @@ def _finish_take(project: Project, plan: Plan, step: Step, take: Take, backend: 
         guide = _guide(project, step)
         outputs = collect_take(backend, st, outdir, guide=guide)
     qa = _free_qa(outputs, guide, outdir, on_status) if step.kind == "video" else {}
+    if step.kind == "video":
+        qa.update(_continuity(project, plan, step, outputs, on_status))
     req_file = outdir / "request.json"
     request = json.loads(req_file.read_text()) if req_file.exists() else {}
     cost = (st.usage or {}).get("cost")
@@ -247,6 +267,8 @@ def _started(step: Step) -> bool:
 def _finished(step: Step) -> bool:
     """Nothing more will happen to the step: every take ended, or a free local step ran."""
     if step.kind == "local":
+        if step.request.op == "split":
+            return bool(step.takes) and all(t.status not in RUNNING for t in step.takes)
         return step.source == "provided" or "exported" in step.bound
     if step.kind == "critique":
         return "critiqued" in step.bound
@@ -277,9 +299,8 @@ def _sources(req) -> list[str]:
 
 
 def _needs_pick(step: Step) -> list[str]:
-    out = [src[len(PICK):] for src in _sources(step.request) if src.startswith(PICK)]
-    if step.seed_from:
-        out.append(step.seed_from)
+    out = [ph_target(src)[1] for src in _sources(step.request) if src.startswith((PICK, LAST))]
+    out += [x for x in (step.seed_from, step.shots_from) if x]
     return list(dict.fromkeys(out))
 
 
@@ -365,29 +386,58 @@ def bind(project: Project, plan: Plan, step: Step) -> None:
     for src in _sources(step.request):
         if not is_placeholder(src) or src in refs:
             continue
-        sid = src.split(":", 1)[1]
-        pairs = picked(project, plan, sid) if src.startswith(PICK) else _outputs(project, plan, sid)
-        if src.startswith(PICK) and len(pairs) != 1:
+        mark, sid, idx = ph_target(src)
+        pairs = picked(project, plan, sid) if mark in (PICK, LAST) else _outputs(project, plan, sid)
+        if mark in (PICK, LAST) and len(pairs) != 1:
             raise RunError(f"{sid} has {len(pairs)} picks: {step.id} needs exactly one")
-        paths = []
-        for g, key in pairs:
-            f = project.dir / g.outputs[key]
-            if not f.is_file() or sha256_file(f) != g.output_sha.get(key):
-                raise RunError(f"picked file changed since it was made: {g.outputs[key]} (plan again)")
-            paths.append(str(f))
-        refs[src] = paths
+        if mark == LAST:
+            g = pairs[0][0]
+            if "last" not in g.outputs:
+                raise RunError(f"the picked take of {sid} has no last frame: {step.id} cannot start where it ends")
+            pairs = [(g, "last")]
+        if idx is not None:
+            if idx > len(pairs):
+                raise RunError(f"{sid} has {len(pairs)} output(s): {step.id} needs output {idx}")
+            pairs = [pairs[idx - 1]]
+        refs[src] = [str(_checked(project, g, key)) for g, key in pairs]
     seed = None
     if step.seed_from:
         pairs = picked(project, plan, step.seed_from)
         if len(pairs) != 1:
             raise RunError(f"{step.seed_from} has {len(pairs)} picks: {step.id} needs exactly one")
         seed = pairs[0][0].seed
-    step.bound = {**step.bound, "refs": refs, "seed": seed}
+    bound = {"refs": refs, "seed": seed}
+    if step.shots_from:
+        bound["prompt"] = _bound_prompt(project, plan, step)
+    step.bound = {**step.bound, **bound}
+
+
+def _checked(project: Project, g: Generation, key: str):
+    f = project.dir / g.outputs[key]
+    if not f.is_file() or sha256_file(f) != g.output_sha.get(key):
+        raise RunError(f"picked file changed since it was made: {g.outputs[key]} (plan again)")
+    return f
+
+
+def _bound_prompt(project: Project, plan: Plan, step: Step) -> str:
+    """{shot} / {shots} filled from the picked shot list (its file checked by hash), R7."""
+    from .ops.text import fill_shots, load_shots
+    pairs = picked(project, plan, step.shots_from)
+    if len(pairs) != 1:
+        raise RunError(f"{step.shots_from} has {len(pairs)} picks: {step.id} needs exactly one")
+    g, key = pairs[0]
+    try:
+        shots = load_shots(_checked(project, g, key))
+        return fill_shots(step.request.prompt, shots, step.shot_n, project, where=f"the picked {step.shots_from}")
+    except ValueError as e:
+        raise RunError(f"{step.id}: {e} (plan again with `shots` provided)") from None
 
 
 def effective_request(step: Step):
     """The request with placeholders replaced by the files bound to them (the request itself is unchanged)."""
     req, refs = step.request, step.bound.get("refs") or {}
+    if step.bound.get("prompt") and hasattr(req, "prompt"):
+        req = req.model_copy(update={"prompt": step.bound["prompt"]})
     if not refs:
         return req
     if isinstance(req, ImageRequest):
@@ -470,7 +520,9 @@ def _run_local(project: Project, plan: Plan, on_status: Callable[[str], None]) -
     from .export import run_export_step
     ready, _ = ready_steps(project, plan)
     for step in ready:
-        if step.kind == "local" and step.request.op == "export":
+        if step.kind == "local" and step.request.op == "split":
+            _run_split(project, plan, step, on_status)
+        elif step.kind == "local" and step.request.op == "export":
             try:
                 r = run_export_step(project, plan, step)
             except ValueError as e:
@@ -478,6 +530,36 @@ def _run_local(project: Project, plan: Plan, on_status: Callable[[str], None]) -
             step.bound = {**step.bound, "exported": str(r.manifest.relative_to(project.dir))}
             plan.save(project.plans_dir)
             on_status(f"  {step.id}: exported {len(r.files)} file(s) to {r.dir}")
+
+
+def _run_split(project: Project, plan: Plan, step: Step, on_status: Callable[[str], None]) -> None:
+    """Cut the picked grid into panels, here and free: a generation with panel_1…N, each hashed."""
+    from .media import split_grid
+    bind(project, plan, step)
+    req = step.request
+    grid = step.bound["refs"][req.inputs["grid"][0]][0] if is_placeholder(req.inputs["grid"][0]) \
+        else str(project.resolve(req.inputs["grid"][0]))
+    rows, cols = (int(x) for x in (req.layout or "1x1").split("x"))
+    take = step.takes[0]
+    gen_id = _gen_id(plan, step, take)
+    outdir = project.gens_dir / gen_id
+    try:
+        cells = split_grid(grid, rows, cols, outdir)[: req.count or rows * cols]
+    except (OSError, ValueError) as e:
+        take.status = "failed"
+        plan.save(project.plans_dir)
+        raise RunError(f"{step.id}: could not cut {grid}: {e}") from None
+    outputs = {f"panel_{i}": c for i, c in enumerate(cells, 1)}
+    rel = {k: str(v.relative_to(project.dir)) for k, v in outputs.items()}
+    write_generation(project, Generation(
+        id=gen_id, plan_id=plan.id, step_id=step.id, take=take.n, request=req.model_dump(mode="json"),
+        inputs={req.inputs["grid"][0]: sha256_file(grid)}, parents=[], model="orgen", provider=None, seed=None,
+        job_id=None, cost_estimate=0.0, cost_actual=None, outputs=rel,
+        output_sha={k: sha256_file(v) for k, v in outputs.items()}, status="completed",
+        created=datetime.now(timezone.utc)))
+    take.gen_id, take.status = gen_id, "completed"
+    plan.save(project.plans_dir)
+    on_status(f"  {step.id}: cut the grid into {len(cells)} panels ({cols}×{rows}), free")
 
 
 def _run_critiques(project: Project, plan: Plan, backend, on_status: Callable[[str], None]) -> None:
