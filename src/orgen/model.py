@@ -80,3 +80,41 @@ class ImageRequest(BaseModel):
 class Check(BaseModel):
     status: Literal["ok", "bad", "unknown"]
     text: str
+
+
+class SpeechRequest(BaseModel):
+    """Text read aloud by a TTS model (POST /audio/speech/jobs)."""
+    kind: Literal["speech"] = "speech"
+    id: str
+    model: str
+    text: str
+    voice: str | None = None
+    format: Literal["mp3", "wav"] = "mp3"
+    speed: float | None = None
+    instructions: str | None = None
+
+    _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
+
+
+class MusicRequest(BaseModel):
+    """A song or clip from a music model (chat completions with audio output, streamed)."""
+    kind: Literal["music"] = "music"
+    id: str
+    model: str
+    prompt: str
+    seconds: int | None = None  # a hint written into the prompt; the model decides the length
+
+    _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
+
+
+class TranscribeRequest(BaseModel):
+    """A transcript of an audio file (POST /audio/transcriptions)."""
+    kind: Literal["transcribe"] = "transcribe"
+    id: str
+    model: str
+    source: str
+    language: str | None = None
+    diarize: bool = False
+    seconds: float | None = None  # the source's length, measured at plan time
+
+    _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))

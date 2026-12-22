@@ -373,6 +373,13 @@ def cmd_lastframe(a, ctx: Ctx) -> int:
     return 0
 
 
+def cmd_audio_extract(a, ctx: Ctx) -> int:
+    from .audio import extract_audio
+    clip = Path(a.video)
+    ctx.say(str(extract_audio(clip, Path(a.out or clip.with_suffix(".wav")))))
+    return 0
+
+
 def cmd_ledger(a, ctx: Ctx) -> int:
     entries = ctx.project.ledger.entries()
     if not entries:
@@ -724,6 +731,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("clip")
     p.add_argument("out", nargs="?")
     p.set_defaults(f=cmd_lastframe)
+    p = sub.add_parser("audio", help="local audio helpers (free)")
+    asub = p.add_subparsers(dest="audio_cmd", required=True)
+    q = asub.add_parser("extract", help="the audio track of a video, e.g. to transcribe it")
+    q.add_argument("video")
+    q.add_argument("out", nargs="?", help="default: the video's name with .wav")
+    q.set_defaults(f=cmd_audio_extract)
     p = sub.add_parser("ledger", help="what this project has spent")
     p.set_defaults(f=cmd_ledger)
     p = sub.add_parser("budget", help="room left under each cap")

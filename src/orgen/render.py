@@ -45,6 +45,18 @@ def _request_line(step: Step) -> str:
     if step.kind == "critique":
         return (f"  request   critique · {len(step.takes)} call(s), one per take of {r.subject} · "
                 f"{len(r.checklist)} checks · max {r.max_tokens} tokens")
+    if step.kind == "speech":
+        parts = ["speech", f"{len(r.text)} chars", *([f"voice {r.voice}"] if r.voice else []), r.format,
+                 *([f"speed {r.speed:g}"] if r.speed is not None else []), f"{len(step.takes)} take(s)"]
+        return "  request   " + " · ".join(parts)
+    if step.kind == "music":
+        parts = ["music", r.model, "per song", *([f"≈{r.seconds} s asked"] if r.seconds else []),
+                 f"{len(step.takes)} take(s)"]
+        return "  request   " + " · ".join(parts)
+    if step.kind == "transcribe":
+        parts = ["transcribe", f"{r.seconds:.1f} s" if r.seconds is not None else "length known when bound",
+                 *([f"language {r.language}"] if r.language else []), *(["speakers"] if r.diarize else [])]
+        return "  request   " + " · ".join(parts)
     if step.kind == "image":
         parts = ["image", f"n {r.n}", *(v for v in (r.resolution, r.aspect_ratio) if v)]
         for k in ("quality", "background", "task", "style"):
@@ -69,6 +81,10 @@ def _step_text(step: Step) -> list[str]:
         out.append(f"    {ref.label:<11} {ref.source}  " + (ref.detail if ref.detail == "MISSING" else f"({ref.detail})"))
     if step.kind == "critique":
         out.append(f"    a contact sheet of each take of {step.request.subject}, with the checklist")
+    elif step.kind == "speech":
+        out.append(f"    text: {step.request.text[:80]!r}" + (" …" if len(step.request.text) > 80 else ""))
+    elif step.kind == "music":
+        out.append(f"    prompt: {step.request.prompt[:80]!r}" + (" …" if len(step.request.prompt) > 80 else ""))
     elif not step.refs:
         out.append("    none (text only)")
     out.append("  model can handle")

@@ -11,11 +11,12 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from .catalog.audio import MusicCaps, SpeechCaps, SttCaps
 from .catalog.chat import ChatCaps
 from .catalog.image import ImageCaps, ImageEndpoint
 from .catalog.video import VideoCaps
 from .media import sha256_file
-from .model import Check, ImageRequest, VideoRequest, safe_id
+from .model import Check, ImageRequest, MusicRequest, SpeechRequest, TranscribeRequest, VideoRequest, safe_id
 from .preflight.video import RefLine, is_url, resolve
 from .pricing.quote import Quote
 
@@ -52,6 +53,10 @@ class LocalRequest(BaseModel):
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
 
+CAPS_BY_KIND = {"image": ImageCaps, "critique": ChatCaps, "speech": SpeechCaps, "transcribe": SttCaps,
+                "music": MusicCaps}
+
+
 class Take(BaseModel):
     n: int
     seed: int | None
@@ -62,8 +67,9 @@ class Take(BaseModel):
 
 class Step(BaseModel):
     id: str
-    kind: Literal["video", "image", "critique", "local"] = "video"
-    request: Annotated[VideoRequest | ImageRequest | CritiqueRequest | LocalRequest, Field(discriminator="kind")]
+    kind: Literal["video", "image", "critique", "local", "speech", "music", "transcribe"] = "video"
+    request: Annotated[VideoRequest | ImageRequest | CritiqueRequest | LocalRequest | SpeechRequest | MusicRequest
+                       | TranscribeRequest, Field(discriminator="kind")]
     res: str | None
     takes: list[Take]
     refs: list[RefLine]
@@ -74,7 +80,7 @@ class Step(BaseModel):
     ceiling_usd: float | None = None
     depends_on: list[str] = []
     pick: bool = False
-    caps: VideoCaps | ImageCaps | ChatCaps | None = None  # what the model took at plan time; the body is built from these
+    caps: VideoCaps | ImageCaps | ChatCaps | SpeechCaps | SttCaps | MusicCaps | None = None  # what the model took at plan time; the body is built from these
     endpoint: ImageEndpoint | None = None  # image steps: the provider the quote is for, pinned in the request
     source: Literal["generated", "provided"] = "generated"
     seed_from: str | None = None  # take the seed of the take picked in that step (bound at run time)
@@ -97,7 +103,7 @@ class Step(BaseModel):
             if isinstance(req, dict) and "kind" not in req:
                 data = {**data, "request": {**req, "kind": kind}}
             if isinstance(caps, dict):
-                cls_ = {"image": ImageCaps, "critique": ChatCaps}.get(kind, VideoCaps)
+                cls_ = CAPS_BY_KIND.get(kind, VideoCaps)
                 data = {**data, "caps": cls_.model_validate(caps)}
         return data
 
@@ -193,6 +199,8 @@ def step_inputs(req) -> list[str]:
         srcs = [r.source for r in req.refs] + ([req.markup] if req.markup else [])
     elif isinstance(req, VideoRequest):
         srcs = [*(getattr(req, k) for k in req.frames), *req.images, *req.videos, *req.audios]
+    elif isinstance(req, TranscribeRequest):
+        srcs = [req.source]
     elif isinstance(req, LocalRequest) and req.op == "provided":
         srcs = [x for v in req.inputs.values() for x in v]
     else:

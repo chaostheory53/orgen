@@ -35,6 +35,14 @@ def tiny_video(tmp_path: Path, seconds: float = 2, fps: int = 24, size: str = "3
     return out
 
 
+def tiny_audio(tmp_path: Path, seconds: float = 2, name: str | None = None) -> Path:
+    """A sine tone; the extension (.wav, .mp3) picks the codec."""
+    out = tmp_path / (name or f"tone_{seconds}s.wav")
+    _sp.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}",
+             str(out)], check=True)
+    return out
+
+
 def tiny_png(tmp_path: Path, size: tuple[int, int] = (64, 64), big: bool = False, name: str | None = None) -> Path:
     from PIL import Image
     if big:
