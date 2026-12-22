@@ -170,3 +170,11 @@ test("a long content type is cut and files are not sniffed", async () => {
   const g = await worker.fetch(req("GET", new URL((await r.json()).url).pathname), e);
   assert.equal(g.headers.get("X-Content-Type-Options"), "nosniff");
 });
+
+test("an older deploy's HOLDER_TOKEN secret works when TOKEN is not set", async () => {
+  const e = { FILES: new KV(), HOLDER_TOKEN: TOKEN };
+  assert.equal((await put(e, "/u/p/a.txt", new Uint8Array([1]))).status, 200);
+  assert.equal((await worker.fetch(req("GET", "/stats", { headers: { Authorization: "Bearer wrong" } }), e)).status, 401);
+  const both = { FILES: new KV(), TOKEN, HOLDER_TOKEN: "h".repeat(32) };  // TOKEN wins when both are set
+  assert.equal((await worker.fetch(req("GET", "/stats", { headers: { Authorization: `Bearer ${"h".repeat(32)}` } }), both)).status, 401);
+});

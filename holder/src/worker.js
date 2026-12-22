@@ -8,7 +8,7 @@
 //   GET    /stats               (token)  {"objects", "bytes", "by_prefix": {prefix: {objects, bytes}}}
 //
 // Storage is Workers KV (binding FILES). Every object expires on its own (X-TTL seconds, 60 s to 7 days,
-// default 6 h), so nothing needs cleaning up. Secrets: TOKEN (required), SIGNING_KEY (optional).
+// default 6 h), so nothing needs cleaning up. Secrets: TOKEN (required; HOLDER_TOKEN is read when TOKEN is unset), SIGNING_KEY (optional).
 
 const KV_MAX = 25 * 2 ** 20; // KV's value limit
 const TTL_MIN = 60;
@@ -37,7 +37,8 @@ function same(a, b) {
 }
 
 function authorised(request, env) {
-  return Boolean(env.TOKEN) && same(request.headers.get("Authorization") || "", `Bearer ${env.TOKEN}`);
+  const token = env.TOKEN || env.HOLDER_TOKEN;  // HOLDER_TOKEN: the secret's name on deploys made before TOKEN
+  return Boolean(token) && same(request.headers.get("Authorization") || "", `Bearer ${token}`);
 }
 
 function hex(buf) {

@@ -10,3 +10,4 @@ exports/
 .pytest_cache/
 .superpowers/
 holder/wrangler.local.jsonc
+holder/.wrangler/
