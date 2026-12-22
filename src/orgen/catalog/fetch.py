@@ -13,13 +13,16 @@ from ..paths import cache_dir
 log = logging.getLogger("orgen.catalog")
 
 API = "https://openrouter.ai/api/v1"
-CatalogKind = Literal["video", "image", "speech", "stt", "chat"]
+CatalogKind = Literal["video", "image", "speech", "stt", "chat", "speech_listing", "stt_listing"]
 ENDPOINTS: dict[str, str] = {
     "video": "/videos/models",
     "image": "/images/models",
     "speech": "/audio/speech/models",
     "stt": "/audio/transcriptions/models",
     "chat": "/models",
+    # R1: the general listing, filtered to audio models, is the only place their prices are published
+    "speech_listing": "/models?output_modalities=speech",
+    "stt_listing": "/models?output_modalities=transcription",
 }
 
 

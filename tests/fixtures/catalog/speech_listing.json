@@ -1,0 +1,523 @@
+{
+ "_note": "trimmed from GET /api/v1/models?output_modalities=speech on 2026-12-22 (free, keyless; R1 in the M5 plan)",
+ "data": [
+  {
+   "id": "hexgrad/kokoro-82m",
+   "canonical_slug": "hexgrad/kokoro-82m",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "hexgrad: Kokoro 82M",
+   "created": 1776983167,
+   "description": "Kokoro 82M is a lightweight, open-weight text-to-speech model from hexgrad. It converts text to speech across 8 languages (American and British English, Spanish, French, Hindi, Italian, Japanese, Port",
+   "context_length": 4096,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.00000099",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 4096,
+    "max_completion_tokens": 3686,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": [
+    "af_alloy",
+    "af_aoede",
+    "af_bella",
+    "af_heart",
+    "af_jessica",
+    "af_kore",
+    "af_nicole",
+    "af_nova",
+    "af_river",
+    "af_sarah",
+    "af_sky",
+    "am_adam"
+   ],
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/hexgrad/kokoro-82m/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "mistralai/voxtral-mini-tts-3-0",
+   "canonical_slug": "mistralai/voxtral-mini-tts-3-0-20261020",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Mistral: Voxtral TTS 3",
+   "created": 1792512813,
+   "description": "Voxtral TTS 3 is Mistral's text-to-speech model. It converts text into natural-sounding speech, offers a library of preset voices, supports zero-shot voice cloning, and accepts emotion and pace tags i",
+   "context_length": 4096,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Mistral",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.000013",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 4096,
+    "max_completion_tokens": 3276,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": [
+    "voice_3150",
+    "voice_478",
+    "voice_447",
+    "voice_485",
+    "en_paul_sad",
+    "en_paul_neutral",
+    "en_paul_happy",
+    "en_paul_frustrated",
+    "en_paul_excited",
+    "en_paul_confident",
+    "en_paul_cheerful",
+    "en_paul_angry"
+   ],
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/mistralai/voxtral-mini-tts-3-0-20261020/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "elevenlabs/eleven-v4",
+   "canonical_slug": "elevenlabs/eleven-v4-20260930",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "ElevenLabs: Eleven v4",
+   "created": 1791386285,
+   "description": "Eleven v4 is a text-to-speech model from ElevenLabs. It is ElevenLabs' most expressive model, with inline audio tags for emotional and delivery control, support for 90+ languages, and a 10,000-charact",
+   "context_length": 0,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.00008",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": [
+    "george",
+    "sarah",
+    "adam",
+    "alice",
+    "bella",
+    "bill",
+    "brian",
+    "callum",
+    "charlie",
+    "chris",
+    "daniel",
+    "eric"
+   ],
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/elevenlabs/eleven-v4-20260930/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "elevenlabs/eleven-multilingual-v2",
+   "canonical_slug": "elevenlabs/eleven-multilingual-v2-20260930",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "ElevenLabs: Eleven Multilingual v2",
+   "created": 1791386232,
+   "description": "Eleven Multilingual v2 is a text-to-speech model from ElevenLabs. It is suited for lifelike, consistent long-form narration such as voice-overs and audiobooks, supports 29 languages, and has a 10,000-",
+   "context_length": 0,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.00008",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": [
+    "george",
+    "sarah",
+    "adam",
+    "alice",
+    "bella",
+    "bill",
+    "brian",
+    "callum",
+    "charlie",
+    "chris",
+    "daniel",
+    "eric"
+   ],
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/elevenlabs/eleven-multilingual-v2-20260930/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "bytedance-seed/seed-audio-1-0",
+   "canonical_slug": "bytedance-seed/seed-audio-1-0-20260630",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "ByteDance Seed: Seed Audio 1.0",
+   "created": 1790372476,
+   "description": "Seed Audio 1.0 is ByteDance Seed's non-streaming audio generation model. It produces speech and other audio from a natural-language text prompt that can describe the desired voice, tone, and sound...",
+   "context_length": 0,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0",
+    "completion": "0.0025"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/bytedance-seed/seed-audio-1-0-20260630/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "google/gemini-2.5-flash-tts",
+   "canonical_slug": "google/gemini-2.5-flash-tts",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Google: Gemini 2.5 Flash TTS",
+   "created": 1795135869,
+   "description": "Gemini 2.5 Flash TTS is a text-to-speech model from Google. It turns text into single-speaker or multi-speaker audio, with style, pace, and tone steered by natural-language instructions in the prompt,",
+   "context_length": 8192,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Gemini",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.0000005",
+    "completion": "0.00001"
+   },
+   "top_provider": {
+    "context_length": 8192,
+    "max_completion_tokens": 7372,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": [
+    "Zephyr",
+    "Puck",
+    "Charon",
+    "Kore",
+    "Fenrir",
+    "Leda",
+    "Orus",
+    "Aoede",
+    "Callirrhoe",
+    "Autonoe",
+    "Enceladus",
+    "Iapetus"
+   ],
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/google/gemini-2.5-flash-tts/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "fish-audio/s3-pro:free",
+   "canonical_slug": "fish-audio/s3-pro-20261202",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Fish Audio: S3 Pro (free)",
+   "created": 1796082674,
+   "description": "S3 Pro is Fish Audio's flagship text-to-speech model for low-latency voice agents, with improved naturalness, accuracy and multilingual support over S2.1 Pro.",
+   "context_length": 0,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/fish-audio/s3-pro-20261202/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "qwen/qwen-audio-3.1-tts-next",
+   "canonical_slug": "qwen/qwen-audio-3.1-tts-next-20261207",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Qwen: Qwen-Audio-3.1-TTS Next",
+   "created": 1796672504,
+   "description": "Qwen-Audio-3.1-TTS Next is a prompt-driven text-to-speech model from Alibaba's Qwen team. Instead of choosing from a fixed voice catalog, you describe the speaker, tone, and delivery in the input text",
+   "context_length": 0,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.00000093",
+    "completion": "0.00000187"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/qwen/qwen-audio-3.1-tts-next-20261207/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "deepgram/aura-2",
+   "canonical_slug": "deepgram/aura-2-20260716",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Deepgram: Aura-2",
+   "created": 1784237167,
+   "description": "Aura-2 is a multilingual text-to-speech model from Deepgram. It supports Deepgram\u2019s canonical Aura-2 voice catalog for speech synthesis across multiple languages.",
+   "context_length": 0,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.00003",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {
+    "temperature": null,
+    "top_p": null,
+    "top_k": null,
+    "frequency_penalty": null,
+    "presence_penalty": null,
+    "repetition_penalty": null
+   },
+   "supported_voices": [
+    "aura-2-thalia-en",
+    "aura-2-agathe-fr",
+    "aura-2-agustina-es",
+    "aura-2-alvaro-es",
+    "aura-2-ama-ja",
+    "aura-2-amalthea-en",
+    "aura-2-andromeda-en",
+    "aura-2-antonia-es",
+    "aura-2-apollo-en",
+    "aura-2-aquila-es",
+    "aura-2-arcas-en",
+    "aura-2-aries-en"
+   ],
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/deepgram/aura-2-20260716/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  },
+  {
+   "id": "heygen/heygen-voice-1",
+   "canonical_slug": "heygen/heygen-voice-1-20261009",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "HeyGen: HeyGen Voice",
+   "created": 1791929559,
+   "description": "HeyGen Voice is a text-to-speech model from HeyGen. It comes with 10 default voices, or bring your own HeyGen key to use voice clones from your own account. It streams...",
+   "context_length": 0,
+   "architecture": {
+    "modality": "text->speech",
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "speech"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.000015",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": [
+    "nadine",
+    "tabitha",
+    "bram",
+    "gareth",
+    "noelle",
+    "meredith",
+    "sabrina",
+    "lucian",
+    "weston",
+    "vincent",
+    "soren",
+    "elowen"
+   ],
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/heygen/heygen-voice-1-20261009/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/speech"
+   ]
+  }
+ ]
+}

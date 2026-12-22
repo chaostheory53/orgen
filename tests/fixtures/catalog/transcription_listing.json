@@ -1,0 +1,446 @@
+{
+ "_note": "trimmed from GET /api/v1/models?output_modalities=transcription on 2026-12-22 (free, keyless; R1 in the M5 plan)",
+ "data": [
+  {
+   "id": "openai/whisper-1",
+   "canonical_slug": "openai/whisper-1",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "OpenAI: Whisper 1",
+   "created": 1777332905,
+   "description": "Whisper is OpenAI's open-source automatic speech recognition model, available via API as `whisper-1`. It supports transcription and translation across 50+ languages from audio files up to 25 MB. Accep",
+   "context_length": 0,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "GPT",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.0001",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": true
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {
+    "temperature": null,
+    "top_p": null,
+    "top_k": null,
+    "frequency_penalty": null,
+    "presence_penalty": null,
+    "repetition_penalty": null
+   },
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/openai/whisper-1/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "openai/whisper-large-v3-turbo",
+   "canonical_slug": "openai/whisper-large-v3-turbo",
+   "hugging_face_id": "openai/whisper-large-v3-turbo",
+   "is_open_weight": true,
+   "name": "OpenAI: Whisper Large V3 Turbo",
+   "created": 1777642266,
+   "description": "Whisper Large V3 Turbo is an optimized version of OpenAI's Whisper Large V3 speech recognition model, designed for speed and cost efficiency. It supports transcription across 99+ languages with a...",
+   "context_length": 0,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "GPT",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.00000333",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/openai/whisper-large-v3-turbo/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "openai/gpt-4o-transcribe",
+   "canonical_slug": "openai/gpt-4o-transcribe",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "OpenAI: GPT-4o Transcribe",
+   "created": 1777332895,
+   "description": "GPT-4o Transcribe is OpenAI's high-quality speech-to-text model built on GPT-4o audio capabilities. It's priced per token (input and output), making it suitable for workflows that benefit from token-l",
+   "context_length": 128000,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "GPT",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.0000025",
+    "completion": "0.00001"
+   },
+   "top_provider": {
+    "context_length": 128000,
+    "max_completion_tokens": 115200,
+    "is_moderated": true
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {
+    "temperature": null,
+    "top_p": null,
+    "top_k": null,
+    "frequency_penalty": null,
+    "presence_penalty": null,
+    "repetition_penalty": null
+   },
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/openai/gpt-4o-transcribe/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "microsoft/mai-transcribe-2",
+   "canonical_slug": "microsoft/mai-transcribe-2-20260903",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Microsoft AI: MAI-Transcribe 2",
+   "created": 1788396586,
+   "description": "MAI-Transcribe 2 is a multilingual speech-to-text model from Microsoft AI, ranked #1 on the FLEURS multilingual benchmark. It supports 60 languages with automatic language identification, code switchi",
+   "context_length": 0,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.1",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/microsoft/mai-transcribe-2-20260903/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "cohere/transcribe-2-nano",
+   "canonical_slug": "cohere/transcribe-2-nano-20261207",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Cohere: Transcribe 2 Nano",
+   "created": 1796708108,
+   "description": "Transcribe 2 Nano is a small, fast speech-to-text model from Cohere. It transcribes audio in FLAC, MP3, OGG, and WAV into text, with word-level timestamps, automatic language detection, and a...",
+   "context_length": 0,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "Cohere",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.00000833",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": true
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/cohere/transcribe-2-nano-20261207/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "mistralai/voxtral-mini-transcribe-3-1",
+   "canonical_slug": "mistralai/voxtral-mini-transcribe-3-1-20261221",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Mistral: Voxtral Mini Transcribe 3.1",
+   "created": 1797884973,
+   "description": "Voxtral Mini Transcribe 3.1 is Mistral's compact speech-to-text model and the successor to Voxtral Mini Transcribe 3. It takes audio input and returns a transcript with timestamps and speaker diarizat",
+   "context_length": 65536,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "Mistral",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.0000583333",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 65536,
+    "max_completion_tokens": 52428,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/mistralai/voxtral-mini-transcribe-3-1-20261221/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "elevenlabs/scribe-v3",
+   "canonical_slug": "elevenlabs/scribe-v3-20261110",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "ElevenLabs: Scribe v3",
+   "created": 1794513018,
+   "description": "Scribe v3 is a speech-to-text model from ElevenLabs. It is suited for transcribing recorded audio such as meetings, calls, interviews, and media in 90+ languages, and is particularly strong on...",
+   "context_length": 0,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.0000555555555556",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/elevenlabs/scribe-v3-20261110/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "fish-audio/transcribe-2-pro:free",
+   "canonical_slug": "fish-audio/transcribe-2-pro-20261202",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Fish Audio: Transcribe 2 Pro (free)",
+   "created": 1796116536,
+   "description": "Transcribe 2 Pro is Fish Audio's next-generation speech-to-text model, with improved accuracy and multilingual support over Transcribe 1 Pro.",
+   "context_length": 0,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/fish-audio/transcribe-2-pro-20261202/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "deepgram/nova-3",
+   "canonical_slug": "deepgram/nova-3-20260714",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Deepgram: Nova-3",
+   "created": 1784075761,
+   "description": "Deepgram Nova-3 general-purpose speech-to-text model with monolingual and multilingual transcription support.",
+   "context_length": 0,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "Other",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.0000716666666667",
+    "completion": "0"
+   },
+   "top_provider": {
+    "context_length": 0,
+    "max_completion_tokens": 0,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {
+    "temperature": null,
+    "top_p": null,
+    "top_k": null,
+    "frequency_penalty": null,
+    "presence_penalty": null,
+    "repetition_penalty": null
+   },
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/deepgram/nova-3-20260714/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  },
+  {
+   "id": "google/gemini-3.5-transcribe",
+   "canonical_slug": "google/gemini-3.5-transcribe-20260827",
+   "hugging_face_id": null,
+   "is_open_weight": false,
+   "name": "Google: Gemini 3.5 Transcribe",
+   "created": 1790295820,
+   "description": "Gemini 3.5 Transcribe is a speech-to-text model from Google. It is suited for synchronous transcription that needs word-level timestamps or speaker diarization, with support for up to eight speakers. ",
+   "context_length": 98304,
+   "architecture": {
+    "modality": "audio->transcription",
+    "input_modalities": [
+     "audio"
+    ],
+    "output_modalities": [
+     "transcription"
+    ],
+    "tokenizer": "Gemini",
+    "instruct_type": null
+   },
+   "pricing": {
+    "prompt": "0.000002",
+    "completion": "0.000012"
+   },
+   "top_provider": {
+    "context_length": 98304,
+    "max_completion_tokens": 32768,
+    "is_moderated": false
+   },
+   "per_request_limits": null,
+   "supported_parameters": [],
+   "default_parameters": {},
+   "supported_voices": null,
+   "knowledge_cutoff": null,
+   "expiration_date": null,
+   "links": {
+    "details": "/api/v1/models/google/gemini-3.5-transcribe-20260827/endpoints"
+   },
+   "endpoints": [
+    "/api/v1/audio/transcriptions"
+   ]
+  }
+ ]
+}

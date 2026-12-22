@@ -49,3 +49,19 @@ def tokens_per_image(model_id: str, resolution: str | None, quality: str | None,
         if k in table:
             return table[k], o
     return None
+
+
+# Music models (chat completions with audio output) and the sample rate of the pcm16 they stream.
+# Lyria: "48kHz" in its catalogue description (checked 2026-12-22). Others: OpenAI's documented 24 kHz.
+MUSIC_MODELS: dict[str, int] = {
+    "google/lyria-4": 48000,
+    "google/lyria-3-pro-preview": 48000,
+    "google/lyria-3-clip-preview": 48000,
+}
+DEFAULT_PCM_RATE = 24000
+
+
+def sample_rate(model_id: str) -> int:
+    if model_id in MUSIC_MODELS:
+        return MUSIC_MODELS[model_id]
+    return 48000 if model_id.startswith("google/lyria") else DEFAULT_PCM_RATE
