@@ -3,8 +3,11 @@
 ## Since M8
 
 - `orgen models --source fal`: fal's public catalogue (`--category`, or `--id` for one endpoint and what it
-  takes, read from its OpenAPI input schema). No key is sent. fal prices need `FAL_KEY`, so they show as `?`,
-  and orgen cannot plan or run on fal yet.
+  takes, read from its OpenAPI input schema). No key is sent. fal prices need `FAL_KEY`, so they show as `?`.
+- A fal video backend: `"model": "fal:<endpoint>"` in a shot or workflow plans from that endpoint's schema,
+  quotes `?` (so it needs `--max-usd`), and runs on fal's queue API with `FAL_KEY`; the body uses the
+  endpoint's own field names. Built and tested offline against queue answers written from fal's docs (not
+  recorded: a real submit costs money). `FAL_KEY` is scrubbed like every other key.
 - A price under a cent is never shown as `$0.00`: status, the budget check, the approval prompt and page,
   MCP messages, runner refusals, the ledger and the board print every amount like the quote.
 - `orgen init` and `orgen adopt` gitignore `.env`.

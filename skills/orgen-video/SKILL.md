@@ -8,6 +8,9 @@ description: Use when writing video shots for orgen (shots/<id>.json): one camer
 A shot is `shots/<id>.json`: `prompt`, `model`, `duration`, and its inputs. `plan` with `shot: "<id>"`
 quotes it; `compare` quotes it on other models in the same plan.
 
+A `model` of `fal:<endpoint>` runs on fal (`orgen models --source fal` lists endpoints and what they take).
+fal steps quote `?`: plan them with `max_usd` and show that ceiling as the price, never `$0`.
+
 ## One move per clip
 
 Describe one camera move from start to end: where it starts, the motion, where it ends, and its speed.

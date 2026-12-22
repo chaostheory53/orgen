@@ -15,4 +15,4 @@ Use them for tests; never call fal from a test.
 | `pricing-no-key-401.json` | `GET /v1/models/pricing?endpoint_id=fal-ai/flux/dev` without a key: 401, so prices need `FAL_KEY` |
 
 Not recorded yet: `/v1/models/pricing` with a key (prices), and the queue API (submit, status, result),
-which spends money.
+which spends money. `queue/` holds stand-ins for the queue answers, written from fal's docs (see its README).

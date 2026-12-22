@@ -13,6 +13,7 @@ from .fetch import CatalogUnavailable
 from .video import VideoCaps
 
 FAL_API = "https://api.fal.ai/v1"
+FAL_PREFIX = "fal:"  # a fal model in a shot or workflow: `fal:<endpoint_id>`
 IMAGE_FIELDS = ("image_urls", "image_url", "start_image_url", "reference_image_urls")
 FRAME_FIELDS = {"image_url": "first_frame", "start_image_url": "first_frame", "end_image_url": "last_frame"}
 
@@ -89,4 +90,28 @@ def fal_video_caps(entry: dict) -> VideoCaps:
         tasks=_enum(props.get("task")),
         seed="seed" in props,
         audio="generate_audio" in props,
+        passthrough=sorted(props),  # every field the endpoint takes: the body sends no other
     )
+
+
+def fal_ids(obj) -> set[str]:
+    """Every `fal:` model id in a spec (a shot, a workflow, its inputs), wherever it sits."""
+    if isinstance(obj, str):
+        return {obj} if obj.startswith(FAL_PREFIX) and len(obj) > len(FAL_PREFIX) else set()
+    if isinstance(obj, dict):
+        return set().union(*(fal_ids(v) for v in obj.values())) if obj else set()
+    if isinstance(obj, (list, tuple, set)):
+        return set().union(*(fal_ids(v) for v in obj)) if obj else set()
+    return set()
+
+
+def fal_entries(client: httpx.Client, ids: set[str] | list[str]) -> list[dict]:
+    """The catalogue entry (with its input schema) of each `fal:` id; an endpoint fal does not have is named."""
+    out: list[dict] = []
+    for mid in sorted(set(ids)):
+        endpoint = mid.removeprefix(FAL_PREFIX)
+        got = fetch_fal_models(client, endpoint_id=endpoint, schema=True)
+        if not got:
+            raise KeyError(f"fal has no endpoint {endpoint}: `orgen models --source fal` lists them")
+        out += got
+    return out

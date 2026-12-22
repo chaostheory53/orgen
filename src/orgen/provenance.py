@@ -55,7 +55,7 @@ def media_keys(kind: str, gen: Generation) -> list[str]:
 
 def _secrets(project: Project) -> list[str]:
     s = load_settings(project.dir)
-    return [x.get_secret_value() for x in (s.openrouter_key, s.holder_token) if x is not None]
+    return s.secret_values()
 
 
 def write_generation(project: Project, gen: Generation) -> Path:

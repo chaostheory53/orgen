@@ -32,7 +32,7 @@ from .hosting.base import Host, HostError
 from .jobs import collect_images, collect_speech, collect_take, wait_for
 from .media import sha256_file
 from .ops.image_body import build_image_body, ref_urls_for
-from .ops.video_body import build_video_body
+from .ops.video_body import build_fal_body, build_video_body
 from .paths import global_ledger_path
 from .picks import Picks
 from .plan import LAST, OUT, PICK, Plan, Step, Take, is_placeholder, ph_target, refresh_inputs_sha
@@ -44,6 +44,12 @@ from .redact import redact_json
 from .pricing.quote import usd
 
 ACTIVITY = "check openrouter.ai/activity before resubmitting"
+FAL_ACTIVITY = "check fal.ai/dashboard (requests) before resubmitting"
+
+
+def _activity(step: Step) -> str:
+    """Where to look for a take that may have been sent: the provider's own activity page."""
+    return FAL_ACTIVITY if step.caps is not None and step.caps.id.startswith("fal:") else ACTIVITY
 JOB_KINDS = ("image", "video", "speech")  # submitted as jobs, then polled and collected (resume collects them)
 SYNC_KINDS = ("transcribe", "music", "text")  # one call that answers at once: never resent if it may have run
 PAID_KINDS = ("critique", *JOB_KINDS, *SYNC_KINDS)
@@ -638,7 +644,7 @@ def _run_critiques(project: Project, plan: Plan, backend, on_status: Callable[[s
                 take.status, uncertain = "uncertain", True
                 plan.save(project.plans_dir)
                 _ledger(project, plan, step, take, "uncertain", None)
-                on_status(f"  {step.id} take {take.n}: may have been sent ({e}): {ACTIVITY}. orgen will not "
+                on_status(f"  {step.id} take {take.n}: may have been sent ({e}): {_activity(step)}. orgen will not "
                           f"resend it; the rest of the critique is skipped")
                 continue
             parsed = parse_critique(res.text)
@@ -778,7 +784,7 @@ def _run_sync(project: Project, plan: Plan, backend, host: Host | None, on_statu
                 take.status, stop = "uncertain", True
                 plan.save(project.plans_dir)
                 _ledger(project, plan, step, take, "uncertain", None)
-                on_status(f"  {step.id} take {take.n}: may have been sent ({e}): {ACTIVITY}. orgen will not resend "
+                on_status(f"  {step.id} take {take.n}: may have been sent ({e}): {_activity(step)}. orgen will not resend "
                           f"it; the step's other takes are not sent")
                 continue
             try:
@@ -971,7 +977,8 @@ def _bodies(project: Project, step: Step, urls: dict[str, str]) -> Callable[[Tak
     if step.kind == "speech":
         from .ops.audio_body import build_speech_body
         return lambda take: build_speech_body(req, step.caps)
-    return lambda take: build_video_body(req, step.caps, root=project.root, res=step.res, seed=take_seed(step, take),
+    build = build_fal_body if step.caps.id.startswith("fal:") else build_video_body
+    return lambda take: build(req, step.caps, root=project.root, res=step.res, seed=take_seed(step, take),
                                          video_urls=[urls.get(v, v) for v in req.videos],
                                          audio_urls=[urls.get(a, a) for a in req.audios])
 
@@ -1008,7 +1015,7 @@ def _submit_all(project: Project, plan: Plan, steps: list[Step], backend: Backen
                 _ledger(project, plan, step, take, "uncertain", None)
                 if not isinstance(e, Exception):
                     raise
-                raise RunError(f"{step.id} take {take.n} may have been submitted ({e}): {ACTIVITY}. "
+                raise RunError(f"{step.id} take {take.n} may have been submitted ({e}): {_activity(step)}. "
                                f"`orgen resume {plan.id}` collects the takes that were sent") from None
             take.job_id, take.status = job.id, "submitted"
             plan.save(project.plans_dir)
@@ -1071,6 +1078,7 @@ def resume_plan(project: Project, plan: Plan, *, backend: Backend, host: Host | 
                 t.status = "uncertain"
         sent = [(s, t) for s, t in _takes(plan) if t.job_id]
         if not sent:
+            unsure_steps = [s for s, t in _takes(plan) if t.status == "uncertain"]
             unsure = [f"{s.id} take {t.n}" for s, t in _takes(plan) if t.status == "uncertain"]
             if not unsure and not any(t.status == "not_sent" for _, t in _takes(plan)):
                 raise RunError("not started: use `orgen run`")
@@ -1079,7 +1087,7 @@ def resume_plan(project: Project, plan: Plan, *, backend: Backend, host: Host | 
             plan.save(project.plans_dir)
             if unsure:
                 raise RunError(f"nothing to collect: {', '.join(unsure)} may have been submitted; "
-                               f"{ACTIVITY}, then plan again")
+                               f"{'; '.join(dict.fromkeys(_activity(s) for s in unsure_steps))}, then plan again")
             raise RunError("nothing was sent: plan again")
         plan.save(project.plans_dir)
         for step, take in sent:
@@ -1087,7 +1095,7 @@ def resume_plan(project: Project, plan: Plan, *, backend: Backend, host: Host | 
                 _finish_take(project, plan, step, take, backend, on_status, sleep)
         for step, take in _takes(plan):
             if take.status == "uncertain":
-                on_status(f"  {step.id} take {take.n}: may have been submitted; {ACTIVITY}. orgen will not resend it")
+                on_status(f"  {step.id} take {take.n}: may have been submitted; {_activity(step)}. orgen will not resend it")
             elif take.status in ("pending", "not_sent") and _started(step):
                 on_status(f"  {step.id} take {take.n}: never sent; plan again to make it")
         _delete_hosted(plan, host, list(plan.hosted))

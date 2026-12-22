@@ -13,6 +13,8 @@ TIER_PX = {"360p": 640 * 360, "480p": 854 * 480, "720p": 1280 * 720, "768p": 136
 MP_PREFIX = "cents_per_megapixel_second_"
 UNCOMPUTABLE = "priced in a way orgen cannot compute (e.g. per megapixel): check the model page"
 LONG_NOTE = "long-duration tier threshold not published"
+FAL_NOTE = ("fal publishes prices only with FAL_KEY, so orgen cannot quote fal yet: "
+            "set a ceiling with --max-usd (max_usd in chat)")
 
 
 class VideoPriceReq(BaseModel):
@@ -124,6 +126,8 @@ def _price_one(caps: VideoCaps, req: VideoPriceReq) -> Quote:
 
 
 def price_video(caps: VideoCaps, req: VideoPriceReq) -> Quote:
+    if caps.id.startswith("fal:") and not caps.skus:
+        return Quote(lines=[], total=None, confidence="unknown", note=FAL_NOTE)
     q = _price_one(caps, req)
     for res in caps.resolutions:
         if res.lower() != (req.res or "").lower():

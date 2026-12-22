@@ -43,7 +43,7 @@ from .studio import PlanSpec, Studio
 from .suggest import SuggestResult, suggest_image, suggest_video
 from .pricing.quote import usd
 
-SETTING_NAMES = {"openrouter_key": "OPENROUTER_API_KEY", "holder_url": "ORGEN_HOLDER_URL",
+SETTING_NAMES = {"openrouter_key": "OPENROUTER_API_KEY", "fal_key": "FAL_KEY", "holder_url": "ORGEN_HOLDER_URL",
                  "holder_token": "ORGEN_HOLDER_TOKEN", "mcp_token": "ORGEN_MCP_TOKEN", "r2_bucket": "R2_BUCKET", "r2_public_base": "R2_PUBLIC_BASE"}
 LIMITS_STALE_DAYS = 60
 
@@ -65,8 +65,7 @@ class Ctx:
             print(scrub(line, self.secrets()), file=self.out)
 
     def secrets(self) -> list[str]:
-        s = self.settings
-        return [x.get_secret_value() for x in (s.openrouter_key, s.holder_token, s.mcp_token) if x is not None]
+        return self.settings.secret_values()
 
     @property
     def project(self) -> Project:
@@ -356,15 +355,16 @@ def _audio_caps(ctx: Ctx, kind: str, refresh: bool = False) -> list:
 
 
 def _fal_models(a, ctx: Ctx) -> int:
-    from .catalog.fal import fal_video_caps, fetch_fal_models
-    unpriced = "price ? (fal prices need FAL_KEY; orgen cannot quote fal yet)"
+    from .catalog.fal import FAL_PREFIX, fal_video_caps, fetch_fal_models
+    unpriced = "price ? (fal prices need FAL_KEY; orgen cannot quote fal yet): plan with --max-usd to set a ceiling"
     if a.model_id:
-        found = fetch_fal_models(ctx.client, endpoint_id=a.model_id, schema=True, refresh=a.refresh)
+        endpoint = a.model_id.removeprefix(FAL_PREFIX)
+        found = fetch_fal_models(ctx.client, endpoint_id=endpoint, schema=True, refresh=a.refresh)
         if not found:
-            raise Refused(f"fal has no endpoint {a.model_id!r}: `orgen models --source fal --category …` lists them")
+            raise Refused(f"fal has no endpoint {endpoint!r}: `orgen models --source fal --category …` lists them")
         c = fal_video_caps(found[0])
         d = c.durations or [0]
-        ctx.say(f"{c.id}  ({c.name})",
+        ctx.say(f"{c.id}  ({c.name})", f"  model: {FAL_PREFIX}{c.id}  (in a shot or workflow)",
                 f"  {','.join(c.resolutions) or '-'}  {min(d)}-{max(d)}s  aspects={','.join(c.aspects) or '-'}",
                 f"  in={','.join(sorted(c.inputs)) or '-'}  frames={','.join(c.frame_types) or '-'}  "
                 f"tasks={','.join(c.tasks) or '-'}  seed={'yes' if c.seed else 'no'}  audio={'yes' if c.audio else 'no'}",
@@ -373,7 +373,7 @@ def _fal_models(a, ctx: Ctx) -> int:
     for m in fetch_fal_models(ctx.client, category=a.category, refresh=a.refresh):
         meta = m.get("metadata") or {}
         ctx.say(f"{m['endpoint_id']:56} {meta.get('display_name', '')}")
-    ctx.say(unpriced)
+    ctx.say(f"use one as model: {FAL_PREFIX}<endpoint_id>", unpriced)
     return 0
 
 

@@ -149,7 +149,7 @@ class OrgenServer:
         except (FileNotFoundError, ValueError, OSError):
             pass
         for s in sets:
-            out += [x.get_secret_value() for x in (s.openrouter_key, s.holder_token) if x is not None]
+            out += s.secret_values()
         return out
 
     def cli(self, argv: list[str], project: str | None) -> str:

@@ -26,7 +26,7 @@ Requires Python 3.11+ and `ffmpeg`/`ffprobe` on your PATH.
 ```bash
 orgen init --name myfilm            # makes orgen.json, shots/, plans/, gens/ …; asks for a project budget
 orgen models --kind video           # live models, what they take, and their prices (free)
-orgen models --source fal --id <endpoint>   # a fal model and what it takes (free; no fal prices or runs yet)
+orgen models --source fal --id <endpoint>   # a fal model and what it takes (free; fal prices show as ?)
 orgen plan s01                      # pre-flight and quote shots/s01.json; spends nothing
 orgen approve <plan-id>             # you, on your own terminal: signs the approval
 orgen run <plan-id>                 # runs only a signed, unchanged, in-budget plan
@@ -38,6 +38,11 @@ orgen lastframe clip.mp4 last.png         # seed the next shot
 ```
 
 There is no `--yes`: an agent can plan and quote, but approving a spend takes a person at a terminal.
+
+**fal models.** Write `"model": "fal:<endpoint>"` in a shot (or a workflow's `video_model`) to run it on fal
+with `FAL_KEY`. orgen reads what the endpoint takes from fal's public schema and sends only those fields.
+fal publishes prices only with a key, so a fal step quotes `?`: plan it with `--max-usd` to set the ceiling
+you approve, and the ledger keeps that ceiling as the take's cost (fal does not report what it billed).
 This gate stops mistakes, not a determined agent: one that fakes a terminal or reads your approval
 key and `.env` can get around it, so don't give an agent you don't trust access to your machine.
 Approvals are signed with a key in `~/.config/orgen/approval.key`, and any change to the inputs or the

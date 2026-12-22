@@ -63,6 +63,13 @@ def video_caps(raw: dict) -> VideoCaps:
 
 
 def find_video_caps(models: list[dict], model_id: str) -> VideoCaps:
+    if model_id.startswith("fal:"):  # a fal endpoint: its caps come from its own input schema
+        from .fal import fal_video_caps
+        endpoint = model_id.removeprefix("fal:")
+        for m in models:
+            if m.get("endpoint_id") == endpoint:
+                return fal_video_caps(m).model_copy(update={"id": model_id})
+        raise KeyError(f"unknown fal model {model_id!r}: `orgen models --source fal` lists them")
     for m in models:
         if m.get("id") == model_id:
             return video_caps(m)

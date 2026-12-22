@@ -12,6 +12,7 @@ from .paths import user_env_path
 _LINE = re.compile(r"\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$")
 _KEYS = {
     "OPENROUTER_API_KEY": "openrouter_key",
+    "FAL_KEY": "fal_key",
     "ORGEN_HOLDER_URL": "holder_url",
     "ORGEN_HOLDER_TOKEN": "holder_token",
     "ORGEN_MCP_TOKEN": "mcp_token",
@@ -22,11 +23,17 @@ _KEYS = {
 
 class Settings(BaseModel):
     openrouter_key: SecretStr | None = None
+    fal_key: SecretStr | None = None
     holder_url: str | None = None
     holder_token: SecretStr | None = None
     mcp_token: SecretStr | None = None
     r2_bucket: str | None = None
     r2_public_base: str | None = None
+
+    def secret_values(self) -> list[str]:
+        """Every key and token set, to scrub from anything printed or written."""
+        return [v.get_secret_value() for v in (self.openrouter_key, self.fal_key, self.holder_token, self.mcp_token)
+                if v is not None]
 
 
 def parse_env_file(path: Path) -> dict[str, str]:

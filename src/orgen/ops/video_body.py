@@ -39,3 +39,46 @@ def build_video_body(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str
     if req.passthrough:
         body["provider"] = {"options": req.passthrough}
     return body
+
+
+FAL_FRAMES = {"first_frame": ("image_url", "start_image_url"), "last_frame": ("end_image_url",)}
+FAL_LISTS = {"images": ("image_urls", "reference_image_urls"), "videos": ("video_urls",), "audios": ("audio_urls",)}
+FAL_SINGLE = {"images": "image_url", "videos": "video_url", "audios": "audio_url"}
+
+
+def build_fal_body(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, seed: int | None,
+                   video_urls: list[str], audio_urls: list[str]) -> dict:
+    """A fal endpoint's input, in its own field names (caps.passthrough holds them all). `model` stays in
+    the body for the record and for routing; the fal backend takes it out before sending."""
+    fields = set(caps.passthrough)
+    body: dict = {"model": caps.id, "prompt": req.prompt}
+    if caps.durations and "duration" in fields:
+        body["duration"] = str(req.duration)  # fal's duration enums are strings
+    if caps.resolutions and "resolution" in fields:
+        body["resolution"] = res
+    if caps.aspects and "aspect_ratio" in fields:
+        body["aspect_ratio"] = req.aspect_ratio
+    if caps.audio:
+        body["generate_audio"] = bool(req.generate_audio)
+    if seed is not None and caps.seed:
+        body["seed"] = seed
+    if req.task and req.task in caps.tasks:
+        body["task"] = req.task
+    for kind in req.frames:
+        name = next((f for f in FAL_FRAMES[kind] if f in fields), None)
+        if name:
+            body[name] = data_url(resolve(root, getattr(req, kind)))
+    lists = {"images": [data_url(resolve(root, f)) for f in req.images], "videos": list(video_urls),
+             "audios": list(audio_urls)}
+    for kind, urls in lists.items():
+        if not urls:
+            continue
+        name = next((f for f in FAL_LISTS[kind] if f in fields), None)
+        if name:
+            body[name] = urls
+        elif FAL_SINGLE[kind] in fields and FAL_SINGLE[kind] not in body:
+            body[FAL_SINGLE[kind]] = urls[0]
+    for k, v in (req.passthrough or {}).items():
+        if k in fields and k not in body and k != "model":
+            body[k] = v
+    return body

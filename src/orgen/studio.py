@@ -77,9 +77,20 @@ class Studio:
     def backend(self) -> Backend:
         if self._backend_factory is not None:
             return self._backend_factory(self.settings)
-        if self.settings.openrouter_key is None:
+        from .backends.fal import FalBackend
+        from .backends.route import RoutingBackend
+        orr, fal = self.settings.openrouter_key, self.settings.fal_key
+        if orr is None and fal is None:
             raise ValueError("OPENROUTER_API_KEY is not set (put it in .env, which git ignores)")
-        return OpenRouterBackend(self.settings.openrouter_key.get_secret_value(), self.client)
+        return RoutingBackend(openrouter=OpenRouterBackend(orr.get_secret_value(), self.client) if orr else None,
+                              fal=FalBackend(fal.get_secret_value(), self.client) if fal else None)
+
+    def video_models(self, *specs) -> list[dict]:
+        """OpenRouter's video catalogue, plus the schema of each `fal:` endpoint the specs name (fetched
+        only when one is named; fal's catalogue is public, so no key goes out)."""
+        from .catalog.fal import fal_entries, fal_ids
+        ids = set().union(*(fal_ids(s) for s in specs)) if specs else set()
+        return fetch_catalog("video", client=self.client) + (fal_entries(self.client, ids) if ids else [])
 
     def key_budget(self) -> KeyBudget:
         if self.settings.openrouter_key is None:
@@ -109,7 +120,9 @@ class Studio:
         need = {"image": ("image",), "video": ("video",), "critique": ("chat",), "text": ("chat",),
                 "music": ("chat",), "speech": ("speech",), "transcribe": ("stt",)}
         kinds = {k for op in ops for k in need.get(op, ())}
-        models = {k: fetch_catalog(k, client=self.client) for k in sorted(kinds)}
+        models = {k: fetch_catalog(k, client=self.client) for k in sorted(kinds - {"video"})}
+        if "video" in kinds:
+            models["video"] = self.video_models(wf.model_dump(mode="json"), spec.inputs or {})
         for k in ("speech", "stt"):
             if k in kinds:
                 models[f"{k}_listing"] = self._listing(f"{k}_listing")
@@ -175,7 +188,10 @@ class Studio:
             return plan_image(self.project, req, models=fetch_catalog("image", client=self.client),
                               endpoints_for=self.endpoints_for(), takes=spec.takes, ceiling_usd=spec.max_usd,
                               compare=spec.compare)
-        return plan_shot(self.project, spec.shot, models=fetch_catalog("video", client=self.client), model=spec.model,
+        from .shots import load_shot
+        shot = load_shot(spec.shot, shots_dir=self.project.shots_dir)
+        return plan_shot(self.project, spec.shot, models=self.video_models(shot.model, spec.model, spec.compare),
+                         model=spec.model,
                          res=spec.res, takes=spec.takes, seed=spec.seed,
                          host=pick_host(self.settings, self.client), ceiling_usd=spec.max_usd, compare=spec.compare)
 
