@@ -1,6 +1,6 @@
 ---
 name: orgen
-description: Use when the person wants AI image, video or audio passes (stills, edits, relights, clips, voice-overs, music, transcripts, storyboard films) planned, priced and run through orgen, from its MCP tools or its CLI. Covers the rules (plan first, the person approves, never run without a fresh approval), the tool flow, budgets and review.
+description: Use when the person wants AI image, video or audio passes (stills, edits, relights, clips, voice-overs, music, transcripts, storyboard films, product ad sets) planned, priced and run through orgen, from its MCP tools or its CLI. Covers the rules (plan first, the person approves, never run without a fresh approval), the tool flow, budgets and review.
 ---
 
 # orgen
@@ -81,8 +81,10 @@ them (swap a model, drop a step), and `save_workflow`. Then:
    the plan changed, or the rest would pass what was approved: then plan again.
 6. `qa` scores a clip against its guide; `export` hands the picks on with a manifest.
 
-See `orgen-guide-clip` for the structure frames → stills → clip workflow, and `orgen-storyboard-film` for
-a brief → shot list → storyboard → chained clips → music and voice workflow.
+See `orgen-guide-clip` for the structure frames → stills → clip workflow, `orgen-storyboard-film` for
+a brief → shot list → storyboard → chained clips → music and voice workflow, and `orgen-product-ugc` for
+a packshot → scenes and clips per format × aspect → scripts and voices per hook × language → captions and a
+matrix manifest workflow.
 
 ## Audio
 

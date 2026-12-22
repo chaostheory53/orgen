@@ -90,6 +90,7 @@ orgen continue <plan-id>                          # the next steps, under the sa
 orgen qa <gen-id> [--guide move.mp4]              # drift score and contact sheet against the guide (free)
 orgen export <plan-id> [--all]                    # picks to exports/ with manifest.json and .csv
 orgen presets camera                              # camera-move presets for {camera}
+orgen presets formats                             # faceless ad formats for {scene} / {action}
 ```
 
 **storyboard-film** (a brief → a shot list → a storyboard grid → one clip per shot, each starting on the
@@ -104,6 +105,23 @@ orgen workflow new myfilm --from storyboard-film
 orgen plan --workflow myfilm --in brief="A fox wakes at dawn and runs to the sea." --in shot_count=6 \
     --in music_brief="warm strings" --in voiceover="Every morning, the fox runs."
 ```
+
+**product-ugc** (photos of a product and a brief → scene stills and clips per format × aspect → a script
+and a voice-over per hook × language → SRT captions and a manifest laid out as the matrix): the stills and
+the scripts are picked; every aspect is its own render, not a crop; the formats are faceless (hands,
+first-person, product-only, flat-lay; `orgen presets formats`); each language gets its voice from a voice
+map; captions are timed over each voice's real length, here and free. Bring `scene_stills` or `scripts`
+(one per cell, in matrix order) and those steps are skipped. Separate list values with `|` on the CLI.
+
+```bash
+orgen workflow new myads --from product-ugc
+orgen plan --workflow myads --in packshots=bottle.png --in brief="A steel bottle that keeps coffee hot" \
+    --in hooks="Stop scrolling | Your coffee, still hot at 5pm" --in aspects="9:16|1:1" --in languages="en|es"
+```
+
+Workflows can copy a step over every combination of list inputs with `"matrix": {"format":
+"inputs.formats", "aspect": "inputs.aspects"}` (at most 50 copies); `each.<axis>` and `{<axis>}` give the
+copy's values, and `<step>.picked[each]` pairs copies of two steps over the same matrix.
 
 ## Audio
 
@@ -175,13 +193,14 @@ write `~/.config/orgen/config.json` (to add its own client to the elicitation li
 ## Skills
 
 `skills/orgen` (the rules and the tool flow), `skills/orgen-images` and `skills/orgen-video` (prompt
-patterns), `skills/orgen-audio` (speech, music, transcripts), `skills/orgen-guide-clip` and
-`skills/orgen-storyboard-film` (the workflows) are Claude Code skills. Copy or symlink them into
+patterns), `skills/orgen-audio` (speech, music, transcripts), `skills/orgen-guide-clip`,
+`skills/orgen-storyboard-film` and `skills/orgen-product-ugc` (the workflows) are Claude Code skills. Copy or symlink them into
 `~/.claude/skills/`:
 
 ```bash
 ln -s "$PWD/skills/orgen" "$PWD/skills/orgen-images" "$PWD/skills/orgen-video" "$PWD/skills/orgen-audio" \
-    "$PWD/skills/orgen-guide-clip" "$PWD/skills/orgen-storyboard-film" ~/.claude/skills/
+    "$PWD/skills/orgen-guide-clip" "$PWD/skills/orgen-storyboard-film" "$PWD/skills/orgen-product-ugc" \
+    ~/.claude/skills/
 ```
 
 `AGENTS.md` carries the same rules for other agents.

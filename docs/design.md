@@ -440,6 +440,17 @@ with agy)` and costs nothing for that step.
 - **First version (my call):** faceless formats (hands, POV, product-only) plus voice-over. On-camera
   people run into real-person filters and need lipsync, so they come with the later avatar workflow.
 
+**As built in M6** (rulings R1–R11 of `docs/plans/2026-12-22-orgen-m6-product-ugc.md`):
+- `scenes` and `clips` share a `matrix` over format × aspect; `script` and `voice` share one over hook ×
+  language. The scenes are picked, then the clips start on them; the scripts are picked before the voices
+  speak them (`text_from`).
+- Formats are presets (`hands-demo`, `pov-unbox`, `product-only`, `flat-lay`) giving scene, action and
+  camera words. A first frame whose shape is not the clip's aspect is warned about, never refused.
+- Captions are the script's lines timed over the voice's real length (free). The manifest's `matrix` joins
+  the groups on their shared axes (500 rows at most) and is also written as `manifest-matrix.csv`.
+- Deferred: product-drift critique against the packshot, burned-in captions, a music bed per ad, captions
+  timed by transcription, per-cell redo.
+
 **T3 `storyboard-film`** (idea → one-take multi-shot film).
 - **Inputs:** brief or script, shot count (6–10), style/cast, aspect, seconds per shot, chain mode,
   optional `storyboard` (panels from anywhere), optional `music_brief`.

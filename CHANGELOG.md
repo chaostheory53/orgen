@@ -1,5 +1,27 @@
 # Changelog
 
+## M6: product-ugc, the matrix, SRT captions
+
+- Workflows: `matrix` copies a step once per combination of list inputs (row-major, at most 50), with
+  `each.<axis>` and `{<axis>}`; `<step>.picked[each]` pairs copies over the same matrix; provided files for a
+  matrix step are one per cell, in matrix order (a wrong count names the order). Text inputs can be lists
+  (`"many": true`; `|`-separated on the CLI). `takes` must be 1–8. A copy's cell shows beside its id in the
+  plan, `status` and the board (`clips-3 [pov-unbox · 1:1]`).
+- Format presets (`orgen presets formats`, MCP `list_presets` kind `formats`): four faceless ad formats
+  filling `{scene}`, `{action}` and `{camera}`; a project adds its own in `presets/formats.json`.
+- The `script` text task: a voice-over (at most 3 words a second) and caption lines from a brief, a hook
+  and a language, checked and picked like the shot list. A speech step speaks the picked script with
+  `params.text_from` (bound at run time, sha-checked, never read from the plan file; quoted `≈` and refused
+  when longer than approved), and its voice may be a map keyed by an axis (`{"by": "language", …}`).
+- The export writes an `.srt` of captions per voice-over, timed over its real length (free), and a
+  `matrix` in the manifest with `manifest-matrix.csv` (capped at 500 rows).
+- A plan line when a first frame is not the clip's shape (`!`, never blocking), including storyboard panels.
+- The `product-ugc` template and the `orgen-product-ugc` skill.
+- From the M5 review: a failed split stops its dependents with a plain reason; a per-request text price is
+  never shown as free; a transcribe of a several-take step is refused; MCP `run` on a plan of sync calls
+  says it finished; the reply JSON scan is linear; transcribe sources and `--text-file` stay inside the
+  project.
+
 ## M5: audio, storyboard-film
 
 - Audio: `speech` (an async job; voices and formats from the model), `music` (one streamed call saved

@@ -1,0 +1,42 @@
+{
+ "name": "product-ugc",
+ "description": "A packshot and a brief -> scene stills per format and aspect (picked) -> a clip from each picked still, rendered per aspect (not cropped) -> a script per hook and language (picked) -> a voice-over per script -> SRT captions and a manifest laid out as the matrix (format x aspect x hook x language). Faceless formats only: hands, first-person and product-only. Join the pieces in your editor.",
+ "inputs": {
+  "packshots": {"kind": "image", "many": true, "description": "photos of the product, any source"},
+  "brief": {"kind": "text", "description": "what the product is, who it is for, what it does"},
+  "formats": {"kind": "text", "many": true, "optional": true, "default": ["hands-demo", "product-only"], "description": "format presets (`orgen presets formats`)"},
+  "aspects": {"kind": "text", "many": true, "optional": true, "default": ["9:16", "1:1"], "description": "each aspect is rendered on its own; 4:5 only with a video model that offers it (Seedance 2.0 does not: use 3:4)"},
+  "hooks": {"kind": "text", "many": true, "description": "opening lines, one script each"},
+  "languages": {"kind": "text", "many": true, "optional": true, "default": ["en"], "description": "language codes (en, es, fr, pt, it), one voice each"},
+  "seconds": {"kind": "number", "optional": true, "default": 5, "description": "seconds per clip and per voice-over"},
+  "scene_stills": {"kind": "image", "many": true, "optional": true, "description": "stills you already have, one per format x aspect, in matrix order: the scenes are skipped"},
+  "scripts": {"kind": "file", "many": true, "optional": true, "description": "script.json files you already have, one per hook x language, in matrix order: the scripts are skipped"}
+ },
+ "defaults": {
+  "image_model": "bytedance-seed/seedream-5-5",
+  "video_model": "bytedance/seedance-2.0",
+  "text_model": "google/gemini-2.5-flash-lite",
+  "speech_model": "hexgrad/kokoro-82m"
+ },
+ "steps": [
+  {"id": "scenes", "op": "image", "matrix": {"format": "inputs.formats", "aspect": "inputs.aspects"},
+   "when_missing": "scene_stills", "pick": true,
+   "in": {"product": "inputs.packshots"},
+   "params": {"prompt": "{scene} The product from @Image1 exactly as it is: same shape, label and colours. {brief}",
+              "format": "each.format", "aspect_ratio": "each.aspect", "takes": 2, "n": 1}},
+  {"id": "clips", "op": "video", "matrix": {"format": "inputs.formats", "aspect": "inputs.aspects"},
+   "in": {"first_frame": "scenes.picked[each]"},
+   "params": {"prompt": "{action} {camera}", "format": "each.format", "aspect_ratio": "each.aspect",
+              "resolution": "480p", "duration": "inputs.seconds", "takes": 1}},
+  {"id": "script", "op": "text", "matrix": {"hook": "inputs.hooks", "language": "inputs.languages"},
+   "when_missing": "scripts", "pick": true,
+   "params": {"task": "script", "brief": "inputs.brief", "hook": "each.hook", "language": "each.language",
+              "seconds": "inputs.seconds"}},
+  {"id": "voice", "op": "speech", "matrix": {"hook": "inputs.hooks", "language": "inputs.languages"},
+   "params": {"text_from": "script.picked[each]", "seconds": "inputs.seconds",
+              "voice": {"by": "language", "en": "af_heart", "es": "ef_dora", "fr": "ff_siwis", "pt": "pf_dora",
+                        "it": "if_sara"}}},
+  {"id": "export", "op": "export",
+   "in": {"clip": "clips.outputs", "voice": "voice.outputs", "scene": "scenes.picked"}}
+ ]
+}

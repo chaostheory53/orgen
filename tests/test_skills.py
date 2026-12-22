@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILLS = ["orgen", "orgen-images", "orgen-video", "orgen-guide-clip", "orgen-audio", "orgen-storyboard-film"]
+SKILLS = ["orgen", "orgen-images", "orgen-video", "orgen-guide-clip", "orgen-audio", "orgen-storyboard-film",
+          "orgen-product-ugc"]
 
 
 def _front(text: str) -> dict[str, str]:
@@ -67,3 +68,14 @@ def test_new_skills_cover_m5():
     main_skill = (ROOT / "skills" / "orgen" / "SKILL.md").read_text()
     assert "orgen-audio" in main_skill and "orgen-storyboard-film" in main_skill
     assert "storyboard-film" in (ROOT / "AGENTS.md").read_text()
+
+
+def test_skills_cover_m6():
+    ugc = (ROOT / "skills" / "orgen-product-ugc" / "SKILL.md").read_text().lower()
+    for word in ("matrix", "hooks", "languages", "scene_stills", "scripts", "captions", "separate renders",
+                 "faceless", "voice map", "manifest-matrix.csv", "continue_plan"):
+        assert word in ugc, word
+    main_skill = (ROOT / "skills" / "orgen" / "SKILL.md").read_text()
+    assert "orgen-product-ugc" in main_skill
+    assert "product-ugc" in (ROOT / "AGENTS.md").read_text()
+    assert "product-ugc" in (ROOT / "README.md").read_text()
