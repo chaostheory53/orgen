@@ -1,6 +1,7 @@
-"""The orgen-holder Worker: PUT /u/<name> with a bearer token, auto-expiring KV storage."""
+"""The orgen-holder Worker: PUT /u/<prefix>/<name> with a bearer token, auto-expiring KV storage."""
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from typing import Callable
@@ -24,10 +25,15 @@ class HolderHost:
         return {"Authorization": f"Bearer {self._token}"}
 
     def put(self, path: Path, *, ttl_s: int = 21600, prefix: str | None = None) -> str:
-        # prefix is accepted and ignored until the M7 Worker supports it
         p = Path(path)
+        size = p.stat().st_size
+        if self.max_bytes is not None and size > self.max_bytes:
+            raise HostError(f"{p.name} is too large for the holder ({size / 2**20:.1f} MB, "
+                            f"at most {self.max_bytes / 2**20:.0f} MB)")
+        name = safe_part(p.name, 200)
+        where = f"{safe_part(prefix)}/{name}" if prefix else name
         try:
-            r = self.client.put(f"{self.base}/u/{p.name}", content=p.read_bytes(), timeout=300, follow_redirects=False,
+            r = self.client.put(f"{self.base}/u/{where}", content=p.read_bytes(), timeout=300, follow_redirects=False,
                                 headers={**self._auth(), "Content-Type": content_type(p), "X-TTL": str(ttl_s)})
         except httpx.HTTPError as e:
             raise HostError(f"holder upload failed: {type(e).__name__}") from None
@@ -44,9 +50,35 @@ class HolderHost:
             raise
 
     def delete(self, url: str) -> None:
+        url = url.split("?", 1)[0].split("#", 1)[0]  # a signed URL's query is not part of the object
         if not url.startswith(self.base + "/"):
             raise HostError(f"refusing to send the holder token to {url}")
         try:
             self.client.delete(url, headers=self._auth(), timeout=30, follow_redirects=False)
         except httpx.HTTPError:
             pass  # the object expires on its own TTL anyway
+
+    def stats(self) -> dict:
+        """Objects and bytes held, in all and by prefix (GET /stats, behind the token)."""
+        try:
+            r = self.client.get(f"{self.base}/stats", headers=self._auth(), timeout=30, follow_redirects=False)
+        except httpx.HTTPError as e:
+            raise HostError(f"holder stats failed: {type(e).__name__}") from None
+        if r.status_code != 200:
+            raise HostError(f"holder stats failed {r.status_code}: {scrub(r.text[:200], [self._token])}")
+        try:
+            body = r.json()
+            return {"objects": int(body["objects"]), "bytes": int(body["bytes"]),
+                    "by_prefix": {str(k): {"objects": int(v["objects"]), "bytes": int(v["bytes"])}
+                                  for k, v in (body.get("by_prefix") or {}).items()}}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise HostError("holder stats answered in an unknown shape (an older Worker? redeploy holder/)") from None
+
+
+def safe_part(s: str, limit: int = 64) -> str:
+    """A path part the Worker accepts: [A-Za-z0-9._-], not starting with a dot, the extension kept."""
+    out = re.sub(r"[^A-Za-z0-9._-]+", "-", s).strip("-").lstrip(".") or "file"
+    if len(out) <= limit:
+        return out
+    ext = Path(out).suffix if len(Path(out).suffix) <= 10 else ""
+    return out[:limit - len(ext)] + ext

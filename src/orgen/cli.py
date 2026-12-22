@@ -26,6 +26,7 @@ from .catalog.overrides import TOKENS_PER_IMAGE
 from .config import Settings, load_settings
 from .gate import ApprovalRefused, sign_shown
 from .hosting.base import HostError
+from .hosting.holder import HolderHost
 from .media import contact_sheet, last_frame, split_grid
 from .model import ImageRequest, Ref
 from .paths import approval_key_path, cache_dir
@@ -488,6 +489,33 @@ def _fmt(v: float | None) -> str:
     return "?" if v is None else f"${v:.2f}"
 
 
+def _holder(ctx: Ctx) -> HolderHost | None:
+    s = ctx.settings
+    if s.holder_url is None or s.holder_token is None:
+        return None
+    return HolderHost(s.holder_url, s.holder_token.get_secret_value(), ctx.client)
+
+
+def _mb(n: int) -> str:
+    return f"{n / 2**20:.1f} MB"
+
+
+def cmd_holder_stats(a, ctx: Ctx) -> int:
+    h = _holder(ctx)
+    if h is None:
+        ctx.say("✗ no holder set up: put ORGEN_HOLDER_URL and ORGEN_HOLDER_TOKEN in .env (see holder/README.md)")
+        return 1
+    try:
+        st = h.stats()
+    except HostError as e:
+        ctx.say(f"✗ {e}")
+        return 1
+    ctx.say(f"holder: {st['objects']} objects, {_mb(st['bytes'])}")
+    for p, v in sorted(st["by_prefix"].items()):
+        ctx.say(f"  {p:<24} {v['objects']:>5} objects  {_mb(v['bytes']):>10}")
+    return 0
+
+
 def cmd_budget(a, ctx: Ctx) -> int:
     room = ctx.room()
     b = ctx.project.config.budget
@@ -839,6 +867,10 @@ def build_parser() -> argparse.ArgumentParser:
     q.set_defaults(f=cmd_audio_extract)
     p = sub.add_parser("ledger", help="what this project has spent")
     p.set_defaults(f=cmd_ledger)
+    p = sub.add_parser("holder", help="the holder Worker (hosting for video and audio references)")
+    hsub = p.add_subparsers(dest="holder_cmd", required=True)
+    q = hsub.add_parser("stats", help="objects and bytes held, by project (free)")
+    q.set_defaults(f=cmd_holder_stats)
     p = sub.add_parser("budget", help="room left under each cap")
     p.set_defaults(f=cmd_budget)
     p = sub.add_parser("suggest", help="models that fit a need, cheapest first (free)")

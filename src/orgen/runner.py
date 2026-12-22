@@ -122,7 +122,7 @@ def _host_all(project: Project, steps: list[Step], host: Host | None, uploaded: 
                 raise RunError("local video/audio references need hosting: set ORGEN_HOLDER_URL + "
                                "ORGEN_HOLDER_TOKEN (or R2) in .env, or give an https URL")
             try:
-                url = host.put(project.resolve(src))
+                url = host.put(project.resolve(src), prefix=project.config.name)
             except HostError as e:
                 raise RunError(f"upload failed for {src}: {e}") from None
             uploaded.append(url)
@@ -726,7 +726,7 @@ def _host_sync(project: Project, step: Step, host: Host | None, uploaded: list[s
     if host is None:
         raise RunError(f"{req.source} is too big to send inline: set up the holder (ORGEN_HOLDER_URL)")
     try:
-        url = host.put(path)
+        url = host.put(path, prefix=project.config.name)
     except HostError as e:
         raise RunError(f"upload failed for {req.source}: {e}") from None
     uploaded.append(url)
