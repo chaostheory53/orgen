@@ -1,4 +1,4 @@
-"""OpenRouter's async video and image job APIs. The key goes only to OpenRouter's own API URLs, never across a redirect."""
+"""OpenRouter's async video, image and speech job APIs, and its sync transcription and streamed music calls. The key goes only to OpenRouter's own API URLs, never across a redirect."""
 from __future__ import annotations
 
 import mimetypes
@@ -10,7 +10,7 @@ from typing import Callable
 import httpx
 
 from ..redact import scrub
-from .base import BackendError, DispatchUncertain, Job, JobStatus, NotSubmitted
+from .base import BackendError, DispatchUncertain, Job, JobStatus, MusicResult, NotSubmitted, SttResult
 
 ORIGIN = "https://openrouter.ai"
 API = ORIGIN + "/api/v1"
@@ -110,6 +110,132 @@ class OpenRouterBackend:
             raise NotSubmitted(scrub(f"chat refused {r.status_code}: {r.text[:800]}", [self._key]))
         raise NotSubmitted("still rate limited after 4 tries: nothing was sent")
 
+    def submit_speech(self, body: dict) -> Job:
+        return self._submit("/audio/speech/jobs", body)
+
+    def get_speech(self, job: Job) -> JobStatus:
+        url = job.polling_url or ""
+        url = url if url.startswith("http") else ORIGIN + url if url.startswith("/") else ""
+        if not re.match(KEY_URL_RE, url):
+            url = f"{API}/audio/speech/jobs/{job.id}"
+        return self._poll(url, job, url_keys=("url", "audio_url", "output_url"))
+
+    def download_speech(self, status: JobStatus, dest: Path) -> Path:
+        """The finished audio. An OpenRouter API URL is fetched with the key (a redirect is followed
+        without it); any other URL is signed and fetched without the key, https only."""
+        for url in [*status.unsigned_urls, *status.urls]:
+            full = url if url.startswith("http") else ORIGIN + url if url.startswith("/") else url
+            try:
+                if re.match(KEY_URL_RE, full):
+                    r = self._keyed("GET", full, timeout=300)
+                    if r.status_code in REDIRECTS and "Location" in r.headers:
+                        r = self._fetch_keyless(str(r.url.join(r.headers["Location"])))
+                else:
+                    r = self._fetch_keyless(full)
+            except (httpx.HTTPError, BackendError):
+                r = None
+            if r is not None and r.status_code == 200 and r.content:
+                Path(dest).write_bytes(r.content)
+                return Path(dest)
+        raise self._err(f"download failed for speech job {status.id} (no https link that answered)")
+
+    def _post_sync(self, path: str, body: dict, what: str) -> httpx.Response:
+        """A POST that runs at once: the 200 response, NotSubmitted when it surely did not run,
+        DispatchUncertain when it may have run (and been billed)."""
+        for attempt in range(4):
+            try:
+                r = self._keyed("POST", API + path, json=body, timeout=300, raw_errors=True)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                raise NotSubmitted(f"could not reach OpenRouter ({type(e).__name__}): nothing was sent") from None
+            except httpx.HTTPError as e:
+                raise self._uncertain(type(e).__name__) from None
+            if r.status_code == 200:
+                return r
+            if r.status_code == 429 and attempt < 3:
+                self.sleep(_retry_after(r.headers.get("Retry-After"), 20 * (attempt + 1)))
+                continue
+            if r.status_code == 429:
+                break
+            if r.status_code >= 500 or r.status_code == 408:
+                raise self._uncertain(str(r.status_code))
+            raise NotSubmitted(scrub(f"{what} refused {r.status_code}: {r.text[:800]}", [self._key]))
+        raise NotSubmitted("still rate limited after 4 tries: nothing was sent")
+
+    def transcribe(self, body: dict) -> SttResult:
+        r = self._post_sync("/audio/transcriptions", body, "transcription")
+        try:
+            j = r.json()
+            text = str(j.get("text") or "")
+        except (ValueError, AttributeError):
+            raise self._uncertain("200 without a transcript") from None
+        cost = (j.get("usage") or {}).get("cost")
+        return SttResult(text=text, raw=j, cost_usd=float(cost) if isinstance(cost, (int, float)) else None,
+                         gen_id=r.headers.get("X-Generation-Id") or j.get("id"))
+
+    def music(self, body: dict) -> MusicResult:
+        """A streamed chat completion with audio output: the pcm16 chunks joined in order. A stream that
+        breaks, ends early or carries an error after it started may have been billed: DispatchUncertain."""
+        url = API + "/chat/completions"
+        headers = {"Authorization": f"Bearer {self._key}", "Accept": "text/event-stream"}
+        for attempt in range(4):
+            try:
+                with self.client.stream("POST", url, json=body, headers=headers, timeout=600,
+                                        follow_redirects=False) as r:
+                    if r.status_code != 200:
+                        text = r.read().decode(errors="replace")
+                        if r.status_code == 429 and attempt < 3:
+                            self.sleep(_retry_after(r.headers.get("Retry-After"), 20 * (attempt + 1)))
+                            continue
+                        if r.status_code == 429:
+                            break
+                        if r.status_code >= 500 or r.status_code == 408:
+                            raise self._uncertain(str(r.status_code))
+                        raise NotSubmitted(scrub(f"music refused {r.status_code}: {text[:800]}", [self._key]))
+                    return self._read_music(r)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                raise NotSubmitted(f"could not reach OpenRouter ({type(e).__name__}): nothing was sent") from None
+            except httpx.HTTPError as e:
+                raise self._uncertain(f"stream broke ({type(e).__name__})") from None
+        raise NotSubmitted("still rate limited after 4 tries: nothing was sent")
+
+    def _read_music(self, r: httpx.Response) -> MusicResult:
+        import base64
+        import binascii
+        import json
+        out, done = MusicResult(), False
+        for line in r.iter_lines():
+            if not line.startswith("data:"):
+                continue  # comments (": OPENROUTER PROCESSING") and blank lines
+            data = line[5:].strip()
+            if data == "[DONE]":
+                done = True
+                break
+            try:
+                e = json.loads(data)
+            except ValueError:
+                raise self._uncertain("the stream sent something that is not JSON") from None
+            if e.get("error"):
+                msg = e["error"].get("message") if isinstance(e["error"], dict) else e["error"]
+                raise self._uncertain(f"the stream reported an error ({str(msg)[:200]})")
+            out.gen_id = out.gen_id or e.get("id")
+            cost = (e.get("usage") or {}).get("cost")
+            if isinstance(cost, (int, float)):
+                out.cost_usd = float(cost)
+            for ch in e.get("choices") or []:
+                audio = ((ch or {}).get("delta") or {}).get("audio") or {}
+                if audio.get("data"):
+                    try:
+                        out.chunks.append(base64.b64decode(audio["data"]))
+                    except (binascii.Error, ValueError):
+                        raise self._uncertain("an audio chunk was not base64") from None
+                if audio.get("transcript"):
+                    out.transcript += audio["transcript"]
+        if not done:
+            raise self._uncertain("the stream ended early")
+        if not out.chunks:
+            raise self._uncertain("the stream finished with no audio")
+        return out
+
     def get_video(self, job: Job) -> JobStatus:
         return self._poll(job.polling_url or f"{API}/videos/{job.id}", job)
 
@@ -120,7 +246,7 @@ class OpenRouterBackend:
             url = f"{API}/images/jobs/{job.id}"
         return self._poll(url, job)
 
-    def _poll(self, url: str, job: Job) -> JobStatus:
+    def _poll(self, url: str, job: Job, url_keys: tuple[str, ...] = ()) -> JobStatus:
         for _ in range(10):
             r = self._keyed("GET", url, timeout=60)
             if r.status_code == 429:
@@ -129,6 +255,9 @@ class OpenRouterBackend:
             if r.status_code != 200:
                 raise self._err(f"poll failed {r.status_code}: {r.text[:400]}")
             j = r.json()
+            extra = [j[k] for k in url_keys if isinstance(j.get(k), str)]
+            if extra and not j.get("urls"):
+                j = {**j, "urls": extra}
             return JobStatus(**{**j, "id": j.get("id") or job.id})
         raise self._err("poll failed: still rate limited after 10 tries")
 

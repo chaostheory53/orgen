@@ -63,3 +63,17 @@ def collect_images(backend: ImageBackend, status: JobStatus, outdir: Path) -> di
     for p in backend.download_images(status, outdir):
         out["image_" + p.stem.split("-")[-1]] = p  # image-3.png → image_3: the provider's own order
     return out
+
+
+def collect_speech(backend, status: JobStatus, outdir: Path, *, fmt: str) -> dict[str, Path]:
+    """job.json (download URLs replaced by their count: they are secrets), then audio.<fmt>."""
+    outdir = Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    job_json = outdir / "job.json"
+    dump = status.model_dump(mode="json")
+    dump["urls"], dump["unsigned_urls"] = len(status.urls), len(status.unsigned_urls)
+    job_json.write_text(redact_json(dump) + "\n")
+    if status.status != "completed":
+        return {}
+    audio = backend.download_speech(status, outdir / f"audio.{fmt}")
+    return {"job": job_json, "audio": Path(audio)}

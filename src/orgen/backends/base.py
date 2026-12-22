@@ -64,3 +64,31 @@ class ChatBackend(Protocol):
 
 class NotSubmitted(BackendError):
     """The provider definitely did not create a job (connection refused, 4xx, rate limit exhausted)."""
+
+
+class SttResult(BaseModel):
+    text: str
+    raw: dict = {}
+    cost_usd: float | None = None
+    gen_id: str | None = None
+
+
+class MusicResult(BaseModel):
+    chunks: list[bytes] = []
+    transcript: str = ""
+    cost_usd: float | None = None
+    gen_id: str | None = None
+
+
+class SpeechBackend(Protocol):
+    def submit_speech(self, body: dict) -> Job: ...
+
+    def get_speech(self, job: Job) -> JobStatus: ...
+
+    def download_speech(self, status: JobStatus, dest: Path) -> Path: ...
+
+
+class AudioBackend(Protocol):
+    def transcribe(self, body: dict) -> SttResult: ...
+
+    def music(self, body: dict) -> MusicResult: ...
