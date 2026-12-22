@@ -1,0 +1,12 @@
+// The orgen-holder Worker. Setup (once): `npx wrangler kv namespace create FILES`, put the id it prints
+// below, then `npx wrangler secret put TOKEN` (and optionally `npx wrangler secret put SIGNING_KEY`), then
+// `npx wrangler deploy`. Keep your real KV id out of commits (`git update-index --skip-worktree` this file,
+// or keep a local copy). orgen reads ORGEN_HOLDER_URL and ORGEN_HOLDER_TOKEN from .env.
+{
+  "name": "orgen-holder",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "kv_namespaces": [
+    { "binding": "FILES", "id": "<your-kv-namespace-id>" }
+  ]
+}
