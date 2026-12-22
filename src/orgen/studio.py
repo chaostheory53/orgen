@@ -101,9 +101,16 @@ class Studio:
         from .workflows import load_workflow
         from .workflows.expand import coerce_inputs, expand
         wf = load_workflow(self.project, spec.workflow)
-        ops = {s.op for s in wf.steps if s.id not in spec.skip}
-        models = {k: fetch_catalog(k, client=self.client) for k, op in (("image", "image"), ("video", "video"),
-                                                                       ("chat", "critique")) if op in ops}
+        given = spec.inputs or {}
+        ops = {s.op for s in wf.steps if s.id not in spec.skip
+               and not (s.only_if and given.get(s.only_if.removeprefix("inputs.")) in (None, "", []))}
+        need = {"image": ("image",), "video": ("video",), "critique": ("chat",), "text": ("chat",),
+                "music": ("chat",), "speech": ("speech",), "transcribe": ("stt",)}
+        kinds = {k for op in ops for k in need.get(op, ())}
+        models = {k: fetch_catalog(k, client=self.client) for k in sorted(kinds)}
+        for k in ("speech", "stt"):
+            if k in kinds:
+                models[f"{k}_listing"] = self._listing(f"{k}_listing")
         plan = expand(self.project, wf, coerce_inputs(wf, spec.inputs), skip=set(spec.skip), models=models,
                       endpoints_for=self.endpoints_for(), host=pick_host(self.settings, self.client),
                       ceiling_usd=spec.max_usd)
@@ -230,7 +237,7 @@ class Studio:
         return sum(spend_by_job([e for e in self.project.ledger.entries() if e.get("plan") == plan_id]).values())
 
     def status_lines(self, plan: Plan) -> list[str]:
-        from .qa import critique_text, critiques_by_parent, drift_text
+        from .qa import continuity_text, critique_text, critiques_by_parent, drift_text
         from .runner import _load_gen, pick_state
         mx = f"${plan.max_usd:.2f}" if plan.max_usd is not None else "?"
         out = [f"plan {plan.id} · {plan.status} · max {mx}" + (f" · workflow {plan.workflow}" if plan.workflow else "")]
@@ -243,6 +250,9 @@ class Studio:
                 r = s.request
                 if r.op == "provided":
                     out.append(f"  {s.id}: provided ({sum(len(v) for v in r.inputs.values())} files, {r.origin})")
+                elif r.op == "split":
+                    done = s.takes[0].status if s.takes else "-"
+                    out.append(f"  {s.id} · split {r.layout} · {r.count} panels · {done}")
                 else:
                     done = s.bound.get("exported")
                     out.append(f"  {s.id} · {r.op} · " + (f"done → {done}" if done else
@@ -256,8 +266,12 @@ class Studio:
                 out.append("  " + " · ".join(parts + ([state] if state else [])))
             for t in s.takes:
                 g = gens.get(t.gen_id)
-                qa = [x for x in ((drift_text(g.qa), critique_text(crit.get(g.id))) if g else ()) if x]
+                qa = [x for x in ((drift_text(g.qa), continuity_text(g.qa), critique_text(crit.get(g.id)))
+                                  if g else ()) if x]
                 out.append(f"  {s.id} take {t.n}: {t.status} job={t.job_id or '-'} seed={t.seed} gen={t.gen_id or '-'}"
                            + (f"  {' · '.join(qa)}" if qa else ""))
+                if g is not None:
+                    from .audio import output_notes
+                    out += [f"    {x}" for x in output_notes(self.project.dir, g.outputs)]
         return out
 

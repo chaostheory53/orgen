@@ -11,13 +11,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .media import sha256_file
+from .media import probe, sha256_file
 from .picks import Picks
-from .plan import OUT, PICK, Plan, Step
+from .plan import OUT, PICK, Plan, Step, is_placeholder, ph_target
 from .project import Project
 from .provenance import Generation, _secrets, media_keys
 from .redact import redact_text, scrub
 
+EXPORT_KINDS = ("image", "video", "speech", "music", "transcribe")
 COLUMNS = ("file", "group", "step", "take", "gen_id", "model", "provider", "seed", "cost", "cost_kind", "sha256",
            "source", "prompt", "qa", "picked")
 
@@ -26,6 +27,7 @@ COLUMNS = ("file", "group", "step", "take", "gen_id", "model", "provider", "seed
 class ExportResult:
     dir: Path
     files: list[Path] = field(default_factory=list)
+    sequence: list[dict] = field(default_factory=list)
     manifest: Path | None = None
     csv: Path | None = None
 
@@ -94,7 +96,8 @@ class _Exporter:
                 items.append(_Item(src=src, name=self.name(step.id, src), row={
                     "group": group, "step": step.id, "take": g.take, "gen_id": g.id, "model": g.model,
                     "provider": g.provider, "seed": g.seed, "cost": cost, "cost_kind": kind if cost is not None else "",
-                    "source": rel, "prompt": self.prompt(g, step), "qa": qa_summary(g.qa), "picked": key in chosen}))
+                    "source": rel, "prompt": self.prompt(g, step), "qa": qa_summary(g.qa), "picked": key in chosen,
+                    "_continuity": (g.qa.get("continuity") or {}).get("score") if g.qa else None}))
         return items
 
     def provided(self, path: str, group: str) -> _Item:
@@ -107,21 +110,26 @@ class _Exporter:
             "seed": None, "cost": 0.0, "cost_kind": "provided", "source": str(src.relative_to(root)), "prompt": "",
             "qa": "", "picked": True})
 
-    def write(self, items: list[_Item]) -> ExportResult:
+    def write(self, items: list[_Item], sequence: list[_Item] = ()) -> ExportResult:
         wf = (self.plan.workflow or "plans").split("@", 1)[0]
         out = self.project.dir / "exports" / wf / self.plan.id
         out.mkdir(parents=True, exist_ok=True)
         res = ExportResult(dir=out)
-        rows = []
+        rows, placed = [], {}
         for it in items:
             dest = _place(out, it.name, it.src)
+            placed[id(it)] = dest
             res.files.append(dest)
             rows.append({"file": dest.name, **it.row, "sha256": sha256_file(dest)})
         rows = [{c: r.get(c) for c in COLUMNS} for r in rows]
+        res.sequence = _sequence([(it, placed[id(it)]) for it in sequence if id(it) in placed])
+        doc = {"plan": self.plan.id, "workflow": self.plan.workflow,
+               "exported": datetime.now(timezone.utc).isoformat(), "files": rows}
+        if res.sequence:
+            doc["sequence"] = res.sequence
+            doc["film_seconds"] = round(sum(r["out"] - r["in"] for r in res.sequence), 3)
         res.manifest = out / "manifest.json"
-        _atomic(res.manifest, json.dumps({"plan": self.plan.id, "workflow": self.plan.workflow,
-                                          "exported": datetime.now(timezone.utc).isoformat(), "files": rows},
-                                         indent=1, ensure_ascii=False) + "\n")
+        _atomic(res.manifest, json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         res.csv = out / "manifest.csv"
         tmp = out / f".manifest.{secrets.token_hex(4)}.tmp"
         with tmp.open("w", newline="") as f:
@@ -130,6 +138,32 @@ class _Exporter:
             w.writerows(rows)
         os.replace(tmp, res.csv)
         return res
+
+
+def _sequence(items: list[tuple[_Item, Path]]) -> list[dict]:
+    """The picked clips of a repeat step in order, each with in/out points and where it starts in the film."""
+    out, start = [], 0.0
+    for k, (it, dest) in enumerate(items, 1):
+        try:
+            dur = round(probe(dest).dur, 3)
+        except Exception:  # noqa: BLE001 - an unreadable clip still keeps its place, with no length
+            dur = 0.0
+        row = {"order": k, "file": dest.name, "step": it.row["step"], "gen_id": it.row["gen_id"],
+               "in": 0.0, "out": dur, "start": round(start, 3)}
+        if it.row.get("_continuity") is not None:
+            row["continuity"] = it.row["_continuity"]
+        out.append(row)
+        start += dur
+    return out
+
+
+def _copies(srcs: list[str]) -> bool:
+    """Picks of copies 1…N of one repeat step (`orgen-pick:clips-1`, `-2`, …), in that order."""
+    import re
+    ids = [ph_target(s)[1] if is_placeholder(s) else "" for s in srcs]
+    ms = [re.match(r"^(.+)-(\d+)$", i) for i in ids]
+    return len(srcs) > 1 and all(ms) and len({m.group(1) for m in ms}) == 1 \
+        and [int(m.group(2)) for m in ms] == list(range(1, len(ms) + 1))
 
 
 def _atomic(path: Path, text: str) -> None:
@@ -161,7 +195,7 @@ def _place(out: Path, name: str, src: Path) -> Path:
 def export_plan(project: Project, plan: Plan, *, only_picked: bool = True) -> ExportResult:
     """Every picked output of every generated step (all completed outputs with only_picked=False)."""
     ex = _Exporter(project, plan)
-    items = [it for s in plan.steps if s.kind in ("image", "video") for it in ex.outputs(s, only_picked)]
+    items = [it for s in plan.steps if s.kind in EXPORT_KINDS for it in ex.outputs(s, only_picked)]
     if not items:
         raise ValueError("nothing picked to export: pick takes first (`orgen pick GEN`), or export every take "
                          "with --all" if only_picked else "nothing to export: no take has finished")
@@ -173,16 +207,20 @@ def run_export_step(project: Project, plan: Plan, step: Step) -> ExportResult:
     files the person provided."""
     ex = _Exporter(project, plan)
     items: list[_Item] = []
+    sequence: list[_Item] = []
     for group, srcs in step.request.inputs.items():
+        seq = _copies(srcs)
         for src in srcs:
             if src.startswith((OUT, PICK)):
-                sid = src.split(":", 1)[1]
+                sid = ph_target(src)[1]
                 if sid not in ex.steps:
                     raise ValueError(f"export: no step {sid} in this plan")
                 got = ex.outputs(ex.steps[sid], only_picked=src.startswith(PICK), group=group)
                 if src.startswith(PICK) and not got:
                     raise ValueError(f"export: {sid} has no pick yet")
                 items += got
+                if seq and ex.steps[sid].kind == "video":
+                    sequence += [it for it in got if it.src.suffix.lower() == ".mp4"][:1]
             else:
                 items.append(ex.provided(src, group))
-    return ex.write(items)
+    return ex.write(items, sequence)

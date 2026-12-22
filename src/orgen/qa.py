@@ -20,6 +20,7 @@ from .media import probe
 
 W, H = 96, 54
 FLAG_UNDER = 0.35
+CONTINUITY_FLAG = 0.5  # a chained clip whose first frame scores under this does not start where the last one ended
 C1, C2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
 CELL_W, CELL_H = 40, 12
 SHEET_MAX = 768
@@ -55,6 +56,24 @@ def ssim(a: list[int], b: list[int]) -> float:
     vb = sum((y - mb) ** 2 for y in b) / n
     cov = sum((x - ma) * (y - mb) for x, y in zip(a, b)) / n
     return ((2 * ma * mb + C1) * (2 * cov + C2)) / ((ma * ma + mb * mb + C1) * (va + vb + C2))
+
+
+def _image_edges(path: Path) -> list[int]:
+    with Image.open(path) as im:
+        return list(im.convert("L").resize((W, H)).filter(ImageFilter.FIND_EDGES).tobytes())
+
+
+def continuity_score(prev_last: Path, clip: Path) -> float:
+    """How well a clip's first frame matches the frame the previous clip ended on: SSIM of edge maps, 0–1."""
+    s = ssim(_image_edges(Path(prev_last)), _edges(Path(clip), 0.0))
+    return round(max(0.0, min(1.0, s)), 4)
+
+
+def continuity_text(qa: dict) -> str | None:
+    c = (qa or {}).get("continuity")
+    if not isinstance(c, dict) or not isinstance(c.get("score"), (int, float)):
+        return None
+    return f"{'⚑' if c.get('flagged') else '✓'} continuity {c['score']:.2f}"
 
 
 def drift_score(clip: Path, guide: Path, n: int = 6) -> Drift:

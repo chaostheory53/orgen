@@ -1,0 +1,43 @@
+{
+ "name": "storyboard-film",
+ "description": "A brief -> a shot list -> a storyboard grid -> one clip per shot, each starting where the last one ended -> music and a voice-over -> a sequence to cut. Reference mode (each clip from its own panel, no chain): on the clips step set \"chain\": false and \"in\": {\"images\": \"panels.outputs[each]\"}.",
+ "inputs": {
+  "brief": {"kind": "text", "description": "what happens, in a few sentences"},
+  "shot_count": {"kind": "number", "optional": true, "default": 6, "description": "how many shots (6–10 works best)"},
+  "seconds": {"kind": "number", "optional": true, "default": 5, "description": "seconds per clip"},
+  "aspect": {"kind": "text", "optional": true, "default": "16:9"},
+  "look_refs": {"kind": "image", "many": true, "optional": true, "description": "characters, materials, light, mood"},
+  "shots": {"kind": "file", "optional": true, "description": "a shots.json you already have: the shot list step is skipped"},
+  "storyboard": {"kind": "image", "many": true, "optional": true, "description": "panels you already have, one per shot, in order: the board is skipped"},
+  "music_brief": {"kind": "text", "optional": true, "description": "the music: left out when empty"},
+  "voiceover": {"kind": "text", "optional": true, "description": "words to speak over the film: left out when empty"}
+ },
+ "defaults": {
+  "text_model": "google/gemini-2.5-flash-lite",
+  "image_model": "bytedance-seed/seedream-5-5",
+  "video_model": "bytedance/seedance-2.0",
+  "music_model": "google/lyria-4",
+  "speech_model": "hexgrad/kokoro-82m"
+ },
+ "steps": [
+  {"id": "shotlist", "op": "text", "when_missing": "shots", "pick": true,
+   "params": {"brief": "inputs.brief", "count": "inputs.shot_count"}},
+  {"id": "board", "op": "image", "when_missing": "storyboard", "pick": true,
+   "in": {"style": "inputs.look_refs"},
+   "params": {"prompt": "{shots} as a {grid} storyboard grid, one panel per shot, same characters and look throughout",
+              "shots": "shotlist.picked", "count": "inputs.shot_count", "takes": 2, "n": 1,
+              "resolution": "2K", "aspect_ratio": "inputs.aspect"}},
+  {"id": "panels", "op": "split", "when_missing": "storyboard",
+   "in": {"grid": "board.picked"}, "params": {"count": "inputs.shot_count"}},
+  {"id": "clips", "op": "video", "repeat": "inputs.shot_count", "chain": true, "pick": true,
+   "in": {"first_frame": "panels.outputs[each]"},
+   "params": {"prompt": "{shot}", "shots": "shotlist.picked", "resolution": "480p", "takes": 1,
+              "duration": "inputs.seconds", "aspect_ratio": "inputs.aspect"}},
+  {"id": "music", "op": "music", "optional": true, "only_if": "inputs.music_brief",
+   "params": {"prompt": "{music_brief}"}},
+  {"id": "voice", "op": "speech", "optional": true, "only_if": "inputs.voiceover",
+   "params": {"text": "{voiceover}", "voice": "af_heart"}},
+  {"id": "export", "op": "export",
+   "in": {"clips": "clips.picked", "music": "music.outputs", "voice": "voice.outputs", "board": "board.picked"}}
+ ]
+}

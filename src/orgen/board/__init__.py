@@ -82,11 +82,11 @@ def _media(g: Generation, picked: list[str], served: bool) -> list[str]:
 
 
 def _qa(g: Generation, crit: dict) -> list[str]:
-    from ..qa import critique_text, drift_text
+    from ..qa import continuity_text, critique_text, drift_text
     out = []
-    d = drift_text(g.qa)
-    if d:
-        out.append(f'<div class="meta">{_e(d)}</div>')
+    for d in (drift_text(g.qa), continuity_text(g.qa)):
+        if d:
+            out.append(f'<div class="meta">{_e(d)}</div>')
     if "drift" in g.outputs:
         out.append(f'<img class="strip" src="{_src(g.outputs["drift"])}" alt="drift by moment">')
     c = crit.get(g.id)

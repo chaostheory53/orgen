@@ -42,3 +42,28 @@ def extract_audio(video: Path, out: Path) -> Path:
     """The audio track of a video, encoded by the output's extension (.wav, .mp3, .m4a)."""
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-vn", str(out)], check=True)
     return Path(out)
+
+
+TRANSCRIPT_SHOWN = 200
+
+
+def output_notes(project_dir: Path, outputs: dict) -> list[str]:
+    """Lines naming a generation's audio by path and length, and a transcript's first 200 characters. Never the
+    audio itself, never a URL."""
+    import json
+    out = []
+    for key in ("audio",):
+        if key in outputs:
+            try:
+                out.append(f"{outputs[key]} ({audio_duration(project_dir / outputs[key]):.1f} s)")
+            except Exception:  # noqa: BLE001 - a file ffprobe cannot read is named without a length
+                out.append(f"{outputs[key]} (length unknown)")
+    if "transcript" in outputs:
+        try:
+            text = str(json.loads((project_dir / outputs["transcript"]).read_text()).get("text") or "")
+        except (OSError, ValueError, AttributeError):
+            text = ""
+        cut = " ".join(text.split())
+        cut = cut if len(cut) <= TRANSCRIPT_SHOWN else cut[:TRANSCRIPT_SHOWN].rstrip() + "…"
+        out.append(f"{outputs['transcript']}: “{cut}”" if cut else f"{outputs['transcript']}")
+    return out
