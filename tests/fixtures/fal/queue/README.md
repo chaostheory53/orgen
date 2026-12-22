@@ -1,4 +1,4 @@
-# fal queue answers (written from fal's docs, not recorded)
+# fal queue answers (mostly written from fal's docs)
 
 These files are **not recordings**. A real submit spends money, so they were written by hand from the
 shapes fal documents for its queue API (`https://queue.fal.run`): submit, status, result. The output
@@ -15,3 +15,7 @@ part is shaped like the `*Output` schema in the recorded Seedance OpenAPI (`vide
 | `result-error.json` | the same for a request fal could not complete (422) |
 
 The ids and media URLs are made up (`example` hosts); none of them was ever live.
+
+One file **is** a recording: `submit-403-balance.json`, fal's answer to the first approved submit
+(2026-12-22, `POST …/bytedance/seedance-2.5/image-to-video` → 403): the account had no balance, so nothing
+was queued or billed. It carries no account data.

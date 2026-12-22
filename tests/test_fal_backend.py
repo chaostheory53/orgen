@@ -660,3 +660,11 @@ def test_estimated_alternatives_keep_their_approximate_sign(tmp_path, video_cata
     text = render_plan_text(plan_shot(p, "f", models=video_catalog + [e]), None)
     alt = next(line for line in text.splitlines() if "same take at" in line)
     assert "720p ≈$" in alt and " $" not in alt.split("same take at")[1].replace("≈$", ""), alt
+
+
+def test_a_locked_account_is_not_sent_and_says_why(respx_mock):
+    """Recorded from fal on 2026-12-22: the first real submit, refused for an empty balance."""
+    respx_mock.post(f"{QUEUE}/{REF}").respond(403, json=load("queue/submit-403-balance.json"))
+    with httpx.Client() as c, pytest.raises(NotSubmitted, match="Exhausted balance") as e:
+        backend(c).submit_video({"model": FAL_PREFIX + REF, "prompt": "x"})
+    assert KEY not in str(e.value)
