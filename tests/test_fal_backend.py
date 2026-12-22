@@ -634,3 +634,15 @@ def test_cli_shows_a_fal_price_when_there_is_a_key(respx_mock, tmp_path, monkeyp
     assert main(["models", "--source", "fal", "--id", REF, "--refresh"]) == 0
     out = capsys.readouterr().out
     assert "$0.0214 per 1000 tokens" in out and "9" * 32 not in out
+
+
+def test_cli_says_per_second_not_per_seconds(respx_mock, tmp_path, monkeypatch, capsys):
+    from orgen.cli import main
+    monkeypatch.setenv("FAL_KEY", "a1b2c3d4-e5f6:" + "9" * 32)
+    monkeypatch.chdir(tmp_path)
+    e = load("openapi-seedance-2.5-reference-to-video.json")
+    e["models"][0]["endpoint_id"] = KLING
+    respx_mock.get(f"{FAL_API}/models").respond(200, json=e)
+    respx_mock.get(f"{FAL_API}/models/pricing").respond(200, json=load("pricing.json"))
+    assert main(["models", "--source", "fal", "--id", KLING, "--refresh"]) == 0
+    assert "price $0.28 per second (fal)" in capsys.readouterr().out

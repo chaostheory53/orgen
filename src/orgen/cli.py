@@ -375,7 +375,8 @@ def _fal_models(a, ctx: Ctx) -> int:
         c = fal_video_caps(found[0])
         if price:
             how = "" if fal_skus(price) else " (a unit orgen cannot compute: plan with --max-usd)"
-            unpriced = f"price ${price['unit_price']:g} per {price['unit']} (fal){how}"
+            unit = {"seconds": "second"}.get(price['unit'], price['unit'])
+            unpriced = f"price ${price['unit_price']:g} per {unit} (fal){how}"
         elif key:
             unpriced = "price ? (fal gave no price for it with this FAL_KEY): plan with --max-usd to set a ceiling"
         d = c.durations or [0]
