@@ -37,7 +37,7 @@ def wait_reachable(client: httpx.Client, url: str, sleep: Callable[[float], None
             pass
         if i < tries - 1:
             sleep(every_s)
-    raise HostError(f"uploaded reference is not reachable at {url}")
+    raise HostError(f"uploaded reference is not reachable at {url.split('?', 1)[0]}")  # never a signed query
 
 
 

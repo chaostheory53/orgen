@@ -126,7 +126,7 @@ def test_bound_text_quote_is_estimate(p):  # noqa: F811
     plan = plan_of(p, {"hooks": ["H"], "languages": ["en"], "seconds": 6})
     v = st(plan, "voice-1")
     assert v.text_from == "script-1" and v.quote.confidence == "estimate"
-    assert "≈120 chars" in v.quote.lines[0].label
+    assert "up to 180 chars" in v.quote.lines[0].label
     assert any("words come from the picked script-1" in c.text for c in v.checks)
 
 
@@ -165,3 +165,27 @@ def test_bound_text_too_long_refuses_at_bind(p, tmp_path):  # noqa: F811
     for bad in ("x" * 400, "  ", "y" * 10_001):
         with pytest.raises(RunError, match="plan again with `scripts` provided"):
             _fit_text(v, bad)
+
+
+def test_bound_text_quoted_at_what_may_be_sent(p):  # noqa: F811
+    # the runner lets a picked script run half again past the estimate, so the quote must cover that much
+    from orgen.runner import _fit_text
+    plan = plan_of(p, {"hooks": ["H"], "languages": ["en"], "seconds": 5})
+    v = st(plan, "voice-1")
+    per_char = v.caps.usd_per_char
+    cap = 150
+    assert v.quote.total == pytest.approx(cap * per_char)
+    assert f"{cap} chars" in v.quote.lines[0].label
+    assert _fit_text(v, "x" * cap) == "x" * cap
+    with pytest.raises(RunError, match=f"more than the {cap} approved"):
+        _fit_text(v, "x" * (cap + 1))
+
+
+def test_text_from_needs_a_picked_script():
+    w = wf()
+    w.steps[1].params["text_from"] = "script.outputs[each]"
+    bad = [c.text for c in check_workflow(w) if c.status == "bad"]
+    assert any("text_from" in b and "script.picked" in b for b in bad), bad
+    w2 = wf()
+    w2.steps[0].pick = False
+    assert any("pick: true" in c.text for c in check_workflow(w2) if c.status == "bad")

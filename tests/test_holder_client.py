@@ -92,3 +92,15 @@ def test_cli_holder_stats(monkeypatch, capsys, tmp_path):
     assert main(["holder", "stats"]) == 0
     out = capsys.readouterr().out
     assert "2 objects" in out and "3.0 MB" in out and "film" in out
+
+
+def test_unreachable_signed_url_not_printed(respx_mock, tmp_path):
+    clip = tiny_video(tmp_path, name="g.mp4")
+    signed = f"{H}/f/p/0123456789abcdef/g.mp4?exp=99&sig=deadbeef"
+    respx_mock.put(f"{H}/u/p/g.mp4").respond(200, json={"url": signed})
+    respx_mock.head(signed).respond(404)
+    respx_mock.delete(f"{H}/f/p/0123456789abcdef/g.mp4").respond(200)
+    with httpx.Client() as c:
+        with pytest.raises(HostError) as e:
+            HolderHost(H, "tok", c, sleep=lambda s: None).put(clip, prefix="p")
+    assert "deadbeef" not in str(e.value) and "sig=" not in str(e.value) and "g.mp4" in str(e.value)

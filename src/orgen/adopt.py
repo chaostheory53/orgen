@@ -74,6 +74,8 @@ def adopt(dir: Path, *, root: str = ".", name: str | None = None, project_usd: f
         wpath = (d / wrapper).resolve()
         if not wpath.is_relative_to(d):
             raise AdoptError(f"the wrapper must be inside {d}")
+        if not wpath.parent.is_dir():
+            raise AdoptError(f"there is no folder {wpath.parent.relative_to(d)} for the wrapper: make it first")
         if wpath.exists():
             raise AdoptError(f"{wpath.relative_to(d)} already exists: give --wrapper another name, or move it")
     budget = Budget(project_usd=project_usd, **({"session_usd": session_usd} if session_usd is not None else {}))

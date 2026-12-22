@@ -557,7 +557,8 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         lines: list[str] = []
         plan = st.start(plan_id, on_status=lines.append)
         if plan.status != "running":  # sync calls only (audio, a shot list): it ran in this call
-            return "\n".join([f"✓ ran plan {plan.id}: {plan.status}", *lines,
+            mark = "✓" if plan.status in ("done", "paused_at_pick") else "✗"
+            return "\n".join([f"{mark} ran plan {plan.id}: {plan.status}", *lines,
                               "call `status` with this plan_id to see the takes"])
         try:
             _collector(st, plan.id)

@@ -452,10 +452,10 @@ def _bound_text(project: Project, plan: Plan, step: Step) -> str:
 
 def _fit_text(step: Step, text: str) -> str:
     """Bound words must be words, and no longer than what the quote assumed (by half again at most)."""
-    from .preflight.audio import TEXT_MAX
+    from .ops.audio import bound_chars
     if not text.strip():
         raise RunError(f"{step.id}: the picked script has no words (plan again with `scripts` provided)")
-    cap = min(TEXT_MAX, int((step.est_chars or TEXT_MAX) * 1.5))
+    cap = bound_chars(step.est_chars)
     if len(text) > cap:
         raise RunError(f"{step.id}: the picked script has {len(text)} characters, more than the {cap} approved "
                        f"(plan again with `scripts` provided)")

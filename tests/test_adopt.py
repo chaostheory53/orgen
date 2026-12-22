@@ -119,3 +119,11 @@ def test_wrapper_without_orgen_says_how_to_install(tmp_path):
     empty.mkdir()
     r = _run(w, ["models"], empty, repo)
     assert r.returncode == 127 and "pip install" in r.stderr
+
+
+def test_adopt_wrapper_in_missing_folder_writes_nothing(tmp_path):
+    repo, d = _repo(tmp_path)
+    with pytest.raises(AdoptError, match="no folder"):
+        adopt(d, root="../..", wrapper="sub/orgen.py", write=True)
+    assert not (d / "orgen.json").exists() and not (d / "gens").exists()
+    assert (d / ".gitignore").read_text() == "build/\n"

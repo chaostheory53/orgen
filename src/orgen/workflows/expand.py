@@ -154,6 +154,7 @@ class _Expander:
         self.dropped: set[str] = set()  # only_if steps left out
         self.notes: list[str] = []
         self.idx: int | None = None  # the copy being built (1-based), for [each]
+        self.cell: dict | None = None  # the matrix cell being built, for [each] pairing by value
 
     # values ---------------------------------------------------------------------------------------
     def value(self, v: Any, item: Any, st: WStep) -> Any:
@@ -186,7 +187,7 @@ class _Expander:
         got = list(self.provided[sid]) if provided else [f"{mark}{s.id}" for s in self.instances[sid]]
         if indexed(r) and copy is None:
             if provided or len(got) > 1 or (base is not None and base.copies):
-                return self.nth(got, v, st)
+                return self.nth(got, v, st, sid)
             return f"{got[0]}#{self.idx}"  # item n of one step's outputs: known after it runs
         if copy is None:
             return got
@@ -202,6 +203,10 @@ class _Expander:
             got = got if isinstance(got, list) else ([] if _empty(got) else [got])
             if not got:
                 raise ValueError(f"step {st.id}: matrix axis {axis} ({v}) is empty: give it at least one value")
+            dup = next((x for x in got if got.count(x) > 1), None)
+            if dup is not None:
+                raise ValueError(f"step {st.id}: matrix axis {axis} ({v}) has {dup!r} twice: each value makes its "
+                                 f"own copies, so give it once")
             axes[axis] = got
         n = 1
         for got in axes.values():
@@ -211,10 +216,23 @@ class _Expander:
                              f"({' × '.join(str(len(g)) for g in axes.values())}): at most {REPEAT_MAX}")
         return matrix_cells(axes)
 
-    def nth(self, items: list, ref: str, st: WStep):
-        if self.idx is None or self.idx > len(items):
-            raise ValueError(f"step {st.id}: {ref} has no item {self.idx} (it has {len(items)})")
-        return items[self.idx - 1]
+    def pair(self, src_id: str | None = None) -> int | None:
+        """Which copy of `src_id` this copy takes with [each]: the one over the same cell when both steps
+        have a matrix (whatever the axis order), otherwise the same position."""
+        src = self.wf.step(src_id) if src_id else None
+        if self.cell is None or src is None or not src.matrix:
+            return self.idx
+        want = {a: self.cell.get(a) for a in src.matrix}
+        for k, c in enumerate(self.cells(src), 1):
+            if c == want:
+                return k
+        raise ValueError(f"step {src_id} has no copy for {' · '.join(str(v) for v in want.values())}")
+
+    def nth(self, items: list, ref: str, st: WStep, src_id: str | None = None):
+        k = self.pair(src_id)
+        if k is None or k > len(items):
+            raise ValueError(f"step {st.id}: {ref} has no item {k} (it has {len(items)})")
+        return items[k - 1]
 
     def shots(self, st: WStep) -> tuple[list | None, str | None]:
         """The shot list a step's prompt fills from: (shots now, None) when the file is known at plan time,
@@ -267,6 +285,9 @@ class _Expander:
                 if base is None or base.id not in self.instances:
                     continue
                 made = self.instances[base.id]
+                if copy is None and indexed(r) and len(made) > 1:
+                    k = self.pair(base.id)  # [each]: only the copy this one pairs with
+                    made = made[k - 1:k] if k else made
                 for s in (made if copy is None else made[copy - 1:copy]):
                     if s.id not in out:
                         out.append(s.id)
@@ -499,7 +520,7 @@ class _Expander:
 
     def speech(self, st: WStep, sid: str, item: Any) -> Step:
         from ..catalog.audio import find_speech_caps
-        from ..ops.audio import SPEECH_CEILING, plan_speech
+        from ..ops.audio import SPEECH_CEILING, bound_chars, plan_speech
         model = self.model(st, "speech")
         try:
             caps = find_speech_caps(self.models.get("speech", []), self.models.get("speech_listing", []), model)
@@ -537,7 +558,8 @@ class _Expander:
             step = plan_speech(self.project, req, caps, takes=takes, ceiling_usd=ceiling, est_chars=est)
             step.text_from = text_from
             step.checks.insert(0, Check(status="ok", text=f"the words come from the picked {text_from} (about {est} "
-                                                          f"characters assumed; a longer script is refused)"))
+                                                          f"characters expected; quoted at up to {bound_chars(est)}, "
+                                                          f"and a longer script is refused)"))
         else:
             text = text if text is not None else self.prompt(st, item, False, key="text")
             step = plan_speech(self.project, SpeechRequest(id=sid, model=model, text=text, **extra), caps, takes=takes,
@@ -674,6 +696,7 @@ class _Expander:
                      "split": self.split}[st.op]
             for i, item in enumerate(items, 1):
                 self.idx = i if st.copies else None
+                self.cell = item if cells is not None else None
                 iid = f"{st.id}-{i}" if st.copies else st.id
                 step = build(st, iid, item)
                 step.depends_on = self.deps(st)
@@ -684,7 +707,7 @@ class _Expander:
                 if cells is not None:
                     step.cell = item
                 made.append(step)
-            self.idx = None
+            self.idx = self.cell = None
             self.instances[st.id] = made
             steps += made
         return steps

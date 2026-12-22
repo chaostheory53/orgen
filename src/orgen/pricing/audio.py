@@ -33,7 +33,7 @@ def price_speech(caps: SpeechCaps, *, chars: int, ceiling_usd: float, estimated:
     if caps.usd_per_char:
         usd = chars * caps.usd_per_char
         if estimated:
-            return Quote(lines=[QuoteLine(label=f"≈{chars} chars × {unit_price(caps.usd_per_char)}/char", usd=usd)],
+            return Quote(lines=[QuoteLine(label=f"up to {chars} chars × {unit_price(caps.usd_per_char)}/char", usd=usd)],
                          total=usd, confidence="estimate",
                          note="the words come from a script picked later; a longer one is refused before sending")
         return Quote(lines=[QuoteLine(label=f"{chars} chars × {unit_price(caps.usd_per_char)}/char", usd=usd)], total=usd,

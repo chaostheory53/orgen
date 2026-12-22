@@ -23,6 +23,15 @@ def _step(project: Project, req, caps, *, kind: str, checks, quote, refs=(), tak
     return step
 
 
+BOUND_SLACK = 1.5  # a picked script may run half again past the estimate
+
+
+def bound_chars(est_chars: int | None) -> int:
+    """The most characters a bound voice-over may send: what its quote covers and what the runner allows."""
+    from ..preflight.audio import TEXT_MAX
+    return TEXT_MAX if est_chars is None else min(TEXT_MAX, int(est_chars * BOUND_SLACK))
+
+
 def plan_speech(project: Project, req: SpeechRequest, caps: SpeechCaps, *, takes: int = 1,
                 ceiling_usd: float = SPEECH_CEILING, est_chars: int | None = None) -> Step:
     """`est_chars`: the words are bound at run time (a picked script); the quote assumes that many."""
@@ -30,7 +39,7 @@ def plan_speech(project: Project, req: SpeechRequest, caps: SpeechCaps, *, takes
         q = price_speech(caps, chars=len(req.text), ceiling_usd=ceiling_usd)
         return _step(project, req, caps, kind="speech", checks=check_speech(req, caps), quote=q, takes=takes,
                      ceiling_usd=ceiling_usd * takes)
-    q = price_speech(caps, chars=est_chars, ceiling_usd=ceiling_usd, estimated=True)
+    q = price_speech(caps, chars=bound_chars(est_chars), ceiling_usd=ceiling_usd, estimated=True)
     checks = [c for c in check_speech(req.model_copy(update={"text": "x"}), caps) if not c.text.endswith("characters")]
     step = _step(project, req, caps, kind="speech", checks=checks, quote=q, takes=takes, ceiling_usd=ceiling_usd * takes)
     step.est_chars = est_chars

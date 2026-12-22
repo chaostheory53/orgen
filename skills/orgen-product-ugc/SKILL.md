@@ -51,9 +51,9 @@ scene, action, camera).
 
 The voice step's `voice` is a **voice map** keyed by language: `{"by": "language", "en": "af_heart",
 "es": "ef_dora", …}`. A language with no entry is a ✗ in the plan ("no voice for language fr"); add one
-from the model's list (`catalog` kind `speech`). The voice quote is `≈`: it assumes 20 characters a second
-until the script is picked, and a picked script longer than half again that is refused before anything is
-sent ("plan again with `scripts` provided").
+from the model's list (`catalog` kind `speech`). The voice quote is `≈`: it expects 20 characters a second
+until the script is picked and is quoted at half again that, the most it may send; a longer picked script is
+refused before anything is sent ("plan again with `scripts` provided").
 
 ## Keeping the matrix small
 

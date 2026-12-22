@@ -161,3 +161,18 @@ async def test_mcp_run_sync_only_plan_says_done(aproj, tmp_path):
     assert len(fb.chats) == 1
     st = await call(s, "status", {"plan_id": pid})
     assert "nothing to collect" not in text(st) and "done" in text(st)
+
+
+async def test_mcp_run_sync_only_plan_failed_gets_a_cross(aproj, tmp_path):
+    from orgen.backends.fake import FakeBackend
+
+    from .conftest import tiny_video
+    from .test_mcp_approve import Opener, answer, approve
+    fb = FakeBackend([], tiny_video(tmp_path, name="o.mp4"))
+    fb.music_script = [([b""], 0.0)]  # an empty reply: the take fails its check
+    s = build_server(project_dir=aproj.dir, opener=Opener(), backend_factory=lambda st: fb)
+    r = await call(s, "plan", {"audio": {"kind": "music", "prompt": "calm piano", "model": "google/lyria-4"}})
+    pid = text(r).split("plan_id `")[1].split("`")[0]
+    await approve(s, pid, cb=answer())
+    t = text(await call(s, "run", {"plan_id": pid}))
+    assert f"✗ ran plan {pid}: failed" in t and "✓ ran plan" not in t

@@ -33,10 +33,15 @@ def _refs(wf: Workflow, st: WStep) -> list[Check]:
                     out.append(_bad(f"step {st.id}: {where}.{key} uses [each] outside a repeat or for_each step"))
                 elif r[0] == "step":
                     src, _ = wf.base(r[1])
-                    if src is not None and indexed(r) and st.matrix and src.matrix and src.matrix != st.matrix:
-                        out.append(_bad(f"step {st.id}: {where}.{key} uses {r[1]}.{r[2]}[each], but [each] pairs "
-                                        f"copies of the same matrix, and {r[1]}'s matrix is "
-                                        f"{', '.join(src.matrix)}, not {', '.join(st.matrix)}"))
+                    if src is not None and indexed(r) and st.copies and src.copies:
+                        if bool(st.matrix) != bool(src.matrix):
+                            out.append(_bad(f"step {st.id}: {where}.{key} uses {r[1]}.{r[2]}[each], but [each] pairs a "
+                                            f"matrix step only with another matrix step (by cell)"))
+                        elif st.matrix and any(st.matrix.get(a) != v for a, v in src.matrix.items()):
+                            out.append(_bad(f"step {st.id}: {where}.{key} uses {r[1]}.{r[2]}[each], but [each] pairs "
+                                            f"copies by cell, and {r[1]}'s matrix ("
+                                            f"{', '.join(f'{a}: {v}' for a, v in src.matrix.items())}) is not part "
+                                            f"of this step's ({', '.join(f'{a}: {v}' for a, v in st.matrix.items())})"))
                     if src is None:
                         out.append(_bad(f"step {st.id}: {where}.{key} refers to {r[1]}.{r[2]}, but there is no "
                                         f"step {r[1]!r}"))
@@ -59,7 +64,10 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
             out.append(_bad(f"step {st.id}: no model (set params.model, or defaults.{st.op}_model)"))
         where, key = NEEDS[st.op]
         if st.op == "speech" and st.params.get("text_from"):
-            pass  # the words come from a picked script
+            r = parse_ref(st.params["text_from"])  # the words come from a picked script, bound at run time
+            if r[0] == "step" and r[2] != "picked":
+                out.append(_bad(f"step {st.id}: params.text_from is {st.params['text_from']}: the words are bound "
+                                f"from a picked script, so use {r[1]}.picked (with `pick: true` on {r[1]})"))
         elif not (st.params if where == "params" else st.in_).get(key):
             out.append(_bad(f"step {st.id}: no {key} ({where}.{key})"))
         if st.op == "transcribe":

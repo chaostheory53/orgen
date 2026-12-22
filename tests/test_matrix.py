@@ -126,7 +126,7 @@ def test_check_matrix_bad_cases():
                for b in bad(lambda d: d["steps"][1].update(for_each="inputs.formats")))
     assert any("must name a list input" in b
                for b in bad(lambda d: d["steps"][1]["matrix"].update(aspect="inputs.packshot")))
-    assert any("[each]" in b and "same matrix" in b
+    assert any("[each]" in b and "by cell" in b
                for b in bad(lambda d: d["steps"][1].update(matrix={"format": "inputs.formats"})))
     assert any("each.lang" in b for b in bad(lambda d: d["steps"][1]["params"].update(aspect_ratio="each.lang")))
     assert not bad(None)
@@ -139,3 +139,40 @@ def test_render_shows_cell_beside_copy(p):  # noqa: F811
     assert "clips-3 [hands · 9:16]" in render_plan_markdown(plan, None)
     out = render_plan_text(plan, None)
     assert "clips-3 [hands · 9:16]" in out
+
+
+# ----- review fixes: pairing by cell, per-cell dependencies, duplicates -----
+
+def _reorder(d):
+    d["steps"][1]["matrix"] = {"aspect": "inputs.aspects", "format": "inputs.formats"}
+
+
+def test_each_pairs_by_cell_not_position(p):  # noqa: F811
+    plan = run(p, w=W(_reorder))
+    assert not [c for c in check_workflow(W(_reorder)) if c.status == "bad"]
+    scenes = {tuple(sorted(s.cell.items())): s.id for s in plan.steps if s.id.startswith("scenes-")}
+    for c in (s for s in plan.steps if s.id.startswith("clips-")):
+        want = scenes[tuple(sorted(c.cell.items()))]
+        assert c.request.first_frame == f"{PICK}{want}", (c.id, c.cell)
+
+
+def test_each_depends_only_on_its_cell(p):  # noqa: F811
+    plan = run(p, w=W(_reorder))
+    for c in (s for s in plan.steps if s.id.startswith("clips-")):
+        assert len(c.depends_on) == 1 and st(plan, c.depends_on[0]).cell == c.cell
+
+
+def test_each_between_matrix_and_repeat_refused():
+    def edit(d):
+        d["inputs"]["n"] = {"kind": "number", "default": 4}
+        del d["steps"][1]["matrix"]
+        d["steps"][1]["repeat"] = "inputs.n"
+        d["steps"][1]["params"]["aspect_ratio"] = "9:16"
+        d["steps"][1]["params"]["prompt"] = "clip"
+    bad = [c.text for c in check_workflow(W(edit)) if c.status == "bad"]
+    assert any("[each]" in b and "matrix" in b for b in bad), bad
+
+
+def test_matrix_axis_with_duplicate_values_refused(p):  # noqa: F811
+    with pytest.raises(ValueError, match="twice"):
+        run(p, {"formats": ["pov", "pov"]})
