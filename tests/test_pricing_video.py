@@ -3,7 +3,7 @@ import json
 import pytest
 
 from orgen.catalog.video import find_video_caps
-from orgen.pricing.video import FPS, TIER_PX, VideoPriceReq, pick_size, price_video
+from orgen.pricing.video import FPS, TIER_PX, VideoPriceReq, audio_driven, pick_size, price_video
 
 from .conftest import FIXTURES
 
@@ -25,7 +25,12 @@ def test_constants():
 @pytest.mark.parametrize("case", GOLDEN, ids=lambda c: f"{c['model']}-{c['req']}")
 def test_parity_with_legacy(case, golden_catalog):
     caps = find_video_caps(golden_catalog, case["model"])
-    q = price_video(caps, VideoPriceReq(**case["req"]))
+    req = VideoPriceReq(**case["req"])
+    if audio_driven(caps):  # an avatar clip lasts as long as its voice: legacy priced the asked length
+        req = req.model_copy(update={"audio_s": float(req.duration)})
+    q = price_video(caps, req)
+    if audio_driven(caps) and q.total is not None:
+        assert q.confidence == "estimate"
     if case["total"] is None:
         if any(k.startswith(NEW_SKU_FORMS) for k in caps.skus):
             assert q.confidence == "estimate" and q.total is not None

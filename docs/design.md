@@ -651,3 +651,13 @@ fal's docs, to be replaced by recordings after a first approved fal call.
 - Thumbnail sizes, board styling, drift-score method details and starting thresholds.
 - How preset JSON is worded, and the starting style list.
 - Manifest format details (JSON + CSV now; OpenTimelineIO later if users ask).
+
+**Avatar / talking-head (since M8, my calls pending the person's review):** model `heygen/avatar-iv` by
+default (on OpenRouter, image + audio in, $0.05/s, the cheapest that takes a single photo). A video model is
+*audio-driven* when it lists no durations, takes audio and bills per second: its clip lasts as long as its
+voice, so the quote is `≈` (the audio's length when it is a file at plan time; a speech step's character cap
+at 12 characters a second; otherwise 2 × the planned seconds), `Step.est_audio_s` is hashed with the plan,
+and a run measures the voice and refuses a longer or unmeasurable one before sending; URL voices are refused
+at plan time. Real-person policy: any avatar plan whose face comes from the person's own files (directly or
+through an earlier step's references) is refused until `VideoRequest.consent` is `self` or `permission`; the
+talking-head template generates a fictional presenter when no portrait is given. Agents never set consent.

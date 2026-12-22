@@ -5,7 +5,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ["orgen", "orgen-images", "orgen-video", "orgen-guide-clip", "orgen-audio", "orgen-storyboard-film",
-          "orgen-product-ugc"]
+          "orgen-product-ugc", "orgen-talking-head"]
 
 
 def _front(text: str) -> dict[str, str]:
@@ -79,3 +79,13 @@ def test_skills_cover_m6():
     assert "orgen-product-ugc" in main_skill
     assert "product-ugc" in (ROOT / "AGENTS.md").read_text()
     assert "product-ugc" in (ROOT / "README.md").read_text()
+
+
+def test_skills_cover_the_talking_head():
+    th = (ROOT / "skills" / "orgen-talking-head" / "SKILL.md").read_text().lower()
+    for word in ("consent", "fictional", "as long as the voice", "≈", "refused", "portrait", "continue_plan",
+                 "heygen/avatar-iv"):
+        assert word in th, word
+    assert "orgen-talking-head" in (ROOT / "skills" / "orgen" / "SKILL.md").read_text()
+    assert "talking-head" in (ROOT / "AGENTS.md").read_text()
+    assert "talking-head" in (ROOT / "README.md").read_text()

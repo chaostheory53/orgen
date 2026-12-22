@@ -27,9 +27,10 @@ orgen MCP server.
 
 The tool list and the flow are in `skills/orgen/SKILL.md`; prompt patterns are in
 `skills/orgen-images/SKILL.md` and `skills/orgen-video/SKILL.md`; audio (speech, music, transcripts) is in
-`skills/orgen-audio/SKILL.md`; the guide-clip, storyboard-film and product-ugc workflows are in
-`skills/orgen-guide-clip/SKILL.md`, `skills/orgen-storyboard-film/SKILL.md` and
-`skills/orgen-product-ugc/SKILL.md`.
+`skills/orgen-audio/SKILL.md`; the guide-clip, storyboard-film, product-ugc and talking-head workflows are in
+`skills/orgen-guide-clip/SKILL.md`, `skills/orgen-storyboard-film/SKILL.md`,
+`skills/orgen-product-ugc/SKILL.md` and `skills/orgen-talking-head/SKILL.md`. A real person's face is made to
+speak only with their consent: ask the person, never set `consent` yourself.
 
 ## Developing orgen
 

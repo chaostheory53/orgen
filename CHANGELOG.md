@@ -2,6 +2,18 @@
 
 ## Since M8
 
+- Avatar (lipsync) video: a model with no durations that takes audio and bills per second (the HeyGen avatar
+  models) makes a clip as long as its voice. Its quote is `≈`: the audio's own length when it is a file
+  already, the voice step's character cap at 12 characters a second when a speech step makes it, otherwise
+  twice the planned seconds; a run measures the voice and refuses one longer than what was approved (or one
+  it cannot measure), before anything is sent. Pre-flight asks for one local audio and a face, refuses a voice
+  given as a URL, and audio or video that needs hosting (a local file or an earlier step's output) is now
+  refused at plan time when no host is set (it already failed at run time, after the earlier steps were paid).
+- Consent: an avatar of a face from the person's own files (directly, or drawn from their photo by an earlier
+  step) needs `consent` (`self` or `permission`) on the shot or the workflow.
+- The `talking-head` template and the `orgen-talking-head` skill: portrait (fictional by default, picked) →
+  scripts (picked) → voices → avatar clips → export; the presenter is fictional unless a `portrait` (with
+  `consent`) is given.
 - `orgen models --source fal`: fal's public catalogue (`--category`, or `--id` for one endpoint and what it
   takes, read from its OpenAPI input schema). No key is sent. fal prices need `FAL_KEY`, so they show as `?`.
 - A fal video backend: `"model": "fal:<endpoint>"` in a shot or workflow plans from that endpoint's schema,

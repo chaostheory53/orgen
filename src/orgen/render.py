@@ -92,7 +92,8 @@ def _request_line(step: Step) -> str:
                 parts.append(f"{k} {getattr(r, k)}")
         parts.append(f"{len(step.takes)} take(s)")
         return "  request   " + " · ".join(parts)
-    parts = [r.mode, f"{r.duration}s", step.res, r.aspect_ratio, f"audio {'on' if r.generate_audio else 'off'}"]
+    length = f"as long as the voice (up to {step.est_audio_s}s)" if step.est_audio_s is not None else f"{r.duration}s"
+    parts = [r.mode, length, step.res, r.aspect_ratio, f"audio {'on' if r.generate_audio else 'off'}"]
     if r.task:
         parts.append(f"task {r.task}")
     if r.quality:

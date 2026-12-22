@@ -25,7 +25,7 @@ from ..model import Check, ImageRequest, MusicRequest, Ref, SpeechRequest, TextR
 from ..ops.image import plan_image_step
 from ..ops.video import plan_video_step
 from ..plan import LAST, OUT, PICK, CritiqueRequest, LocalRequest, Plan, Step, Take, is_placeholder, new_plan_id, \
-    refresh_inputs_sha
+    ph_target, refresh_inputs_sha
 from ..preflight.video import aspect_value, frame_shape_line, is_url
 from ..presets import camera_prompt, effect_prompt, load_format, load_style
 from ..pricing.chat import critique_checks, price_critique
@@ -40,6 +40,7 @@ VIDEO_FRAMES = ("first_frame", "last_frame")
 STEP_PARAMS = {"model", "prompt", "takes", "qa_guide", "ceiling_usd", "seed", "shots", "count", "format", "camera",
                "effect"}
 REPEAT_MAX = 50
+SPOKEN_CHARS_PER_SECOND = 12  # a slow voice with pauses: errs long, so an avatar's approved length covers it
 SCRIPT_CHARS_PER_SECOND = 20  # a script holds at most 3 words a second: 20 characters a second errs high
 
 
@@ -463,7 +464,8 @@ class _Expander:
             raise ValueError(f"step {st.id}: {e.args[0]}") from None
         step = plan_video_step(self.project, req, caps, res=req.resolution, takes=int(st.params.get("takes", 1)),
                                seed=seed if isinstance(seed, int) else None, host=self.host,
-                               ceiling_usd=st.params.get("ceiling_usd", self.ceiling_usd))
+                               ceiling_usd=st.params.get("ceiling_usd", self.ceiling_usd),
+                               audio_hint_s=self.audio_hint(req.audios) if req.audios else None)
         if seed_from:
             step.seed_from = seed_from
             step.takes = [t.model_copy(update={"seed": None}) for t in step.takes]
@@ -480,10 +482,57 @@ class _Expander:
                                              text.replace("first frame", "last frame")))
                 else:
                     step.warnings.append(text if kind == "first_frame" else text.replace("first frame", "last frame"))
+        self.avatar(req, step)
         guide = self.value(st.params.get("qa_guide"), item, st)
         step.qa_guide = guide if isinstance(guide, str) and guide else None
         self.late_shots(st, step)
         return step
+
+    def made(self, src: str) -> Step | None:
+        """The planned step a placeholder names (one copy), if any."""
+        if not isinstance(src, str) or not is_placeholder(src):
+            return None
+        sid = ph_target(src)[1]
+        return next((s for got in self.instances.values() for s in got if s.id == sid), None)
+
+    def person_files(self, step: Step | None, seen: frozenset = frozenset()) -> list[str]:
+        """The person's own files a planned step is made from, through any earlier steps."""
+        if step is None or step.id in seen:
+            return []
+        out = []
+        for r in step.refs:
+            src = getattr(r, "source", None)
+            if not isinstance(src, str) or not src:
+                continue
+            if is_placeholder(src):
+                out += self.person_files(self.made(src), seen | {step.id})
+            elif not is_url(src) and (self.project.root / src).exists():
+                out.append(src)
+        return out
+
+    def avatar(self, req: VideoRequest, step: Step) -> None:
+        """An avatar made from a face an earlier step drew from the person's own files needs consent too."""
+        from ..preflight.video import consent_check
+        from ..pricing.video import audio_driven
+        if step.caps is None or not audio_driven(step.caps):
+            return
+        faces = [f for src in [*(getattr(req, k) for k in req.frames), *req.images, *req.videos]
+                 for f in self.person_files(self.made(src))]
+        if faces and not any(c.text.startswith("consent:") or "needs their consent" in c.text for c in step.checks):
+            step.checks.append(consent_check(list(dict.fromkeys(faces)), req.consent))
+
+    def audio_hint(self, audios: list) -> float | None:
+        """Seconds a voice from a speech step may last: its character cap spoken at 12 characters a second
+        (slow speech and pauses included). None when the audio is not a speech step's output."""
+        from ..ops.audio import bound_chars
+        total = 0.0
+        for a in audios:
+            src = self.made(a)
+            if src is None or src.kind != "speech":
+                return None
+            chars = bound_chars(src.est_chars) if src.est_chars is not None else len(src.request.text)
+            total += math.ceil(chars / SPOKEN_CHARS_PER_SECOND)
+        return total or None
 
     def text(self, st: WStep, sid: str, item: Any) -> Step:
         from ..ops.text import TEXT_CEILING, plan_text

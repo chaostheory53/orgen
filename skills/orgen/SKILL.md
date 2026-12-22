@@ -84,7 +84,8 @@ them (swap a model, drop a step), and `save_workflow`. Then:
 See `orgen-guide-clip` for the structure frames → stills → clip workflow, `orgen-storyboard-film` for
 a brief → shot list → storyboard → chained clips → music and voice workflow, and `orgen-product-ugc` for
 a packshot → scenes and clips per format × aspect → scripts and voices per hook × language → captions and a
-matrix manifest workflow.
+matrix manifest workflow, and `orgen-talking-head` for a portrait → scripts and voices → lip-synced presenter
+clips workflow (a real person's face needs their consent).
 
 ## Audio
 

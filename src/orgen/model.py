@@ -43,6 +43,7 @@ class VideoRequest(BaseModel):
     images: list[str] = []
     audios: list[str] = []
     passthrough: dict | None = None
+    consent: str | None = None  # an avatar of a real face: self (it is you) or permission (written permission)
 
     @property
     def frames(self) -> list[str]:

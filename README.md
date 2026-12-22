@@ -128,6 +128,18 @@ orgen plan --workflow myads --in packshots=bottle.png --in brief="A steel bottle
     --in hooks="Stop scrolling | Your coffee, still hot at 5pm" --in aspects="9:16|1:1" --in languages="en|es"
 ```
 
+**talking-head** (a brief and hooks → a presenter portrait → a script and a voice per hook × language → a
+lip-synced clip per voice): the portrait and the scripts are picked; the presenter is fictional unless you
+give your own `portrait`, which needs `consent=self` (it is you) or `consent=permission` (you have their
+written permission); the same holds for any avatar plan from your own photo. The avatar model (default
+`heygen/avatar-iv`) makes a clip as long as its voice, so the quote is `≈`, at the longest the voice may
+run, and a run refuses a voice longer than that.
+
+```bash
+orgen workflow new mypresenter --from talking-head
+orgen plan --workflow mypresenter --in brief="Why a steel bottle beats plastic" --in hooks="Stop scrolling"
+```
+
 Workflows can copy a step over every combination of list inputs with `"matrix": {"format":
 "inputs.formats", "aspect": "inputs.aspects"}` (at most 50 copies); `each.<axis>` and `{<axis>}` give the
 copy's values, and `<step>.picked[each]` pairs copies of two steps over the same matrix.
@@ -213,12 +225,12 @@ write `~/.config/orgen/config.json` (to add its own client to the elicitation li
 
 `skills/orgen` (the rules and the tool flow), `skills/orgen-images` and `skills/orgen-video` (prompt
 patterns), `skills/orgen-audio` (speech, music, transcripts), `skills/orgen-guide-clip`,
-`skills/orgen-storyboard-film` and `skills/orgen-product-ugc` (the workflows) are Claude Code skills. Copy or symlink them into
+`skills/orgen-storyboard-film`, `skills/orgen-product-ugc` and `skills/orgen-talking-head` (the workflows) are Claude Code skills. Copy or symlink them into
 `~/.claude/skills/`:
 
 ```bash
 ln -s "$PWD/skills/orgen" "$PWD/skills/orgen-images" "$PWD/skills/orgen-video" "$PWD/skills/orgen-audio" \
-    "$PWD/skills/orgen-guide-clip" "$PWD/skills/orgen-storyboard-film" "$PWD/skills/orgen-product-ugc" \
+    "$PWD/skills/orgen-guide-clip" "$PWD/skills/orgen-storyboard-film" "$PWD/skills/orgen-product-ugc" "$PWD/skills/orgen-talking-head" \
     ~/.claude/skills/
 ```
 

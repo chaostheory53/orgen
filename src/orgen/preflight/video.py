@@ -12,7 +12,7 @@ from ..catalog.video import VideoCaps
 from ..media import probe
 from ..model import Check, VideoRequest
 from ..pricing.quote import Quote
-from ..pricing.video import VideoPriceReq, price_video
+from ..pricing.video import VideoPriceReq, audio_driven, price_video
 
 IMAGE_MAX_MB = 30
 
@@ -87,8 +87,21 @@ def _mb(p: Path) -> float:
     return p.stat().st_size / 2**20
 
 
+CONSENT = {"self": "it is you", "permission": "you have their written permission"}
+
+
+def consent_check(faces: list[str], consent: str | None) -> Check:
+    """A face from the person's own files may be a real person: making it speak needs their consent."""
+    given = str(consent or "").strip().lower()
+    if given in CONSENT:
+        return Check(status="ok", text=f"consent: {given} ({CONSENT[given]}) for the face in {', '.join(faces)}")
+    return Check(status="bad", text=(
+        f"{', '.join(faces)} may show a real person: making them speak needs their consent. Set consent to self "
+        f"(it is you) or permission (you have their written permission), or use a fictional presenter"))
+
+
 def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, takes: int,
-                hosting: str | None, host_max_mb: float | None) -> VideoPreflight:
+                hosting: str | None, host_max_mb: float | None, audio_hint_s: float | None = None) -> VideoPreflight:
     checks: list[Check] = []
     warns: list[str] = []
     refs: list[RefLine] = []
@@ -129,8 +142,26 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
         p = resolve(root, f)
         refs.append(RefLine(label=f"@Image{i}", source=f, detail=placeholder_detail(f) or (
             f"{_mb(p):.1f} MB, inline" if p.exists() else "MISSING")))
+    audio_s: float | None = None
+    unreadable: list[str] = []
     for i, f in enumerate(req.audios, 1):
-        refs.append(RefLine(label=f"@Audio{i}", source=f, detail="URL" if is_url(f) else "local"))
+        detail = placeholder_detail(f) or ("URL, length unknown" if is_url(f) else None)
+        if detail is None:
+            p = resolve(root, f)
+            if p.exists():
+                try:
+                    d = probe(p)
+                except Exception:  # noqa: BLE001 - an unreadable file is reported, not raised
+                    d = None
+                if d is None or not d.dur > 0:
+                    unreadable.append(f)
+                    detail = "unreadable audio"
+                else:
+                    audio_s = (audio_s or 0.0) + d.dur
+                    detail = f"{d.dur:.1f}s · {d.mb:.1f} MB → {hosting or 'no host'}"
+            else:
+                detail = "MISSING"
+        refs.append(RefLine(label=f"@Audio{i}", source=f, detail=detail))
 
     # model can handle
     durs, ress, ars = caps.durations, caps.resolutions, caps.aspects
@@ -201,6 +232,31 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
             bad(f"missing file {f}")
         elif _mb(p) > IMAGE_MAX_MB:
             bad(f"{f} is {_mb(p):.0f} MB (max {IMAGE_MAX_MB})")
+    local_audio = [f for f in req.audios if not is_url(f) and not placeholder_detail(f)]
+    for f in local_audio:
+        if not resolve(root, f).exists():
+            bad(f"missing file {f}")
+    later = [f for f in [*req.audios, *req.videos] if placeholder_detail(f)]  # local files once made
+    if (local_audio or later) and not hosting:
+        bad(f"{'local audio' if local_audio else 'audio or video made by an earlier step'} needs hosting: set "
+            f"ORGEN_HOLDER_URL + ORGEN_HOLDER_TOKEN (or R2) in .env, or give an https URL")
+    if audio_driven(caps):
+        if not na:
+            bad(f"{caps.id} speaks a given voice: give it audio (in.audios, or a speech step's output)")
+        elif na > 1:
+            bad(f"{caps.id} speaks one voice: give one audio, got {na}")
+        for f in req.audios:
+            if is_url(f):
+                bad(f"{f}: a voice given as a URL has no length orgen can check, and the clip lasts as long as "
+                    f"the voice: give a local file or a speech step's output")
+        for f in unreadable:
+            bad(f"cannot read the length of {f}: the clip lasts as long as the voice, so it must be measured")
+        if not (ni or nv or frames):
+            bad(f"{caps.id} animates a face: give a portrait (in.images) or a short video of the person")
+        faces = [f for f in [*(getattr(req, k) for k in frames), *req.images, *req.videos]
+                 if not placeholder_detail(f) and not str(f).startswith("orgen-")]
+        if faces:
+            checks.append(consent_check(faces, req.consent))
     if req.task:
         ok_if(req.task in caps.tasks, f"task {req.task} (supports {', '.join(caps.tasks) or 'none'})")
     if req.seed is not None or takes > 1:
@@ -222,6 +278,8 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
 
     price_req = VideoPriceReq(duration=req.duration, res=res, aspect=req.aspect_ratio, audio=req.generate_audio,
                               quality=req.quality or (caps.qualities or [None])[0], task=req.task,
-                              n_images=ni + len(frames), video_s=video_s)
+                              n_images=ni + len(frames), video_s=video_s,
+                              audio_s=audio_s if audio_s is not None and na and len(local_audio) == na and not unreadable
+                              else audio_hint_s)
     return VideoPreflight(refs=refs, checks=checks, warnings=warns, price_req=price_req,
                           quote=price_video(caps, price_req))

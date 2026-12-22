@@ -10,6 +10,7 @@ from ..hosting.base import Host
 from ..model import VideoRequest
 from ..plan import Plan, Step, Take, new_plan_id, refresh_inputs_sha
 from ..preflight.video import check_video
+from ..pricing.video import audio_driven, audio_seconds
 from ..project import Project
 from ..shots import load_shot
 
@@ -23,15 +24,19 @@ def take_seeds(seed: int | None, takes: int) -> list[int | None]:
 
 
 def plan_video_step(project: Project, req: VideoRequest, caps: VideoCaps, *, res: str | None, takes: int,
-                    seed: int | None, host: Host | None, ceiling_usd: float | None = None) -> Step:
+                    seed: int | None, host: Host | None, ceiling_usd: float | None = None,
+                    audio_hint_s: float | None = None) -> Step:
     res = res or req.resolution
     host_max_mb = host.max_bytes / 2**20 if host is not None and host.max_bytes else None
     pf = check_video(req, caps, root=project.root, res=res, takes=takes,
-                     hosting=host.name if host is not None else None, host_max_mb=host_max_mb)
+                     hosting=host.name if host is not None else None, host_max_mb=host_max_mb,
+                     audio_hint_s=audio_hint_s)
     seeds = take_seeds(seed if seed is not None else req.seed, takes)
     step = Step(id=req.id, request=req, res=res, takes=[Take(n=i + 1, seed=s) for i, s in enumerate(seeds)],
                 refs=pf.refs, checks=pf.checks, warnings=pf.warnings, quote=pf.quote, inputs_sha={},
                 ceiling_usd=ceiling_usd, caps=caps)
+    if audio_driven(caps):
+        step.est_audio_s = audio_seconds(pf.price_req)
     step.inputs_sha = refresh_inputs_sha(step, project.root)
     return step
 

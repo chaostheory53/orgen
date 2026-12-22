@@ -1,0 +1,40 @@
+{
+ "name": "talking-head",
+ "description": "A brief and hooks -> a presenter portrait (picked; a fictional person unless you give your own) -> a script per hook and language (picked) -> a voice per script -> a lip-synced talking-head clip per voice, as long as the voice -> SRT captions and a manifest. A real person's face needs consent: `self` (it is you) or `permission` (you have their written permission to make them speak).",
+ "inputs": {
+  "brief": {"kind": "text", "description": "what the presenter talks about, and to whom"},
+  "hooks": {"kind": "text", "many": true, "description": "opening lines, one script each"},
+  "languages": {"kind": "text", "many": true, "optional": true, "default": ["en"], "description": "language codes (en, es, fr, pt, it), one voice each"},
+  "seconds": {"kind": "number", "optional": true, "default": 10, "description": "seconds of speech per clip (the clip lasts as long as the voice)"},
+  "aspect": {"kind": "text", "optional": true, "default": "9:16", "description": "9:16, 16:9 or 1:1"},
+  "presenter": {"kind": "text", "optional": true, "default": "a friendly presenter in their thirties, casual clothes, bright plain room", "description": "who the fictional presenter is"},
+  "portrait": {"kind": "image", "optional": true, "description": "a portrait you already have: the portrait step is skipped (needs consent)"},
+  "consent": {"kind": "text", "optional": true, "description": "for a real person's portrait: self (it is you) or permission (you have their written permission)"},
+  "scripts": {"kind": "file", "many": true, "optional": true, "description": "script.json files you already have, one per hook x language, in matrix order: the scripts are skipped"}
+ },
+ "defaults": {
+  "image_model": "bytedance-seed/seedream-5-5",
+  "video_model": "heygen/avatar-iv",
+  "text_model": "google/gemini-2.5-flash-lite",
+  "speech_model": "hexgrad/kokoro-82m"
+ },
+ "steps": [
+  {"id": "portrait", "op": "image", "when_missing": "portrait", "pick": true,
+   "params": {"prompt": "Head-and-shoulders portrait of a fictional person, not a real or famous person: {presenter}. Looking straight at the camera, mouth closed, even soft light, sharp focus on the face.",
+              "aspect_ratio": "inputs.aspect", "takes": 2, "n": 1}},
+  {"id": "script", "op": "text", "matrix": {"hook": "inputs.hooks", "language": "inputs.languages"},
+   "when_missing": "scripts", "pick": true,
+   "params": {"task": "script", "brief": "inputs.brief", "hook": "each.hook", "language": "each.language",
+              "seconds": "inputs.seconds"}},
+  {"id": "voice", "op": "speech", "matrix": {"hook": "inputs.hooks", "language": "inputs.languages"},
+   "params": {"text_from": "script.picked[each]", "seconds": "inputs.seconds",
+              "voice": {"by": "language", "en": "af_heart", "es": "ef_dora", "fr": "ff_siwis", "pt": "pf_dora",
+                        "it": "if_sara"}}},
+  {"id": "talk", "op": "video", "matrix": {"hook": "inputs.hooks", "language": "inputs.languages"},
+   "in": {"images": "portrait.picked", "audios": "voice.outputs[each]"},
+   "params": {"prompt": "Speaks to the camera with natural small head movements and a relaxed, friendly face.",
+              "aspect_ratio": "inputs.aspect", "resolution": "720p", "duration": "inputs.seconds", "consent": "inputs.consent", "takes": 1}},
+  {"id": "export", "op": "export",
+   "in": {"clip": "talk.outputs", "voice": "voice.outputs", "portrait": "portrait.picked"}}
+ ]
+}

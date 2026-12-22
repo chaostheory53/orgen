@@ -30,7 +30,7 @@ from .backends.base import ImageBackend, Job, NotSubmitted, VideoBackend
 from .budget import Ledger, Room, check_budget, entry_spend
 from .hosting.base import Host, HostError
 from .jobs import collect_images, collect_speech, collect_take, wait_for
-from .media import sha256_file
+from .media import probe, sha256_file
 from .ops.image_body import build_image_body, ref_urls_for
 from .ops.video_body import build_fal_body, build_video_body
 from .paths import global_ledger_path
@@ -467,6 +467,29 @@ def _fit_text(step: Step, text: str) -> str:
         raise RunError(f"{step.id}: the picked script has {len(text)} characters, more than the {cap} approved "
                        f"(plan again with `scripts` provided)")
     return text
+
+
+def _audio_fits(step: Step, req, root) -> None:
+    """An avatar clip lasts as long as its voice: refuse, before anything is sent, a voice longer than the length
+    the approval covered."""
+    from .pricing.video import audio_driven
+    if step.caps is None or not audio_driven(step.caps) or step.est_audio_s is None:
+        return
+    total = 0.0
+    for a in req.audios:
+        if is_url(a) or is_placeholder(a):
+            raise RunError(f"{step.id}: the voice {a} cannot be measured (a URL or an unbound output); nothing "
+                           f"was sent (plan again with a local file)")
+        try:
+            d = probe(a if os.path.isabs(a) else os.path.join(root, a)).dur
+        except (subprocess.CalledProcessError, OSError, ValueError) as e:
+            raise RunError(f"{step.id}: could not measure the voice {a} ({e}); nothing was sent") from None
+        if not d > 0:
+            raise RunError(f"{step.id}: the voice {a} cannot be measured (no length); nothing was sent")
+        total += d
+    if total - 0.1 > step.est_audio_s:
+        raise RunError(f"{step.id}: the voice lasts {total:.1f} s, more than the {step.est_audio_s} s approved; "
+                       f"nothing was sent (plan again to quote the longer clip)")
 
 
 def effective_request(step: Step):
@@ -977,6 +1000,7 @@ def _bodies(project: Project, step: Step, urls: dict[str, str]) -> Callable[[Tak
     if step.kind == "speech":
         from .ops.audio_body import build_speech_body
         return lambda take: build_speech_body(req, step.caps)
+    _audio_fits(step, req, project.root)
     build = build_fal_body if step.caps.id.startswith("fal:") else build_video_body
     return lambda take: build(req, step.caps, root=project.root, res=step.res, seed=take_seed(step, take),
                                          video_urls=[urls.get(v, v) for v in req.videos],

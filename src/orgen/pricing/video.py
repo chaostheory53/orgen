@@ -2,6 +2,8 @@
 forms it did not handle (per megapixel-second, long-duration tiers)."""
 from __future__ import annotations
 
+import math
+
 from pydantic import BaseModel
 
 from ..catalog.video import VideoCaps
@@ -18,6 +20,10 @@ FAL_NOTE = ("no fal price orgen can compute: fal publishes prices only with FAL_
             "it and does not report what it billed: the real cost shows on fal.ai/dashboard")
 FAL_BILLED = "fal's price; fal does not report what it billed: the real cost shows on fal.ai/dashboard"
 FAL_TOKENS = "fal does not publish the frame size: the token count uses the size orgen expects for this tier"
+AUDIO_HEADROOM = 2  # a voice made later is quoted at twice the planned length: a script may run to 1.5 × 20
+# characters a second, which speaks at about 15 a second, so 2 × the planned seconds. A longer voice is refused
+AUDIO_NOTE = ("an avatar clip lasts as long as its audio: quoted at {s}s, and a run refuses a voice longer than "
+              "that")
 
 
 class VideoPriceReq(BaseModel):
@@ -29,6 +35,21 @@ class VideoPriceReq(BaseModel):
     task: str | None = None
     n_images: int = 0
     video_s: float = 0.0
+    audio_s: float | None = None  # the driving audio's length, when it is known at plan time
+
+
+def audio_driven(caps: VideoCaps) -> bool:
+    """A lipsync/avatar model: no durations to choose from, it takes audio and bills per second, so the clip
+    lasts as long as the audio it is given."""
+    return not caps.durations and "audio" in caps.inputs and any(k.startswith("duration_seconds") for k in caps.skus)
+
+
+def audio_seconds(req: VideoPriceReq) -> int:
+    """Whole seconds an audio-driven clip is quoted at: the audio's own length when known (encoders pad a few
+    hundredths, so a tenth is forgiven), otherwise the planned length with headroom."""
+    if req.audio_s is not None and req.audio_s > 0:
+        return max(1, math.ceil(req.audio_s - 0.1))
+    return max(1, math.ceil(max(req.duration, 1) * AUDIO_HEADROOM))
 
 
 def pick_size(caps: VideoCaps, res: str, aspect: str) -> tuple[int, int]:
@@ -131,7 +152,11 @@ def _price_one(caps: VideoCaps, req: VideoPriceReq) -> Quote:
 def price_video(caps: VideoCaps, req: VideoPriceReq) -> Quote:
     if caps.id.startswith("fal:") and not caps.skus:
         return Quote(lines=[], total=None, confidence="unknown", note=FAL_NOTE)
-    q = _price_one(caps, req)
+    secs = audio_seconds(req) if audio_driven(caps) else None
+    q = _price_one(caps, req if secs is None else req.model_copy(update={"duration": secs}))
+    if secs is not None and q.total is not None:
+        q.confidence = "estimate"
+        q.note = "; ".join(n for n in (q.note, AUDIO_NOTE.format(s=secs)) if n)
     if caps.id.startswith("fal:") and q.total is not None:
         tokens = any(k.startswith("video_tokens") for k in caps.skus) and not caps.sizes
         if tokens:
@@ -139,6 +164,6 @@ def price_video(caps: VideoCaps, req: VideoPriceReq) -> Quote:
         q.note = "; ".join(n for n in (q.note, FAL_TOKENS if tokens else None, FAL_BILLED) if n)
     for res in caps.resolutions:
         if res.lower() != (req.res or "").lower():
-            alt = _price_one(caps, req.model_copy(update={"res": res}))
+            alt = _price_one(caps, req.model_copy(update={"res": res, **({"duration": secs} if secs else {})}))
             q.alternatives.append(Alternative(label=res, usd=alt.total))
     return q
