@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILLS = ["orgen", "orgen-images", "orgen-video", "orgen-guide-clip"]
+SKILLS = ["orgen", "orgen-images", "orgen-video", "orgen-guide-clip", "orgen-audio", "orgen-storyboard-film"]
 
 
 def _front(text: str) -> dict[str, str]:
@@ -54,3 +54,16 @@ def test_orgen_skill_has_the_rules():
     for rule in ("plan first", "verbatim", "never call `run` without", "never print `.env`", "origin `ai`",
                  "never fetch", "orgen approve"):
         assert rule in text, rule
+
+
+def test_new_skills_cover_m5():
+    audio = (ROOT / "skills" / "orgen-audio" / "SKILL.md").read_text().lower()
+    for word in ("speech", "music", "transcribe", "voice", "`?`", "srt", "unverified", "orgen audio extract"):
+        assert word in audio, word
+    film = (ROOT / "skills" / "orgen-storyboard-film" / "SKILL.md").read_text().lower()
+    for word in ("shot list", "`shots`", "chain", "reference mode", "continuity", "music_brief", "voiceover",
+                 "continue_plan", "sequence"):
+        assert word in film, word
+    main_skill = (ROOT / "skills" / "orgen" / "SKILL.md").read_text()
+    assert "orgen-audio" in main_skill and "orgen-storyboard-film" in main_skill
+    assert "storyboard-film" in (ROOT / "AGENTS.md").read_text()

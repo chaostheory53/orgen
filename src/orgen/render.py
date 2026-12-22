@@ -7,10 +7,16 @@ from .plan import Plan, Step
 MARK = {"ok": "✓", "bad": "✗", "unknown": "?"}
 
 
-def _usd(v: float | None, confidence: str = "exact") -> str:
+def money(v: float | None, confidence: str = "exact") -> str:
+    """A dollar amount as quoted: cents, or two significant digits under a cent (never $0.00 for a price that
+    is not zero); `≈` for an estimate, `?` when unknown."""
     if v is None or confidence == "unknown":
         return "?"
-    return ("≈" if confidence == "estimate" else "") + f"${v:.2f}"
+    from .pricing.quote import usd_digits
+    return ("≈" if confidence == "estimate" else "") + "$" + usd_digits(v)
+
+
+_usd = money
 
 
 def _title(step: Step, md: bool = False) -> str:
@@ -24,6 +30,9 @@ def _local_line(step: Step) -> str:
     if r.op == "provided":
         n = sum(len(v) for v in r.inputs.values())
         return f"{step.id}: provided ({n} files, {r.origin})"
+    if r.op == "split":
+        rows, cols = (r.layout or "1x1").split("x")
+        return f"{step.id}: split the grid into {r.count} panels ({cols}×{rows}), runs here (free)"
     return f"{step.id}: {r.op}, runs here (free)"
 
 
@@ -34,6 +43,9 @@ def _flow_lines(step: Step) -> list[str]:
         out.append(f"  after     {', '.join(step.depends_on)}")
     if step.seed_from:
         out.append(f"  seed      the picked take's seed from {step.seed_from}")
+    if step.shots_from:
+        which = f" (shot {step.shot_n})" if step.shot_n else ""
+        out.append(f"  prompt    filled from the picked shot list of {step.shots_from}{which}")
     if step.pick:
         what = "image" if step.kind == "image" else "take"
         out.append(f"  pick      ✋ one {what} is picked before the plan continues")
@@ -45,6 +57,9 @@ def _request_line(step: Step) -> str:
     if step.kind == "critique":
         return (f"  request   critique · {len(step.takes)} call(s), one per take of {r.subject} · "
                 f"{len(r.checklist)} checks · max {r.max_tokens} tokens")
+    if step.kind == "text":
+        return (f"  request   shot list · {r.count} shots · camera moves from the presets · max {r.max_tokens} "
+                f"tokens · {len(step.takes)} take(s)")
     if step.kind == "speech":
         parts = ["speech", f"{len(r.text)} chars", *([f"voice {r.voice}"] if r.voice else []), r.format,
                  *([f"speed {r.speed:g}"] if r.speed is not None else []), f"{len(step.takes)} take(s)"]
@@ -99,12 +114,12 @@ def _step_text(step: Step) -> list[str]:
             out.append(f"    {'$' + format(step.ceiling_usd, '.2f'):>8}  {why}")
     else:
         for line in q.lines:
-            out.append(f"    {('$' + format(line.usd, '.2f')) if line.usd else '':>8}  {line.label}")
+            out.append(f"    {money(line.usd) if line.usd else '':>8}  {line.label}")
         out.append(f"    {_usd(q.total, q.confidence):>8}  per take"
                    + (f"   ·   {_usd(q.total * n, q.confidence)} for {n} takes" if n > 1 else ""))
         if q.confidence == "estimate" and q.note:
             out.append(f"    {'':>8}  ≈ estimate: {q.note}")
-        alts = [f"{a.label} ${a.usd:.2f}" for a in q.alternatives if a.usd is not None]
+        alts = [f"{a.label} {money(a.usd)}" for a in q.alternatives if a.usd is not None]
         if alts:
             out.append(f"    {'':>8}  same take at {' · '.join(alts)}")
     return out
@@ -123,6 +138,9 @@ def render_plan_text(plan: Plan, room: Room | None) -> str:
         out += _step_text(step)
         out += [f"  ! {w}" for w in step.warnings]
         out.append("")
+    out += [f"  · {n}" for n in plan.notes]
+    if plan.notes:
+        out.append("")
     if room is not None:
         out.append("  budget")
         out += [f"    {MARK[c.status]} {c.text}" for c in check_budget(plan, room)]
@@ -135,6 +153,8 @@ def render_plan_text(plan: Plan, room: Room | None) -> str:
 
 def render_plan_markdown(plan: Plan, room: Room | None) -> str:
     out: list[str] = [f"## plan `{plan.id}` · max {_usd(plan.max_usd)}", ""]
+    if plan.notes:
+        out += [f"- {n}" for n in plan.notes] + [""]
     for step in plan.steps:
         if step.kind == "local":
             out += [f"### {_local_line(step)}", "", *[x.strip() for x in _flow_lines(step)], ""]
@@ -148,7 +168,7 @@ def render_plan_markdown(plan: Plan, room: Room | None) -> str:
         if q.total is None or q.confidence == "unknown":
             out.append(f"| {q.note or 'price unknown'} | ? |")
         else:
-            out += [f"| {line.label} | ${line.usd:.2f} |" for line in q.lines]
+            out += [f"| {line.label} | {money(line.usd)} |" for line in q.lines]
             out.append(f"| per take × {len(step.takes)} | {_usd(q.total * len(step.takes), q.confidence)} |")
         out += [f"> ! {w}" for w in step.warnings]
         out.append("")

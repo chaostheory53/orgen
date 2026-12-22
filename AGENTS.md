@@ -26,7 +26,9 @@ orgen MCP server.
   `orgen approve` is the person's.
 
 The tool list and the flow are in `skills/orgen/SKILL.md`; prompt patterns are in
-`skills/orgen-images/SKILL.md` and `skills/orgen-video/SKILL.md`; the guide-clip workflow is in `skills/orgen-guide-clip/SKILL.md`.
+`skills/orgen-images/SKILL.md` and `skills/orgen-video/SKILL.md`; audio (speech, music, transcripts) is in
+`skills/orgen-audio/SKILL.md`; the guide-clip and storyboard-film workflows are in
+`skills/orgen-guide-clip/SKILL.md` and `skills/orgen-storyboard-film/SKILL.md`.
 
 ## Developing orgen
 

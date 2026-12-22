@@ -92,6 +92,36 @@ orgen export <plan-id> [--all]                    # picks to exports/ with manif
 orgen presets camera                              # camera-move presets for {camera}
 ```
 
+**storyboard-film** (a brief → a shot list → a storyboard grid → one clip per shot, each starting on the
+last frame of the clip you picked before it → optional music and voice-over → a sequence to cut): the
+shot list and the board are picked; the grid is cut into panels here, free; each chained clip gets a
+continuity score; the export manifest lists the clips in order with in/out points. Bring `shots`
+(a shots.json) or `storyboard` (panels) and those steps are skipped. Reference mode (every clip from its
+own panel, no chain) is a one-line edit of the `clips` step, shown in the template's description.
+
+```bash
+orgen workflow new myfilm --from storyboard-film
+orgen plan --workflow myfilm --in brief="A fox wakes at dawn and runs to the sea." --in shot_count=6 \
+    --in music_brief="warm strings" --in voiceover="Every morning, the fox runs."
+```
+
+## Audio
+
+Speech, music and transcripts are planned, quoted and approved like everything else:
+
+```bash
+orgen models --kind speech                        # also stt and music: voices, formats, unit prices
+orgen suggest speech --chars 1200                 # cheapest first; also `suggest stt --seconds 90`, `suggest music`
+orgen plan speech --text "Welcome home." --model <model> --voice <voice> [--format wav] [--takes 2]
+orgen plan music --prompt "calm piano, slow" --model <model> [--seconds 30]
+orgen audio extract clip.mp4                      # a video's sound as audio (free, local)
+orgen plan transcribe talk.wav --model <model> [--language en]   # transcript.json and transcript.srt
+```
+
+Many audio prices are not published per call: orgen shows `≈` (per second) or `?` with a ceiling, never
+$0 unless the model id ends in `:free`. Music through orgen is unverified for a model until a first real
+call; the plan says so.
+
 **guide-clip** (structure frames + an optional guide video → AI stills → a drafted, then finished,
 reference clip): one image pass per structure frame, a pick each; a 480p draft with 2 takes, each scored
 for drift against the guide (mean SSIM of edge maps, flagged under 0.35) and optionally critiqued by a
@@ -121,7 +151,7 @@ Claude Desktop (`claude_desktop_config.json`):
 ```
 
 Tools: `catalog`, `suggest`, `list_ops`, `list_presets`, `budget`, `project_status` (free); `plan`
-(pre-flight + quote, free); `approve` (asks you); `run` (spends, returns job ids, collects in the
+(pre-flight + quote for a shot, an image, an `audio` request or a workflow, free); `approve` (asks you); `run` (spends, returns job ids, collects in the
 background); `resume`; `status` and `show` (with image previews inline); `pick`, `comment`, `board`.
 Every tool takes an optional `project` folder.
 
@@ -145,12 +175,13 @@ write `~/.config/orgen/config.json` (to add its own client to the elicitation li
 ## Skills
 
 `skills/orgen` (the rules and the tool flow), `skills/orgen-images` and `skills/orgen-video` (prompt
-patterns) and `skills/orgen-guide-clip` (the guide-clip workflow) are Claude Code skills. Copy or
-symlink them into `~/.claude/skills/`:
+patterns), `skills/orgen-audio` (speech, music, transcripts), `skills/orgen-guide-clip` and
+`skills/orgen-storyboard-film` (the workflows) are Claude Code skills. Copy or symlink them into
+`~/.claude/skills/`:
 
 ```bash
-ln -s "$PWD/skills/orgen" "$PWD/skills/orgen-images" "$PWD/skills/orgen-video" \
-    "$PWD/skills/orgen-guide-clip" ~/.claude/skills/
+ln -s "$PWD/skills/orgen" "$PWD/skills/orgen-images" "$PWD/skills/orgen-video" "$PWD/skills/orgen-audio" \
+    "$PWD/skills/orgen-guide-clip" "$PWD/skills/orgen-storyboard-film" ~/.claude/skills/
 ```
 
 `AGENTS.md` carries the same rules for other agents.

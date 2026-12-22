@@ -170,3 +170,22 @@ def test_cli_audio_extract(tmp_path):
                     "-f", "lavfi", "-i", "sine=duration=1", "-shortest", "-pix_fmt", "yuv420p", str(clip)], check=True)
     assert main(["audio", "extract", str(clip), str(tmp_path / "c.wav")]) == 0
     assert audio_duration(tmp_path / "c.wav") == pytest.approx(1.0, abs=0.15)
+
+
+def test_sub_cent_prices_never_show_as_zero(project):
+    from orgen.render import money, render_plan_markdown
+    caps = SpeechCaps(id="hexgrad/kokoro-82m", name="Kokoro", voices=["af_heart"], formats=["mp3"], speed=None,
+                      takes_refs=False, usd_per_char=0.00000099, usd_per_second=None, free=False)
+    step = plan_speech(project, SpeechRequest(id="voice", model=caps.id, text="x" * 39, voice="af_heart"), caps)
+    plan = _plan(step)
+    for out in (render_plan_text(plan, None), render_plan_markdown(plan, None)):
+        assert "$0.000039" in out and "$0.00 " not in out and "$0.00 |" not in out
+        assert "$0.00000099/char" in out and "e-07" not in out
+    assert money(0) == "$0.00" and money(0.004) == "$0.0040" and money(1.234) == "$1.23"
+    assert money(0.0000386, "estimate") == "≈$0.000039" and money(None) == "?"
+
+
+def test_quote_show_sub_cent():
+    from orgen.pricing.quote import Quote
+    assert Quote(lines=[], total=0.0000386, confidence="exact").show() == "$0.000039"
+    assert Quote(lines=[], total=0.31, confidence="estimate").show() == "≈$0.31"

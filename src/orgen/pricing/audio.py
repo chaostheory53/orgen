@@ -11,6 +11,13 @@ from .quote import Quote, QuoteLine
 CHARS_PER_SECOND = 15  # spoken English, rounded down so the estimate errs high
 
 
+def unit_price(v: float) -> str:
+    """A unit price in plain decimals with two significant digits: $0.00000099, never 9.9e-07."""
+    if v >= 0.01:
+        return f"${v:.2f}"
+    return f"${v:.{-math.floor(math.log10(v)) + 1}f}"
+
+
 def _unknown(model: str, ceiling_usd: float, why: str = "price not published per call") -> Quote:
     return Quote(lines=[], total=None, confidence="unknown", note=f"{model}: {why}; ceiling ${ceiling_usd:.2f} per call")
 
@@ -24,12 +31,12 @@ def price_speech(caps: SpeechCaps, *, chars: int, ceiling_usd: float) -> Quote:
         return _free()
     if caps.usd_per_char:
         usd = chars * caps.usd_per_char
-        return Quote(lines=[QuoteLine(label=f"{chars} chars × ${caps.usd_per_char:g}", usd=usd)], total=usd,
+        return Quote(lines=[QuoteLine(label=f"{chars} chars × {unit_price(caps.usd_per_char)}/char", usd=usd)], total=usd,
                      confidence="exact")
     if caps.usd_per_second:
         secs = math.ceil(chars / CHARS_PER_SECOND)
         usd = secs * caps.usd_per_second
-        return Quote(lines=[QuoteLine(label=f"≈{secs} s spoken × ${caps.usd_per_second:g}/s", usd=usd)], total=usd,
+        return Quote(lines=[QuoteLine(label=f"≈{secs} s spoken × {unit_price(caps.usd_per_second)}/s", usd=usd)], total=usd,
                      confidence="estimate", note=f"billed per generated second; {CHARS_PER_SECOND} characters a second assumed")
     return _unknown(caps.id, ceiling_usd, "no per-character or per-second price published")
 
@@ -39,7 +46,8 @@ def price_transcribe(caps: SttCaps, *, seconds: float, ceiling_usd: float) -> Qu
         return _free()
     if caps.usd_per_second:
         usd = seconds * caps.usd_per_second
-        return Quote(lines=[QuoteLine(label=f"{seconds:.1f} s × ${caps.usd_per_second:g}/s", usd=usd)], total=usd,
+        return Quote(lines=[QuoteLine(label=f"{seconds:.1f} s × {unit_price(caps.usd_per_second)}/s", usd=usd)],
+                     total=usd,
                      confidence="estimate", note="the provider may round the length up")
     return _unknown(caps.id, ceiling_usd, "no per-second price published")
 

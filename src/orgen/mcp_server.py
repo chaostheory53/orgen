@@ -66,6 +66,29 @@ OPS = {
         "images/videos/audios as references; one mode per request: frames or references, never both).\n"
         "price: from the model's published price SKUs (per second, per resolution, per token).\n"
         "plan it with: plan(shot=\"s01\", res=…, takes=…, compare=[other models])."),
+    "speech": (
+        "speech: words spoken by a voice, through the provider's async speech job (one audio file per take).\n"
+        "inputs: model, text (up to 10,000 characters), voice (from the model's list: catalog(kind=\"speech\")),\n"
+        "format mp3 or wav, speed, instructions.\n"
+        "price: per character when the listing publishes it; ≈ per second (15 characters a second) when it prices\n"
+        "output seconds; ? with a ceiling otherwise. Never shown as $0 unless the model id ends in :free.\n"
+        "plan it with: plan(audio={kind: \"speech\", model, text, voice}, takes=…)."),
+    "music": (
+        "music: a song from a music model (Lyria and others), streamed and saved as a WAV at the model's rate.\n"
+        "inputs: model, prompt, seconds (a hint in the prompt; the model decides the length).\n"
+        "price: the model's published per-request price (per song). Unverified until a first real call.\n"
+        "plan it with: plan(audio={kind: \"music\", model, prompt})."),
+    "transcribe": (
+        "transcribe: speech to text, one call; writes transcript.json and transcript.srt (timed when the model\n"
+        "gives segments). inputs: model, source (an audio file; extract a video's sound first with\n"
+        "`orgen audio extract`), language, diarize.\n"
+        "price: ≈ per second of audio when published; ? otherwise.\n"
+        "plan it with: plan(audio={kind: \"transcribe\", model, source})."),
+    "text": (
+        "text: a shot list from a brief (workflows only): a chat model writes shots.json, {\"shots\": [{prompt,\n"
+        "camera}]}, exactly `count` shots, camera moves from the presets. The person reads it at its pick and may\n"
+        "edit a copy and plan again with `shots` provided.\n"
+        "price: ? with a small ceiling (≈ from the token prices)."),
 }
 
 
@@ -169,10 +192,10 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
 
     @tool(READ_ONLY)
     def catalog(kind: str = "video", refresh: bool = False, project: str | None = None) -> str:
-        """Live models for a kind (video, image, or chat for critique models): what each takes, its limits and
-        prices. Free."""
-        if kind not in ("video", "image", "chat"):
-            raise ValueError("kind is video, image or chat")
+        """Live models for a kind (video, image, speech, stt, music, or chat for critique and shot-list models):
+        what each takes, its limits and prices. Free."""
+        if kind not in ("video", "image", "chat", "speech", "stt", "music"):
+            raise ValueError("kind is video, image, speech, stt, music or chat")
         return o.cli(["models", f"--kind={kind}", *(["--prices"] if kind == "image" else []),
                       *(["--refresh"] if refresh else [])], project)
 
@@ -180,10 +203,11 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
     def suggest(kind: str, refs: int = 0, resolution: str | None = None, aspect: str | None = None,
                 n: int | None = None, prompt: str | None = None, mode: str = "text", duration: int = 5,
                 res: str = "720p", audio: bool = False, images: int = 0, max_usd: float | None = None,
-                limit: int = 5, project: str | None = None) -> str:
-        """Models that fit a need, cheapest first, with a short reason each. kind: image or video. Free."""
+                chars: int = 1000, seconds: float = 60.0, limit: int = 5, project: str | None = None) -> str:
+        """Models that fit a need, cheapest first, with a short reason each. kind: image, video, speech (for
+        `chars` characters), stt (for `seconds` of audio) or music. Free."""
         argv = ["suggest", _word(kind, "kind"), f"--refs={refs}", f"--mode={mode}", f"--duration={duration}", f"--res={res}",
-                f"--images={images}", f"--limit={limit}"]
+                f"--images={images}", f"--chars={chars}", f"--seconds={seconds}", f"--limit={limit}"]
         argv += [f"--{k}={v}" for k, v in (("resolution", resolution), ("aspect", aspect), ("n", n),
                                             ("prompt", prompt), ("max-usd", max_usd)) if v is not None]
         argv += ["--audio"] if audio else []
@@ -218,17 +242,25 @@ def build_server(*, project_dir: Path | None = None, settings: Settings | None =
         return "\n\n".join(OPS.values())
 
     @tool(WRITES_LOCAL)
-    def plan(shot: str | None = None, image: dict | None = None, model: str | None = None, res: str | None = None,
+    def plan(shot: str | None = None, image: dict | None = None, audio: dict | None = None, model: str | None = None,
+             res: str | None = None,
              takes: int = 1, seed: int | None = None, max_usd: float | None = None, compare: list[str] | None = None,
              workflow: str | None = None, inputs: dict | None = None, skip: list[str] | None = None,
              project: str | None = None) -> str:
         """Pre-flight and quote, saved as a plan; spends nothing. Give `shot` (a shots/<id>.json), `image`
         (an image request: {model, prompt, refs: [path or {source, role}], n, resolution, aspect_ratio, task,
-        style, …}) or `workflow` (a project workflow or template, with `inputs` {slot: value or [files]} and
-        optional `skip` [optional step ids]). max_usd sets a ceiling for a step whose price orgen cannot compute.
+        style, …}), `audio` ({kind: speech|music|transcribe, model, text|prompt|source, voice, …}) or
+        `workflow` (a project workflow or template, with `inputs` {slot: value or [files]} and optional `skip`
+        [optional step ids]). max_usd sets a ceiling for a step whose price orgen cannot compute.
         compare plans the same request on other models. Show the returned quote to the person verbatim."""
         p = o.project(project)
-        if workflow is not None:
+        if sum(x is not None for x in (shot, image, audio, workflow)) > 1:
+            raise ValueError("give exactly one of shot, image, audio or workflow")
+        if audio is not None:
+            if res or seed is not None or compare or inputs or skip:
+                raise ValueError("an audio plan takes model, takes and max_usd: the rest is in `audio`")
+            spec = PlanSpec(audio=audio, model=model, takes=takes, max_usd=max_usd)
+        elif workflow is not None:
             if any(v is not None for v in (shot, image, model, res, seed)) or takes != 1 or compare:
                 raise ValueError("a workflow plan takes only inputs, skip and max_usd: the rest is in the workflow")
             spec = PlanSpec(workflow=workflow, inputs=inputs or {}, skip=skip or [], max_usd=max_usd)

@@ -1,5 +1,27 @@
 # Changelog
 
+## M5: audio, storyboard-film
+
+- Audio: `speech` (an async job; voices and formats from the model), `music` (one streamed call saved
+  as WAV at the model's rate) and `transcribe` (one call; `transcript.json` and a timed `transcript.srt`).
+  `orgen plan speech|music|transcribe`, `orgen audio extract VIDEO`, `orgen models --kind speech|stt|music`,
+  `orgen suggest speech|stt|music`. Prices from the free speech and transcription listings: per character
+  exact, per second `≈`, otherwise `?` under a ceiling; never $0 unless the id ends in `:free`. Every audio
+  file is checked with ffprobe; a sync call is stored and marked before it is sent and never resent.
+- The `text` op: a shot list (`shots.json`, exactly N shots, camera moves from the presets), picked like a
+  take.
+- Workflows: `repeat` (1–50 copies), `chain` (copy n starts on the last frame of copy n−1's pick),
+  `<ref>[each]`, `only_if` (a step left out when an optional input is empty, noted on the plan), a `file`
+  input kind, `{shot}` / `{shots}` / `{grid}` prompts (bound from the picked shot list, sha-checked), and
+  `split` (a picked grid cut into panels here, free). Workflows can use speech, music, transcribe and text.
+- Continuity: each chained clip's first frame scored against where the previous pick ended (free,
+  flagged under 0.5), in `status` and on the board. The export manifest gains a `sequence` with in/out
+  points and `film_seconds`; audio and transcripts export too.
+- The `storyboard-film` template and the `orgen-storyboard-film` and `orgen-audio` skills.
+- MCP: `plan` takes `audio`; `catalog` and `suggest` take speech, stt and music; `list_ops` documents
+  speech, music, transcribe and text; `status` and `show` name audio by path and length and show a
+  transcript's first 200 characters (no audio is sent as tool content).
+
 ## M4: workflows, guide-clip, QA, export
 
 - Workflows: your own JSON of image, video, critique and export steps, planned as one plan with one

@@ -123,3 +123,38 @@ def suggest_video(need: VideoPriceReq, models: list[dict], *, mode: Literal["fra
         reason = " · ".join([f"{need.duration}s", need.res, *feats, _usd(q)])
         items.append((Suggestion(model=caps.id, usd=usd, confidence=q.confidence, reason=reason), created))
     return _rank(items, max_usd, limit)
+
+
+def audio_unit(caps) -> str:
+    """A model's own unit price for an audio kind: `$x/1k chars`, `≈$x/min`, `$x per song`, `free` or
+    `price ?`."""
+    if getattr(caps, "free", False):
+        return "free"
+    if getattr(caps, "usd_per_char", None):
+        return f"${caps.usd_per_char * 1000:.4g}/1k chars"
+    if getattr(caps, "usd_per_second", None):
+        return f"≈${caps.usd_per_second * 60:.4g}/min"
+    if getattr(caps, "usd_per_request", None):
+        return f"${caps.usd_per_request:.2f} per song"
+    return "price ?"
+
+
+def suggest_audio(kind: Literal["speech", "stt", "music"], caps: list, *, chars: int = 1000, seconds: float = 60.0,
+                  max_usd: float | None = None, limit: int = 5) -> SuggestResult:
+    """Speech, transcription or music models, cheapest first for `chars` characters, `seconds` of audio or one
+    song. A model whose price orgen cannot compute sorts last with `?`, never as free."""
+    from .pricing.audio import price_music, price_speech, price_transcribe
+    items: list[tuple[Suggestion, int]] = []
+    for c in caps:
+        if kind == "speech":
+            q, what = price_speech(c, chars=chars, ceiling_usd=0.0), f"{chars} chars"
+        elif kind == "stt":
+            q, what = price_transcribe(c, seconds=seconds, ceiling_usd=0.0), f"{seconds:g} s"
+        else:
+            q, what = price_music(c, ceiling_usd=0.0), "a song"
+        usd = q.total if q.confidence != "unknown" else None
+        cost = "free" if usd == 0 else (f"{'≈' if q.confidence == 'estimate' else ''}${usd:.4f} for {what}"
+                                        if usd is not None else f"? for {what}")
+        items.append((Suggestion(model=c.id, usd=usd, confidence=q.confidence,
+                                 reason=f"{cost} · {audio_unit(c)}"), 0))
+    return _rank(items, max_usd, limit)

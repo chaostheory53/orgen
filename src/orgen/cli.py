@@ -313,7 +313,30 @@ def cmd_init(a, ctx: Ctx) -> int:
     return 0
 
 
+def _audio_caps(ctx: Ctx, kind: str, refresh: bool = False) -> list:
+    """Speech, stt or music caps, with R1's listing prices (`?` when the listing cannot be fetched)."""
+    from .catalog.audio import is_music_model, music_caps, speech_caps, stt_caps
+    if kind == "music":
+        return sorted((music_caps(m) for m in fetch_catalog("chat", client=ctx.client, refresh=refresh)
+                       if is_music_model(m)), key=lambda c: c.id)
+    try:
+        listing = fetch_catalog(f"{kind}_listing", client=ctx.client, refresh=refresh)
+    except CatalogUnavailable:
+        listing = []
+    make = speech_caps if kind == "speech" else stt_caps
+    by_id = {r.get("id"): r for r in listing if isinstance(r, dict)}
+    return [make(m, by_id.get(m.get("id"))) for m in fetch_catalog(kind, client=ctx.client, refresh=refresh)]
+
+
 def cmd_models(a, ctx: Ctx) -> int:
+    if a.kind in ("speech", "stt", "music"):
+        from .suggest import audio_unit
+        for c in _audio_caps(ctx, a.kind, a.refresh):
+            extra = {"speech": lambda: f"{len(c.voices or [])} voices · {','.join(c.formats) or '-'}",
+                     "stt": lambda: ",".join(c.response_formats) or "-",
+                     "music": lambda: f"{c.sample_rate} Hz"}[a.kind]()
+            ctx.say(f"{c.id:44} {audio_unit(c):22} {extra}")
+        return 0
     data = fetch_catalog(a.kind, client=ctx.client, refresh=a.refresh)
     if a.kind == "image":
         return _image_models(ctx, data, prices=a.prices)
@@ -476,7 +499,11 @@ def _say_suggestions(ctx: Ctx, res: SuggestResult) -> None:
 
 
 def cmd_suggest(a, ctx: Ctx) -> int:
-    if a.kind == "image":
+    if a.kind in ("speech", "stt", "music"):
+        from .suggest import suggest_audio
+        res = suggest_audio(a.kind, _audio_caps(ctx, a.kind), chars=a.chars, seconds=a.seconds, max_usd=a.max_usd,
+                            limit=a.limit)
+    elif a.kind == "image":
         need = ImagePriceReq(model="", n=a.n or 1, resolution=a.resolution, aspect=a.aspect, refs=a.refs,
                              prompt_chars=len(a.prompt or ""))
         res = suggest_image(need, fetch_catalog("image", client=ctx.client), _endpoints_for(ctx),
@@ -667,6 +694,8 @@ def gen_lines(project: Project, gen_id: str) -> list[str]:
     out = [f"{g.id} · {g.status} · {g.model}" + (f" @ {g.provider}" if g.provider else "") +
            f" · seed {g.seed} · {cost}"]
     out += [f"  {k}: {v}" + ("  ★ picked" if k in picked else "") for k, v in g.outputs.items()]
+    from .audio import output_notes
+    out += [f"  {x}" for x in output_notes(project.dir, g.outputs)]
     out += [f"  “{c['text']}” ({c['by']})" for c in Picks(project).comments().get(g.id, [])]
     return out
 
@@ -746,7 +775,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--project-usd", type=float, dest="project_usd")
     p.set_defaults(f=cmd_init)
     p = sub.add_parser("models", help="live models, capabilities and prices (free)")
-    p.add_argument("--kind", default="video", choices=["video", "image", "speech", "stt", "chat"])
+    p.add_argument("--kind", default="video", choices=["video", "image", "speech", "stt", "music", "chat"])
     p.add_argument("--all", action="store_true", help="video: include models that take no video input")
     p.add_argument("--refresh", action="store_true")
     p.add_argument("--prices", action="store_true", help="image: cheapest provider and its price per image")
@@ -800,8 +829,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("budget", help="room left under each cap")
     p.set_defaults(f=cmd_budget)
     p = sub.add_parser("suggest", help="models that fit a need, cheapest first (free)")
-    p.add_argument("kind", choices=["image", "video"])
+    p.add_argument("kind", choices=["image", "video", "speech", "stt", "music"])
     p.add_argument("--refs", type=int, default=0, help="image: reference images to send")
+    p.add_argument("--chars", type=int, default=1000, help="speech: characters to speak")
+    p.add_argument("--seconds", type=float, default=60.0, help="stt: seconds of audio")
     p.add_argument("--resolution", help="image: 1K, 2K …")
     p.add_argument("--aspect")
     p.add_argument("--n", type=int)

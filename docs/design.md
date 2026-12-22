@@ -456,6 +456,23 @@ with agy)` and costs nothing for that step.
   4. `music` / `voice` (optional).
   5. `export`: clips in order plus a manifest with in/out points for the user's editor.
 
+**As built in M5** (rulings R1–R11 of `docs/plans/2026-12-21-orgen-m5-audio-storyboard.md`):
+- Audio prices come from the free `/models?output_modalities=speech|transcription` listings (R1): per
+  character is exact, per second is `≈`, per token or nothing published is `?` under a ceiling; all-zero
+  prices count as free only for a `:free` id (R2). Speech runs as an async job (R3); transcribe and music
+  are one call each, stored and marked before the call and never resent if they may have run (R4, R5).
+  Every audio file is checked with ffprobe before it counts.
+- The `text` op writes `shots.json` (exactly `count` shots, camera moves from the presets) and is picked
+  like any take (R6). `{shots}`, `{shot}` and `{grid}` fill at plan time when the shot list is provided,
+  else at run time from the picked file, sha-checked (R7).
+- `repeat` (1–50 copies), `chain` (copy n starts on `orgen-last:` copy n−1's pick), `[each]` (item n in
+  copy n) and `only_if` (left out when an optional input is empty, noted on the plan) (R8). The board is
+  one grid laid out by `grid_layout(n)` and cut into panels here, free (R9); per-panel redo is deferred.
+- Continuity (R10): each chained clip's first frame is scored against the frame the previous pick ended
+  on (edge-map SSIM, flagged under 0.5). The export manifest carries a `sequence` with in/out points.
+- The template has no `chain_mode` input: an input cannot switch a step's structure, so reference mode
+  is a documented one-line edit of the `clips` step.
+
 ### 6.10 QA
 
 - **Contact sheet:** today's (clip frames over guide frames at the same moments).
