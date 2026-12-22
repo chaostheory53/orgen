@@ -248,3 +248,31 @@ def test_a_real_face_behind_an_image_step_still_needs_consent(p):  # noqa: F811
     plan = expand(p, parse_workflow(wf, "test"), {**BASE, "portrait": "me.png"}, models=all_models(),
                   endpoints_for=endpoints_for, host=FakeHost())
     assert any("consent" in t for t in bad(plan)), bad(plan)
+
+
+# ----- minors -----
+
+def test_avatar_models_are_not_suggested_for_a_plain_clip(video_catalog):
+    from orgen.suggest import suggest_video
+    req = VideoPriceReq(duration=5, res="720p", aspect="9:16", audio=False, n_images=1)
+    out = suggest_video(req, video_catalog, mode="reference", limit=100)
+    avatar = next(s for s in out.items if s.model == AVATAR)
+    assert not avatar.fits and "voice" in avatar.reason
+
+
+def test_an_unknown_workflow_rule_is_refused():
+    from orgen.workflows import parse_workflow
+    from orgen.workflows.check import check_workflow
+    wf = load_template("guide-clip").model_dump(by_alias=True)
+    wf["rules"] = {"structure_must_be_orignal": True}
+    got = [c.text for c in check_workflow(parse_workflow(wf, "test")) if c.status == "bad"]
+    assert any("structure_must_be_orignal" in t and "structure_must_be_original" in t for t in got), got
+
+
+def test_an_avatar_fed_by_a_voice_with_two_takes_is_refused(p):  # noqa: F811
+    from orgen.workflows import parse_workflow
+    wf = load_template("talking-head").model_dump(by_alias=True)
+    next(s for s in wf["steps"] if s["id"] == "voice")["params"]["takes"] = 2
+    plan = expand(p, parse_workflow(wf, "test"), BASE, models=all_models(), endpoints_for=endpoints_for,
+                  host=FakeHost())
+    assert any("one voice" in t and "2 takes" in t for t in bad(plan)), bad(plan)

@@ -10,7 +10,7 @@ from .catalog.image import ImageEndpoint, image_caps
 from .catalog.video import video_caps
 from .pricing.image import ImagePriceReq, price_image
 from .pricing.quote import Quote
-from .pricing.video import VideoPriceReq, price_video
+from .pricing.video import VideoPriceReq, audio_driven, price_video
 from .pricing.quote import usd as fmt_usd
 
 
@@ -95,7 +95,9 @@ def suggest_video(need: VideoPriceReq, models: list[dict], *, mode: Literal["fra
         caps = video_caps(raw)
         why = None
         feats: list[str] = []
-        if caps.durations and need.duration not in caps.durations:
+        if audio_driven(caps):
+            why = "an avatar model: it speaks a given voice and lasts as long as it (talking-head workflow)"
+        elif caps.durations and need.duration not in caps.durations:
             why = f"no {need.duration}s"
         elif caps.resolutions and need.res not in caps.resolutions:
             why = f"no {need.res}"

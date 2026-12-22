@@ -6,6 +6,7 @@ from ..model import Check
 from .model import PRESET_SLOTS, SHOT_SLOTS, SLOT, Workflow, WStep, indexed, parse_ref, refs_in, slot_name, step_deps
 
 MAX_FOR_EACH = 50
+RULES = {"structure_must_be_original"}  # a rule orgen does not know would be silently off: refuse it
 
 
 def _bad(text: str) -> Check:
@@ -232,6 +233,10 @@ def check_workflow(wf: Workflow) -> list[Check]:
         if base is not None:
             out.append(_bad(f"step id {st.id}: {st.id} is also the name of copy {n} of the for_each step "
                             f"{base.id}: rename one of them"))
+    for name in wf.rules:
+        if name not in RULES:
+            out.append(_bad(f"rule {name!r} is not one orgen knows ({', '.join(sorted(RULES))}): a misspelt rule "
+                            f"would be silently off"))
     for st in wf.steps:
         out += _refs(wf, st) + _needs(wf, st) + _slots(wf, st)
     out += _cycle(wf)

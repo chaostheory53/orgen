@@ -520,6 +520,12 @@ class _Expander:
                  for f in self.person_files(self.made(src))]
         if faces and not any(c.text.startswith("consent:") or "needs their consent" in c.text for c in step.checks):
             step.checks.append(consent_check(list(dict.fromkeys(faces)), req.consent))
+        for a in req.audios:  # every output of a step is sent: a voice with several takes is several voices
+            src = self.made(a)
+            if src is not None and ph_target(a)[2] is None and len(src.takes) > 1:
+                step.checks.append(Check(status="bad", text=(
+                    f"{step.caps.id} speaks one voice, but {src.id} makes {len(src.takes)} takes: set its takes "
+                    f"to 1, or pick one (`{src.id.rsplit('-', 1)[0]}` with pick, then `.picked`)")))
 
     def audio_hint(self, audios: list) -> float | None:
         """Seconds a voice from a speech step may last: its character cap spoken at 12 characters a second

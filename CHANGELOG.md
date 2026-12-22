@@ -2,6 +2,9 @@
 
 ## Since M8
 
+- `suggest` no longer offers avatar models for a plain clip (they need a voice); a workflow rule orgen does not
+  know is refused (a misspelt rule would be silently off); an avatar fed by a voice step with several takes is
+  refused (every take would be sent).
 - Avatar (lipsync) video: a model with no durations that takes audio and bills per second (the HeyGen avatar
   models) makes a clip as long as its voice. Its quote is `≈`: the audio's own length when it is a file
   already, the voice step's character cap at 12 characters a second when a speech step makes it, otherwise
