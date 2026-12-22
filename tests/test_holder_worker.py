@@ -10,10 +10,17 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def _node_major() -> int:
+    if shutil.which("node") is None:
+        return 0
+    out = subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip()
+    return int(out.lstrip("v").split(".")[0] or 0)
+
+
+@pytest.mark.skipif(_node_major() < 20, reason="node 20 or newer is not installed")
 def test_worker_node_tests_pass():
-    r = subprocess.run(["node", "--test", str(ROOT / "holder" / "test")], capture_output=True, text=True,
-                       timeout=120)
+    r = subprocess.run(["node", "--test", str(ROOT / "holder" / "test" / "worker.test.mjs")],
+                       capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
     assert re.search(r"(ℹ|#) fail 0", r.stdout)
 

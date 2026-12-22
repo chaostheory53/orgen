@@ -198,3 +198,25 @@ def test_chat_script_exception_raises():
     with pytest.raises(DispatchUncertain):
         fb.chat({"model": "m"})
     assert json.dumps(fb.chats)
+
+
+def test_first_object_survives_recursion_error(monkeypatch):
+    # Python 3.12's decoder raises RecursionError on deeply nested replies; that reply simply does not fit
+    import orgen.ops.text as text
+
+    def deep(_s):
+        raise RecursionError("maximum recursion depth exceeded while decoding a JSON object")
+
+    monkeypatch.setattr(text.json, "loads", deep)
+    assert text._first_object('{"a": {"b": 1}}') is None
+
+
+def test_script_and_shots_files_survive_recursion_error(monkeypatch, tmp_path):
+    import orgen.ops.text as text
+
+    f = tmp_path / "x.json"
+    f.write_text("{}")
+    monkeypatch.setattr(text.json, "loads", lambda _s: (_ for _ in ()).throw(RecursionError("deep")))
+    for load in (text.load_script, text.load_shots):
+        with pytest.raises(ValueError, match="cannot read"):
+            load(f)

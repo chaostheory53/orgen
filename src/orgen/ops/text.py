@@ -85,7 +85,7 @@ def load_script(path) -> Script:
     from pathlib import Path
     try:
         data = json.loads(Path(path).read_text())
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, RecursionError) as e:
         raise ValueError(f"cannot read the script {path}: {type(e).__name__}") from None
     if not isinstance(data, dict) or not isinstance(data.get("voiceover"), str) or not data["voiceover"].strip():
         raise ValueError(f'{path} has no "voiceover"')
@@ -113,7 +113,7 @@ def _first_object(text: str):
             obj = json.loads(whole)
             if isinstance(obj, dict):
                 return obj
-        except ValueError:
+        except (ValueError, RecursionError):
             pass
     start, depth, in_str, esc = -1, 0, False, False
     for i, ch in enumerate(text):
@@ -135,7 +135,7 @@ def _first_object(text: str):
             if depth == 0:
                 try:
                     obj = json.loads(text[start:i + 1])
-                except ValueError:
+                except (ValueError, RecursionError):
                     continue
                 if isinstance(obj, dict):
                     return obj
@@ -194,7 +194,7 @@ def load_shots(path) -> list[Shot]:
     from pathlib import Path
     try:
         data = json.loads(Path(path).read_text())
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, RecursionError) as e:
         raise ValueError(f"cannot read the shot list {path}: {type(e).__name__}") from None
     raw = data.get("shots") if isinstance(data, dict) else None
     if not isinstance(raw, list):
