@@ -120,3 +120,17 @@ def test_client_name_is_signed(tmp_path):
     a = sign(p, "elicitation", KEY, NOW, client="claude-code")
     assert "signature" in verify(a.model_copy(update={"client": "other"}), p, KEY, NOW)
     assert "signature" in verify(a.model_copy(update={"client": None}), p, KEY, NOW)
+
+
+@pytest.mark.parametrize("status", ["running", "done", "failed", "paused_at_pick"])
+def test_sign_shown_refuses_a_plan_that_ran_while_the_prompt_waited(tmp_path, status):
+    proj = _proj(tmp_path)
+    p = _saved(tmp_path, proj)
+    shown = p.hash
+    p.status = status  # a run started (or ended) while the person was still reading the prompt
+    p.save(proj.plans_dir)
+    assert Plan.load(proj.plans_dir / f"{p.id}.json").hash == shown  # the status is not in the hash
+    with pytest.raises(ApprovalRefused, match=f"is {status}: nothing to approve"):
+        sign_shown(proj, p.id, shown, channel="tty", client=None, room=ROOM, key=KEY, now=NOW)
+    assert load_approval(proj.plans_dir, p.id) is None
+    assert Plan.load(proj.plans_dir / f"{p.id}.json").status == status
