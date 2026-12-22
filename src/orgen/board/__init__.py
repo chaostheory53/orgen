@@ -166,6 +166,7 @@ def _plan(project: Project, plan: Plan, picks: dict, comments: dict, served: boo
 
 def render_board(project: Project, *, token: str | None = None) -> str:
     served = token is not None
+    stamp = project_stamp(project) if served else ""  # before any read: a change mid-render leaves it stale
     pk = Picks(project)
     picks, comments = pk.picks(), pk.comments()
     plans = sorted(project.plans(), key=lambda p: p.created, reverse=True)
@@ -173,7 +174,7 @@ def render_board(project: Project, *, token: str | None = None) -> str:
             f"<style>{CSS}</style>"]
     if served:
         head.append(f'<meta name="orgen-token" content="{_e(token)}">')
-        head.append(f'<meta name="orgen-stamp" content="{project_stamp(project)}">')
+        head.append(f'<meta name="orgen-stamp" content="{stamp}">')
     body = [f"</head><body><header><h1>{_e(project.config.name)} · orgen board</h1></header>"]
     if not served:
         body.append('<div class="note">read-only: run <code>orgen board --serve</code> to pick and comment</div>')

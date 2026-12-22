@@ -57,3 +57,11 @@ def test_effect_without_slot_is_a_check():
 def test_cli_presets_effects(capsys):
     assert main(["presets", "effects"]) == 0
     assert "speed-ramp" in capsys.readouterr().out
+
+
+def test_own_effect_input_kept_without_params_effect(p):  # noqa: F811
+    def edit(d):
+        d["inputs"]["effect"] = {"kind": "text", "default": "a sparkle trail"}
+        d["steps"][1]["params"]["prompt"] = "{format} clip, {effect}"
+    plan = run(p, w=W(edit))
+    assert st(plan, "clips-1").request.prompt.endswith("a sparkle trail")

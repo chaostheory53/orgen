@@ -30,19 +30,37 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COMMANDS = %(commands)r
 
 
-def pathish(a):
-    """A caller-relative path: one that exists, or a new file in a folder that exists (out.png, sub/x.png)."""
+PATH_OPTIONS = ("--out", "--guide", "--inputs", "--text-file")
+NEW_FILE_COMMANDS = ("sheet", "lastframe")  # their positionals may name files that do not exist yet
+
+
+def absolute(a, new_ok):
+    """A caller-relative path made absolute: an existing file, or (where a path is expected) a new file in an
+    existing folder. Anything else (a prompt, a number, a model id, SLOT=VALUE) is left as given."""
     if os.path.exists(a):
-        return True
-    looks = "/" in a or os.path.splitext(a)[1] != ""
-    return looks and os.path.isdir(os.path.dirname(os.path.abspath(a)))
+        return os.path.abspath(a)
+    if new_ok and a and not a.startswith("-") and os.path.isdir(os.path.dirname(os.path.abspath(a))):
+        return os.path.abspath(a)
+    return a
 
 
-def fix(a):
-    if a.startswith("--") and "=" in a:
-        k, v = a.split("=", 1)
-        return k + "=" + (os.path.abspath(v) if v and pathish(v) else v)
-    return os.path.abspath(a) if not a.startswith("-") and pathish(a) else a
+def fix_args(cmd, argv):
+    out, expect_path = [], False
+    for a in argv:
+        if expect_path:
+            out.append(absolute(a, True))
+            expect_path = False
+        elif a.startswith("--") and "=" in a and a.split("=", 1)[0] in PATH_OPTIONS:
+            k, v = a.split("=", 1)
+            out.append(k + "=" + absolute(v, True))
+        elif a in PATH_OPTIONS:
+            out.append(a)
+            expect_path = True
+        elif a.startswith("-"):
+            out.append(a)
+        else:
+            out.append(absolute(a, cmd in NEW_FILE_COMMANDS))
+    return out
 
 
 def main(argv):
@@ -55,12 +73,13 @@ def main(argv):
         sys.stderr.write("orgen is not installed: clone it and run pip install -e '<orgen checkout>[mcp]'"
                          " (see its README), then run this again\\n")
         return 127
-    args = []
+    rest = []
     for a in argv[1:]:
         if a in ("--yes", "-y"):
             sys.stderr.write("--yes is ignored: orgen asks for approval on this terminal\\n")
             continue
-        args.append(fix(a))
+        rest.append(a)
+    args = fix_args(argv[0], rest)
     sys.stderr.write("hint: this is `orgen %%s`\\n" %% " ".join([COMMANDS[argv[0]], *argv[1:2]]))
     return subprocess.call([orgen, COMMANDS[argv[0]], *args], cwd=HERE)
 

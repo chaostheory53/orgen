@@ -183,3 +183,22 @@ def test_board_version_changes_on_pick_and_is_stat_only(p, srv, monkeypatch):
 def test_written_board_does_not_poll(p):
     from orgen.board import render_board
     assert "/version" not in render_board(p)
+
+
+def test_stamp_taken_before_the_data_is_read(p, monkeypatch):
+    # a pick landing while the page renders must leave the page's stamp stale, so the next poll reloads it
+    from orgen.board import project_stamp, render_board
+    gid = p.plan.steps[0].takes[0].gen_id
+    real = Picks.picks
+    fired = []
+
+    def picks_and_change(self):
+        out = real(self)
+        if not fired:
+            fired.append(1)
+            (p.dir / "picks.json").write_text('{"x": 1}')
+        return out
+    monkeypatch.setattr(Picks, "picks", picks_and_change)
+    html = render_board(p, token="tok")
+    page_stamp = html.split('name="orgen-stamp" content="')[1].split('"')[0]
+    assert page_stamp != project_stamp(p) and gid

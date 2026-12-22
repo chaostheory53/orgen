@@ -21,7 +21,7 @@ refused; without it, URLs are plain.
 ```bash
 cd holder
 cp wrangler.jsonc wrangler.local.jsonc       # gitignored: your real ids live here
-npx wrangler kv namespace create FILES      # put the id in wrangler.local.jsonc
+npx wrangler kv namespace create FILES --config wrangler.local.jsonc   # the id goes in wrangler.local.jsonc, never wrangler.jsonc
 npx wrangler secret put TOKEN --config wrangler.local.jsonc        # a long random string; the same value goes in .env
 npx wrangler secret put SIGNING_KEY --config wrangler.local.jsonc  # optional
 npx wrangler deploy --config wrangler.local.jsonc

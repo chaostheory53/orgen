@@ -338,7 +338,10 @@ class _Expander:
                 raise ValueError(f"step {st.id}: {e.args[0]}") from None
         eff = self.value(st.params.get("effect"), item, st)
         try:
-            values["effect"] = effect_prompt(str(eff), self.project) if eff else ""
+            if eff:
+                values["effect"] = effect_prompt(str(eff), self.project)
+            else:  # no params.effect: a workflow's own `effect` input or axis keeps its words
+                values.setdefault("effect", "")
         except KeyError as e:
             raise ValueError(f"step {st.id}: {e.args[0]}") from None
         style = self.inputs.get("style")

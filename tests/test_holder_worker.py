@@ -35,5 +35,9 @@ def test_wrangler_config_has_no_real_ids():
 
 def test_local_wrangler_config_is_gitignored():
     assert "holder/wrangler.local.jsonc" in (ROOT / ".gitignore").read_text().splitlines()
-    assert "--config wrangler.local.jsonc" in (ROOT / "holder" / "README.md").read_text()
+    readme = (ROOT / "holder" / "README.md").read_text()
+    assert "--config wrangler.local.jsonc" in readme
+    for line in readme.splitlines():  # every wrangler command that can write ids goes to the local file
+        if line.startswith("npx wrangler") and ("kv namespace create" in line or "deploy" in line or "secret" in line):
+            assert "--config wrangler.local.jsonc" in line, line
     assert "wrangler.local.jsonc" in (ROOT / "holder" / "wrangler.jsonc").read_text()

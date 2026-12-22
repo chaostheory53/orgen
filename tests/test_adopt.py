@@ -142,3 +142,13 @@ def test_wrapper_makes_output_paths_absolute(tmp_path):
     assert f"--out={repo.resolve() / 'sheets' / 'x.png'}" in r.stdout
     r = _run(w, ["poll", "2026-plan"], b, repo)
     assert "args=resume 2026-plan" in r.stdout
+
+
+def test_wrapper_leaves_prompts_numbers_and_model_ids_alone(tmp_path):
+    repo, d, w = _wrapper(tmp_path)
+    b = _fake_orgen(tmp_path)
+    args = ["check", "s01", "--prompt", "A red car at dusk.", "--max-usd=2.50", "--model", "gemini-2.5-flash-image",
+            "--in", "product=photo.png", "--speed=1.2"]
+    r = _run(w, args, b, repo)
+    assert "args=plan s01 --prompt A red car at dusk. --max-usd=2.50 --model gemini-2.5-flash-image " \
+           "--in product=photo.png --speed=1.2" in r.stdout, r.stdout
