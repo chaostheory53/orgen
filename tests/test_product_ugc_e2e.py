@@ -109,7 +109,10 @@ def test_e2e_full_matrix(p, tmp_path):  # noqa: F811
     assert all((exp / a["file"]).is_file() for a in m["assembled"])
     assert {f["cost_kind"] for f in m["files"] if f["group"] == "assembled"} == {"free"}
     ledger = [json.loads(x) for x in (p.dir / "ledger.jsonl").read_text().splitlines()]
-    assert len([e for e in ledger if e["status"] == "completed"]) == 8 + 2 + 4 + 2
+    assert len([e for e in ledger if e["status"] == "completed"]) == 8 + 2 + 4 + 4 + 2  # 4 drift critiques
+    drift = [b for b in fb.chats if isinstance(b["messages"][0]["content"], list)
+             and "reference photo" in b["messages"][0]["content"][0]["text"]]
+    assert len(drift) == 4 and all(len(b["messages"][0]["content"]) == 3 for b in drift)  # text, sheet, packshot
 
 
 def test_e2e_scene_stills_and_scripts_provided(p, tmp_path):  # noqa: F811
@@ -119,7 +122,8 @@ def test_e2e_scene_stills_and_scripts_provided(p, tmp_path):  # noqa: F811
         (p.root / f"script{i}.json").write_text(script(h))
     plan, appr, fb, out = first_wave(p, tmp_path, {"scene_stills": [f"still{i}.png" for i in range(1, 5)],
                                                    "scripts": ["script1.json", "script2.json"]})
-    assert fb.chats == [] and not [b for b in fb.submitted if "frame_images" not in b and "input" not in b]
+    assert len(fb.chats) == 4  # no script written: only the four drift critiques of the clips
+    assert not [b for b in fb.submitted if "frame_images" not in b and "input" not in b]
     assert out.status == "done" and len(videos(fb)) == 4 and len(speeches(fb)) == 2
     v1 = next(s for s in plan.steps if s.id == "voice-1")
     assert v1.request.text.startswith("Stop scrolling") and v1.text_from is None

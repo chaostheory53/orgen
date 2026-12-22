@@ -1,6 +1,6 @@
 {
  "name": "product-ugc",
- "description": "A packshot and a brief -> scene stills per format and aspect (picked) -> a clip from each picked still, rendered per aspect (not cropped) -> a script per hook and language (picked) -> a voice-over per script -> SRT captions, a finished ad per combination (clip + voice + optional music bed + burned-in captions, made here with ffmpeg, free) and a manifest laid out as the matrix (format x aspect x hook x language). Faceless formats only: hands, first-person and product-only.",
+ "description": "A packshot and a brief -> scene stills per format and aspect (picked) -> a clip from each picked still, rendered per aspect (not cropped) -> a script per hook and language (picked) -> a voice-over per script -> SRT captions, a finished ad per combination (clip + voice + optional music bed + burned-in captions, made here with ffmpeg, free) and a manifest laid out as the matrix (format x aspect x hook x language). Each clip is scored against the packshots for product drift (optional step `drift`, a cheap vision-model call per clip). Faceless formats only: hands, first-person and product-only.",
  "inputs": {
   "packshots": {"kind": "image", "many": true, "description": "photos of the product, any source"},
   "brief": {"kind": "text", "description": "what the product is, who it is for, what it does"},
@@ -17,7 +17,8 @@
   "image_model": "bytedance-seed/seedream-5-5",
   "video_model": "bytedance/seedance-2.0",
   "text_model": "google/gemini-2.5-flash-lite",
-  "speech_model": "hexgrad/kokoro-82m"
+  "speech_model": "hexgrad/kokoro-82m",
+  "critique_model": "google/gemini-2.5-flash-lite"
  },
  "steps": [
   {"id": "scenes", "op": "image", "matrix": {"format": "inputs.formats", "aspect": "inputs.aspects"},
@@ -29,6 +30,12 @@
    "in": {"first_frame": "scenes.picked[each]"},
    "params": {"prompt": "{action} {camera}", "format": "each.format", "aspect_ratio": "each.aspect",
               "resolution": "480p", "duration": "inputs.seconds", "takes": 1}},
+  {"id": "drift", "op": "critique", "optional": true, "matrix": {"format": "inputs.formats", "aspect": "inputs.aspects"},
+   "in": {"subject": "clips.outputs[each]", "reference": "inputs.packshots"},
+   "params": {"checklist": ["the product looks like the reference photos: same shape, proportions and colours",
+                            "the label and any text on the product match the reference (not garbled, changed or missing)",
+                            "the product stays whole: not duplicated, cut off, warped or melting"],
+              "max_tokens": 400, "ceiling_usd": 0.01}},
   {"id": "script", "op": "text", "matrix": {"hook": "inputs.hooks", "language": "inputs.languages"},
    "when_missing": "scripts", "pick": true,
    "params": {"task": "script", "brief": "inputs.brief", "hook": "each.hook", "language": "each.language",

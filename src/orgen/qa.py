@@ -107,15 +107,20 @@ def _sheet_url(sheet: Path) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def critique_body(model: str, sheet: Path, checklist: list[str], brief: str, max_tokens: int) -> dict:
+def critique_body(model: str, sheet: Path, checklist: list[str], brief: str, max_tokens: int,
+                  reference: list[Path] = ()) -> dict:
     items = "\n".join(f"- {c}" for c in checklist)
     text = ("This contact sheet shows frames of a generated clip (top row) and, when there is one, the guide "
             "video at the same moments (bottom row). Score the clip against each item from 0 (fails) to 10 "
             "(holds). Reply with JSON only: {\"scores\": {\"<item>\": <0-10>}, \"notes\": \"<one or two "
             f"sentences>\"}}.\nItems:\n{items}" + (f"\nBrief: {brief}" if brief else ""))
+    if reference:
+        text += (f"\nAfter the contact sheet come {len(reference)} reference photo(s) of the real product. Hold the "
+                 "clip to them: any change to the product's shape, colours, label or text counts against it.")
+    content = [{"type": "text", "text": text}, {"type": "image_url", "image_url": {"url": _sheet_url(sheet)}}]
+    content += [{"type": "image_url", "image_url": {"url": _sheet_url(r)}} for r in reference]
     return {"model": model, "max_tokens": max_tokens, "usage": {"include": True},
-            "messages": [{"role": "user", "content": [{"type": "text", "text": text},
-                                                      {"type": "image_url", "image_url": {"url": _sheet_url(sheet)}}]}]}
+            "messages": [{"role": "user", "content": content}]}
 
 
 def redact_body(body: dict) -> dict:

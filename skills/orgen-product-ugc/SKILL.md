@@ -13,6 +13,10 @@ one approval. The pieces are made on a **matrix**: every combination of the list
    **picks** one still per cell.
 2. **clips** (format × aspect): one clip from each picked still (its first frame), with the format's
    action and camera words, at the same aspect.
+   - **drift** (optional, per clip): a cheap vision model scores each clip's contact sheet against the
+     packshots: shape and colours, label and text, the product staying whole (0–10 each, with a note). It is
+     advice, never a gate: read low scores before picking, and redo a bad clip with `redo` (`clips-3`).
+     Leave it out with `skip: ["drift"]`.
 3. **script** (hook × language): a chat model writes `script.json`: the voice-over (at most 3 words a
    second) and its caption lines (42 characters at most). The person **picks** each script. These words
    go public in an ad, so they are read before the voice is paid for.

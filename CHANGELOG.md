@@ -2,6 +2,11 @@
 
 ## Since M8
 
+- Product drift: a critique can hold the clip to reference images (`in.reference`, e.g. the packshots, sent
+  after the contact sheet), and a critique with the same matrix as its subject scores each copy
+  (`subject: clips.outputs[each]`). product-ugc gains an optional `drift` step: one critique per clip against
+  the packshots (shape and colours, label and text, the product staying whole). The references are hashed
+  with the plan's inputs.
 - fal: with no `response_url`, the request's place is read from fal's `status_url` before falling back to
   `owner/app`; a status fal does not document stops the wait after 20 answers in a row (the take stays for
   `orgen resume`, never called failed); planning a workflow fetches only the fal endpoints of steps it plans.

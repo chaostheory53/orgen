@@ -49,6 +49,7 @@ class CritiqueRequest(BaseModel):
     subject: str  # the step whose takes are scored, one call per take
     brief: str = ""
     max_tokens: int = 400
+    reference: list[str] = []  # images the clip is held to (packshots): sent after the sheet
 
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
@@ -211,6 +212,8 @@ def _request_dump(req) -> dict:
         for k in ("layout", "count", "assemble"):
             if d.get(k) is None:
                 d.pop(k, None)
+    if isinstance(req, CritiqueRequest) and not d.get("reference"):  # added with drift critiques
+        d.pop("reference", None)
     if isinstance(req, VideoRequest) and d.get("consent") is None:  # added with avatars: old hashes hold
         d.pop("consent", None)
     if isinstance(req, TextRequest):  # M6 script fields
@@ -261,6 +264,8 @@ def step_inputs(req) -> list[str]:
         srcs = [*(getattr(req, k) for k in req.frames), *req.images, *req.videos, *req.audios]
     elif isinstance(req, TranscribeRequest):
         srcs = [req.source]
+    elif isinstance(req, CritiqueRequest):
+        srcs = list(req.reference)
     elif isinstance(req, LocalRequest) and req.op in ("provided", "split"):
         srcs = [x for v in req.inputs.values() for x in v]
     else:

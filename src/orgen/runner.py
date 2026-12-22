@@ -36,7 +36,7 @@ from .ops.video_body import build_fal_body, build_video_body
 from .paths import global_ledger_path
 from .picks import Picks
 from .plan import LAST, OUT, PICK, Plan, Step, Take, is_placeholder, ph_target, refresh_inputs_sha
-from .preflight.video import is_url
+from .preflight.video import is_url, resolve
 from .project import Project
 from .model import ImageRequest, Ref, SpeechRequest, TranscribeRequest, VideoRequest
 from .provenance import Generation, media_keys, write_generation
@@ -647,7 +647,8 @@ def _run_critiques(project: Project, plan: Plan, backend, on_status: Callable[[s
             try:
                 if sheet is None or not sheet.exists():
                     sheet = contact_sheet(project.dir / g.outputs["clip"], outdir / "sheet.jpg", guide=_guide(project, subject))
-                body = critique_body(req.model, sheet, req.checklist, req.brief, req.max_tokens)
+                body = critique_body(req.model, sheet, req.checklist, req.brief, req.max_tokens,
+                                     [resolve(project.root, r) for r in req.reference])
             except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as e:
                 take.status = "not_sent"
                 on_status(f"  {step.id} take {take.n}: no contact sheet ({type(e).__name__}): not sent")

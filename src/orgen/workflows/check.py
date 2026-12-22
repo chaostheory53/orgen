@@ -93,9 +93,14 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
         else:
             r = parse_ref(st.in_["subject"])
             src, copy = wf.base(r[1]) if r[0] == "step" else (None, None)
-            if src is not None and (copy is not None or src.copies or src.when_missing is not None):
+            paired = src is not None and src.copies and st.copies and indexed(r) and copy is None
+            if src is not None and not paired and (copy is not None or src.copies or src.when_missing is not None):
                 out.append(_bad(f"step {st.id}: a critique needs the outputs of one step that is always generated "
-                                f"(not a for_each or when_missing step): {st.in_['subject']}"))
+                                f"(not a for_each or when_missing step): {st.in_['subject']}; to score every copy, "
+                                f"give the critique the same matrix and in.subject {r[1] if r[0] == 'step' else 'x'}"
+                                f".outputs[each]"))
+            if src is not None and src.when_missing is not None and paired:
+                out.append(_bad(f"step {st.id}: {r[1]} may be provided (when_missing), so it has no takes to score"))
     voice = st.params.get("voice")
     if isinstance(voice, dict) and voice.get("by") not in (st.matrix or {}):
         out.append(_bad(f"step {st.id}: the voice map is keyed by {voice.get('by')}, which is not an axis of the "

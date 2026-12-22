@@ -680,17 +680,34 @@ class _Expander:
         caps = chat_caps(raw)
         r = parse_ref(st.in_.get("subject"))
         subject = r[1]
-        calls = sum(len(s.takes) for s in self.instances.get(subject, []))
+        if st.copies:  # one critique per copy of the subject: the copy over the same cell
+            got = self.value(st.in_["subject"], item, st)
+            got = got[0] if isinstance(got, list) else got
+            subject = ph_target(got)[1]
+            base = self.wf.base(r[1])[0]
+            calls = sum(len(s.takes) for s in self.instances.get(base.id, []) if s.id == subject)
+        else:
+            calls = sum(len(s.takes) for s in self.instances.get(subject, []))
+        ref = self.value(st.in_["reference"], item, st) if st.in_.get("reference") else []
+        ref = [x for x in (ref if isinstance(ref, list) else [ref]) if not _empty(x)]
+        if any(is_placeholder(x) for x in ref):
+            raise ValueError(f"step {st.id}: in.reference must be files you give (e.g. inputs.packshots), not an "
+                             f"earlier step's output")
         checklist = [str(x) for x in st.params.get("checklist", [])]
         max_tokens = int(st.params.get("max_tokens", 400))
         per_call = float(st.params.get("ceiling_usd", 0.01))
         req = CritiqueRequest(id=sid, model=model, checklist=checklist, subject=subject, max_tokens=max_tokens,
-                              brief=str(self.value(st.params.get("brief", ""), item, st) or ""))
-        quote = price_critique(caps, prompt_chars=sum(len(c) for c in checklist) + len(req.brief) + 400, images=1,
-                               max_tokens=max_tokens, ceiling_usd=per_call)
-        return Step(id=sid, kind="critique", request=req, res=None,
-                    takes=[Take(n=i + 1, seed=None) for i in range(calls)], refs=[], checks=critique_checks(caps),
+                              brief=str(self.value(st.params.get("brief", ""), item, st) or ""), reference=ref)
+        quote = price_critique(caps, prompt_chars=sum(len(c) for c in checklist) + len(req.brief) + 400,
+                               images=1 + len(ref), max_tokens=max_tokens, ceiling_usd=per_call)
+        checks = critique_checks(caps)
+        if ref:
+            checks.append(Check(status="ok", text=f"held to {len(ref)} reference image(s): {', '.join(ref)}"))
+        step = Step(id=sid, kind="critique", request=req, res=None,
+                    takes=[Take(n=i + 1, seed=None) for i in range(calls)], refs=[], checks=checks,
                     warnings=[], quote=quote, inputs_sha={}, ceiling_usd=round(per_call * calls, 6), caps=caps)
+        step.inputs_sha = refresh_inputs_sha(step, self.project.root)
+        return step
 
     def export(self, st: WStep, sid: str, item: Any) -> Step:
         groups = {}
