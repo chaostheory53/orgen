@@ -202,3 +202,37 @@ def test_stamp_taken_before_the_data_is_read(p, monkeypatch):
     html = render_board(p, token="tok")
     page_stamp = html.split('name="orgen-stamp" content="')[1].split('"')[0]
     assert page_stamp != project_stamp(p) and gid
+
+
+def _run_poll(video_states: list[dict]) -> bool:
+    """Run the board's poll script once in node with a stubbed page whose stamp is stale; True if it reloaded."""
+    import json
+    import shutil
+    import subprocess
+
+    from orgen.board import SCRIPT
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    harness = """
+let tick, reloaded = false;
+const videos = %s;
+globalThis.document = {
+  querySelector: () => ({ content: "old" }), activeElement: null, addEventListener: () => {},
+  querySelectorAll: (sel) => sel === "video" ? videos : [] };
+globalThis.location = { reload: () => { reloaded = true; } };
+globalThis.setInterval = (f) => { tick = f; };
+globalThis.fetch = async () => ({ ok: true, text: async () => "new" });
+%s
+await tick();
+console.log(reloaded);
+""" % (json.dumps(video_states), SCRIPT)
+    r = subprocess.run([node, "--input-type=module", "-e", harness], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip() == "true"
+
+
+def test_live_board_waits_while_a_video_plays():
+    assert _run_poll([{"paused": True, "ended": False}]) is True
+    assert _run_poll([{"paused": False, "ended": False}]) is False  # playing: reload on a later tick
+    assert _run_poll([{"paused": False, "ended": True}]) is True

@@ -737,9 +737,14 @@ def cmd_mcp(a, ctx: Ctx) -> int:
         from .mcp_server import main as mcp_main
     except ImportError:
         raise Refused("the MCP server needs the mcp extra: pip install 'orgen[mcp]'") from None
+    if a.port is not None and not a.http:
+        raise Refused("--port only applies with --http")
     if a.http:
         from .mcp_server import serve_http
-        return serve_http(Path(a.project) if a.project else None, a.port)
+        port = 8765 if a.port is None else a.port
+        if not 1 <= port <= 65535:
+            raise Refused(f"--port {port}: use a port from 1 to 65535")
+        return serve_http(Path(a.project) if a.project else None, port)
     return mcp_main(Path(a.project) if a.project else None)
 
 
@@ -975,7 +980,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--project", help="the project folder (default: the nearest orgen.json above here)")
     p.add_argument("--http", action="store_true",
                    help="serve streamable HTTP on 127.0.0.1 instead, behind a bearer token (ORGEN_MCP_TOKEN or a fresh one)")
-    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--port", type=int, help="with --http: the port on 127.0.0.1 (default 8765)")
     p.set_defaults(f=cmd_mcp)
     p = sub.add_parser("doctor", help="check settings (names only), tools, caches and the approval key")
     p.set_defaults(f=cmd_doctor)

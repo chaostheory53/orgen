@@ -544,7 +544,8 @@ class _Expander:
             if key is not None and isinstance(vmap.get(key), str):
                 extra["voice"] = vmap[key]
             else:
-                offer = list(getattr(caps, "voices", None) or [])[:8]
+                voices = list(getattr(caps, "voices", None) or [])
+                offer = voices[:8] + ([f"…and {len(voices) - 8} more"] if len(voices) > 8 else [])
                 missing = (f"no voice for {vmap.get('by')} {key}: add one to the voice map"
                            + (f" (on offer: {', '.join(offer)})" if offer else ""))
         ceiling = float(st.params.get("ceiling_usd", SPEECH_CEILING))

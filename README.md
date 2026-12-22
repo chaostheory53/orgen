@@ -170,9 +170,10 @@ Claude Desktop (`claude_desktop_config.json`):
 ```
 
 Clients that speak streamable HTTP instead can use `orgen mcp --http [--port 8765]`. It listens on
-127.0.0.1 only, and every request needs `Authorization: Bearer <token>`: set `ORGEN_MCP_TOKEN` in `.env`, or
-use the one printed once when it starts. Approval works exactly as below: on your screen, never in the
-agent's hands.
+127.0.0.1 only, and every request needs `Authorization: Bearer <token>`: set `ORGEN_MCP_TOKEN` in `.env` (24
+characters at least), or use the one printed once when it starts. Start it from your own terminal: an agent
+that starts it gets the printed token in its transcript. Approval works exactly as below: on your screen,
+never in the agent's hands.
 
 ```bash
 orgen mcp --project /path/to/your/project --http      # http://127.0.0.1:8765/mcp
@@ -227,7 +228,7 @@ orgen board --serve --open           # on 127.0.0.1: pick and comment in the bro
 
 `board.html` is regenerated after every run. The served board is live: it reloads itself within a few seconds
 when a take lands, a plan changes or a pick or comment is made elsewhere (never while you are typing a
-comment). Picks and comments live in `picks.json` and `comments.json` in the project.
+comment or a video is playing). Picks and comments live in `picks.json` and `comments.json` in the project.
 
 ## Hosting video and audio references
 

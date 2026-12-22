@@ -12,6 +12,13 @@
   script changed after its voice; the Worker reads uploads as a capped stream, cuts long content types and
   sends `nosniff`; the adopt wrapper makes output paths absolute too; `holder/wrangler.local.jsonc` is
   gitignored and used with `--config`; a script take's status names `script.json`.
+- From the M8 review:
+  - the board waits while a video plays;
+  - a configured `ORGEN_MCP_TOKEN` shorter than 24 characters is refused;
+  - the HTTP wrapper closes websockets itself, and accepts the bearer scheme in any case;
+  - `--port` checks its range and needs `--http`;
+  - the voices on offer say how many were left out;
+  - the holder Worker also reads a `HOLDER_TOKEN` secret from older deploys.
 
 ## M7: the holder Worker, orgen adopt
 

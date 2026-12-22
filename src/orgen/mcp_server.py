@@ -670,6 +670,9 @@ def _collecting(o: OrgenServer, plan_id: str) -> bool:
     return t is not None and t.is_alive()
 
 
+MIN_TOKEN = 24
+
+
 def http_app(project_dir: Path | None, token: str, *, port: int = 8765, server=None):
     """The MCP server as streamable HTTP for 127.0.0.1:<port>: every request needs `Authorization: Bearer
     <token>` and a 127.0.0.1 or localhost Host (a page on another site can neither guess the token nor rebind
@@ -677,7 +680,11 @@ def http_app(project_dir: Path | None, token: str, *, port: int = 8765, server=N
     import secrets as _secrets
     inner = (server or build_server(project_dir=project_dir)).streamable_http_app(host="127.0.0.1")
     allowed = {f"127.0.0.1:{port}".encode(), f"localhost:{port}".encode()}
-    want = f"Bearer {token}".encode()
+    want = token.encode()
+
+    def bearer(value: bytes) -> bytes:  # RFC 6750: the scheme is case-insensitive, the token is not
+        scheme, _, rest = value.partition(b" ")
+        return rest if scheme.lower() == b"bearer" else b""
 
     async def refuse(send, status: int, text: bytes, extra: list | None = None):
         await send({"type": "http.response.start", "status": status,
@@ -685,12 +692,16 @@ def http_app(project_dir: Path | None, token: str, *, port: int = 8765, server=N
         await send({"type": "http.response.body", "body": text})
 
     async def app(scope, receive, send):
+        if scope["type"] == "websocket":  # MCP has no websocket transport here: close before anything runs
+            return await send({"type": "websocket.close", "code": 1008})
         if scope["type"] == "http":
             headers = dict(scope.get("headers") or [])
             if headers.get(b"host", b"") not in allowed:
                 return await refuse(send, 403, b"forbidden\n")
-            if not _secrets.compare_digest(headers.get(b"authorization", b""), want):
+            if not _secrets.compare_digest(bearer(headers.get(b"authorization", b"")), want):
                 return await refuse(send, 401, b"token required\n", [(b"www-authenticate", b"Bearer")])
+        elif scope["type"] != "lifespan":
+            return None
         await inner(scope, receive, send)
     return app
 
@@ -706,6 +717,10 @@ def serve_http(project_dir: Path | None = None, port: int = 8765, *, err=None, r
     for name in ("httpx", "httpcore"):
         logging.getLogger(name).setLevel(logging.WARNING)
     configured = load_settings(project_dir).mcp_token
+    if configured is not None and len(configured.get_secret_value()) < MIN_TOKEN:
+        err.write(f"ORGEN_MCP_TOKEN is too short: use at least {MIN_TOKEN} characters "
+                  "(or remove it and orgen makes one for each run)\n")
+        return 2
     token = configured.get_secret_value() if configured is not None else _secrets.token_urlsafe(32)
     where = ("token: from ORGEN_MCP_TOKEN" if configured is not None else
              f"token: {token}  (made for this run; set ORGEN_MCP_TOKEN in .env to keep one)")

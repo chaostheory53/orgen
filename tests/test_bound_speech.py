@@ -200,3 +200,12 @@ def test_script_take_status_names_script_json(p, tmp_path):  # noqa: F811
     run_plan(p, plan, approve(p, plan), **k)
     line = next(m for m in msgs if "script-1 take 1" in m)
     assert line.endswith("script.json") and "reply.txt" not in line
+
+
+def test_voice_offer_says_when_it_is_cut(p):  # noqa: F811
+    import re
+    plan = plan_of(p, {"hooks": ["H"], "languages": ["en", "fr"]})
+    text = next(c.text for c in st(plan, "voice-2").checks if c.text.startswith("no voice for language fr"))
+    shown = text.split("(on offer: ")[1].rstrip(")").split(", ")
+    m = re.search(r"…and (\d+) more$", shown[-1])  # the fixture model offers more than 8 voices
+    assert m and int(m.group(1)) > 0 and len(shown) == 9

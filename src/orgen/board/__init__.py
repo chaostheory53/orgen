@@ -50,6 +50,7 @@ SCRIPT = """
 const T=document.querySelector('meta[name="orgen-token"]').content;
 const V=document.querySelector('meta[name="orgen-stamp"]').content;
 setInterval(async()=>{if([...document.querySelectorAll('textarea')].some(t=>t.value||t===document.activeElement))return;
+if([...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended))return;
 try{const r=await fetch('/version',{cache:'no-store'});if(r.ok&&(await r.text())!==V)location.reload()}catch(e){}},3000);
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',
 'X-Orgen-Token':T},body:JSON.stringify(body)});if(!r.ok){alert((await r.json()).error||r.status)}else{location.reload()}}
