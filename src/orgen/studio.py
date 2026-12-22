@@ -122,8 +122,10 @@ class Studio:
                 "music": ("chat",), "speech": ("speech",), "transcribe": ("stt",)}
         kinds = {k for op in ops for k in need.get(op, ())}
         models = {k: fetch_catalog(k, client=self.client) for k in sorted(kinds - {"video"})}
-        if "video" in kinds:
-            models["video"] = self.video_models(wf.model_dump(mode="json"), spec.inputs or {})
+        if "video" in kinds:  # only the fal endpoints of steps that will be planned are fetched
+            active = [s.model_dump(mode="json", by_alias=True) for s in wf.steps if s.id not in spec.skip
+                      and not (s.only_if and given.get(s.only_if.removeprefix("inputs.")) in (None, "", []))]
+            models["video"] = self.video_models(wf.defaults, active, spec.inputs or {})
         for k in ("speech", "stt"):
             if k in kinds:
                 models[f"{k}_listing"] = self._listing(f"{k}_listing")

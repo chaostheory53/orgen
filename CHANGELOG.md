@@ -2,6 +2,9 @@
 
 ## Since M8
 
+- fal: with no `response_url`, the request's place is read from fal's `status_url` before falling back to
+  `owner/app`; a status fal does not document stops the wait after 20 answers in a row (the take stays for
+  `orgen resume`, never called failed); planning a workflow fetches only the fal endpoints of steps it plans.
 - Redo one cell: `orgen redo PLAN STEP` (MCP `redo`) plans that step again, with the steps that depend on it
   (a redone scene takes its clip with it), as a new plan. Its other inputs are the original's picks and outputs,
   checked by hash; a voice of a picked script speaks that script's words and keeps its captions; the quote is

@@ -21,6 +21,7 @@ _SEG = r"[A-Za-z0-9_][A-Za-z0-9_.-]*"
 ENDPOINT_RE = re.compile(rf"^{_SEG}(/{_SEG})*$")
 REQUEST_RE = re.compile(rf"^{_SEG}(/{_SEG})*/requests/[A-Za-z0-9-]+$")
 STATUS = {"IN_QUEUE": "pending", "IN_PROGRESS": "in_progress"}
+UNKNOWN_POLLS = 20  # answers in a status orgen does not know, in a row, before it stops waiting
 
 
 def _safe(path: str, pattern: re.Pattern) -> bool:
@@ -30,6 +31,7 @@ def _safe(path: str, pattern: re.Pattern) -> bool:
 class FalBackend:
     def __init__(self, key: str, client: httpx.Client, sleep: Callable[[float], None] = time.sleep):
         self._key, self.client, self.sleep = key, client, sleep
+        self._unknown: dict[str, int] = {}
 
     def _err(self, msg: str) -> BackendError:
         return BackendError(scrub(msg, [self._key]))
@@ -70,17 +72,22 @@ class FalBackend:
                 rid = str(j["request_id"])
             except (ValueError, KeyError, TypeError):
                 raise self._uncertain(f"{r.status_code} without a request id") from None
-            return Job(id=PREFIX + self._request_path(endpoint, rid, j.get("response_url")),
+            return Job(id=PREFIX + self._request_path(endpoint, rid, j.get("response_url"), j.get("status_url")),
                        polling_url=None)
         raise NotSubmitted("fal still rate limited: nothing was sent")  # unreachable; keeps the type checker calm
 
     @staticmethod
-    def _request_path(endpoint: str, rid: str, response_url) -> str:
-        """Where fal keeps the request: from its own response_url when that is on the queue host, else the
-        documented form (an endpoint's subpath is not part of it: owner/app/requests/<id>)."""
-        if isinstance(response_url, str):
-            u = urlparse(response_url)
+    def _request_path(endpoint: str, rid: str, response_url, status_url=None) -> str:
+        """Where fal keeps the request: from its own response_url (or status_url, less `/status`) when that is
+        on the queue host, else the documented form (an endpoint's subpath is not part of it:
+        owner/app/requests/<id>)."""
+        for url, tail in ((response_url, ""), (status_url, "/status")):
+            if not isinstance(url, str):
+                continue
+            u = urlparse(url)
             path = u.path.strip("/")
+            if tail and path.endswith(tail):
+                path = path[: -len(tail)]
             if u.scheme == "https" and u.netloc == "queue.fal.run" and path.endswith(f"/requests/{rid}") \
                     and _safe(path, REQUEST_RE):
                 return path
@@ -121,11 +128,20 @@ class FalBackend:
         if not isinstance(j, dict):
             raise self._err("fal status answered in a shape orgen does not know")
         state = str(j.get("status") or "")
+        if state in STATUS or state == "COMPLETED":
+            self._unknown.pop(job.id, None)
         if state in STATUS:
             pos = j.get("queue_position")
             detail = f"queue position {pos}" if state == "IN_QUEUE" and isinstance(pos, int) else None
             return JobStatus(id=job.id, status=STATUS[state], status_detail=detail)
         if state != "COMPLETED":
+            # not a status fal documents: the request may still run (and bill), so it is not called failed;
+            # after a run of them orgen stops waiting and `orgen resume` asks again later
+            n = self._unknown[job.id] = self._unknown.get(job.id, 0) + 1
+            if n >= UNKNOWN_POLLS:
+                self._unknown.pop(job.id, None)
+                raise self._err(f"fal answered status {state or '(none)'!r}, which orgen does not know, {n} times in "
+                                f"a row: {DASHBOARD}; `orgen resume` asks again")
             return JobStatus(id=job.id, status=state.lower() or "unknown")
         if j.get("error"):
             return JobStatus(id=job.id, status="failed", error=scrub(str(j["error"])[:800], [self._key]))

@@ -668,3 +668,60 @@ def test_a_locked_account_is_not_sent_and_says_why(respx_mock):
     with httpx.Client() as c, pytest.raises(NotSubmitted, match="Exhausted balance") as e:
         backend(c).submit_video({"model": FAL_PREFIX + REF, "prompt": "x"})
     assert KEY not in str(e.value)
+
+
+# ----- open review issues -----
+
+def test_with_no_response_url_the_status_url_says_where_the_request_is(respx_mock):
+    ans = {k: v for k, v in load("queue/submit.json").items() if k != "response_url"}
+    ans["status_url"] = f"{QUEUE}/fal-ai/ns/app/requests/{RID}/status"
+    respx_mock.post(f"{QUEUE}/fal-ai/ns/app/v2/image-to-video").respond(200, json=ans)
+    with httpx.Client() as c:
+        job = backend(c).submit_video({"model": "fal:fal-ai/ns/app/v2/image-to-video", "prompt": "p"})
+    assert job.id == f"fal:fal-ai/ns/app/requests/{RID}"  # not the owner/app guess (fal-ai/ns)
+
+
+def test_a_status_fal_does_not_document_stops_the_wait_without_failing_the_take(respx_mock):
+    from orgen.backends.fal import UNKNOWN_POLLS
+    respx_mock.get(f"{BASE}/status").respond(200, json={"status": "PAUSED"})
+    job = Job(id=f"fal:bytedance/seedance-2.5/requests/{RID}")
+    with httpx.Client() as c:
+        b = backend(c)
+        for _ in range(UNKNOWN_POLLS - 1):
+            assert b.get_video(job).status == "paused"
+        with pytest.raises(BackendError, match="'PAUSED', which orgen does not know, 20 times.*orgen resume"):
+            b.get_video(job)
+
+
+def test_a_known_status_resets_the_count_of_unknown_ones(respx_mock):
+    from orgen.backends.fal import UNKNOWN_POLLS
+    route = respx_mock.get(f"{BASE}/status")
+    job = Job(id=f"fal:bytedance/seedance-2.5/requests/{RID}")
+    with httpx.Client() as c:
+        b = backend(c)
+        route.respond(200, json={"status": "PAUSED"})
+        for _ in range(UNKNOWN_POLLS - 1):
+            b.get_video(job)
+        route.respond(200, json=load("queue/status-in-progress.json"))
+        b.get_video(job)
+        route.respond(200, json={"status": "PAUSED"})
+        assert b.get_video(job).status == "paused"
+
+
+def test_a_skipped_step_s_fal_endpoint_is_not_fetched(wproj, respx_mock, video_catalog):  # noqa: F811
+    from orgen.catalog.fetch import API
+    from orgen.config import Settings
+    from orgen.studio import PlanSpec, Studio
+    from orgen.workflows import load_workflow
+    respx_mock.get(API + "/videos/models").respond(json={"data": video_catalog})
+    fal = respx_mock.get(FAL_API + "/models").respond(json=load("openapi-seedance-2.5-reference-to-video.json"))
+    wf = load_workflow(None, "guide-clip").model_dump(mode="json", exclude_none=True, by_alias=True)
+    crit = next(s for s in wf["steps"] if s["id"] == "critique")
+    crit.setdefault("params", {})["note_model"] = "fal:" + REF  # a fal id only in the step that is skipped
+    (wproj.dir / "workflows").mkdir(exist_ok=True)
+    (wproj.dir / "workflows" / "guide-x.json").write_text(json.dumps(wf))
+    with httpx.Client() as c:
+        Studio(wproj, Settings(), c).plan(PlanSpec(
+            workflow="guide-x", skip=["critique"], max_usd=3,
+            inputs={"structure_frames": ["frame1.png", "frame2.png"], "look_refs": ["look.png"], "duration": 5}))
+    assert not fal.called
