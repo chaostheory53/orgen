@@ -47,6 +47,28 @@ FAL_LISTS = {"images": ("image_urls", "reference_image_urls"), "videos": ("video
 FAL_SINGLE = {"images": "image_url", "videos": "video_url", "audios": "audio_url"}
 
 
+def fal_dropped(req: VideoRequest, caps: VideoCaps) -> list[str]:
+    """What build_fal_body leaves out because the endpoint has no field for it, said before anything is spent."""
+    fields, out = set(caps.passthrough), []
+    taken = {next((f for f in FAL_FRAMES[k] if f in fields), None) for k in req.frames} - {None}
+    for kind, n in (("image", len(req.images)), ("video", len(req.videos)), ("audio", len(req.audios))):
+        if not n:
+            continue
+        plural = kind + "s"
+        if any(f in fields for f in FAL_LISTS[plural]):
+            continue
+        single = FAL_SINGLE[plural]
+        sent = 1 if single in fields and single not in taken else 0
+        if n > sent:
+            why = (f"{single} already carries the first frame" if single in taken else
+                   f"{caps.id} takes one {kind} ({single})" if single in fields else f"{caps.id} has no {kind} field")
+            out.append(f"{n - sent} {kind} reference(s) not sent: {why}")
+    extra = sorted(k for k in (req.passthrough or {}) if k not in fields and k != "model")
+    if extra:
+        out.append(f"options not sent ({caps.id} does not list them): {', '.join(extra)}")
+    return out
+
+
 def build_fal_body(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, seed: int | None,
                    video_urls: list[str], audio_urls: list[str]) -> dict:
     """A fal endpoint's input, in its own field names (caps.passthrough holds them all). `model` stays in

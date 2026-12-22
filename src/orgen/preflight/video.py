@@ -141,7 +141,11 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
           f"aspect {req.aspect_ratio} (supports {', '.join(ars)})" if ars else "aspect: not selectable")
     for kind in frames:
         ok_if(kind in caps.frame_types, f"{kind} (supports {', '.join(caps.frame_types) or 'no frames'})")
-    if frames and (nv or ni or na):
+    on_fal = caps.id.startswith("fal:")
+    if on_fal:
+        from ..ops.video_body import fal_dropped  # video_body imports this module
+        warns.extend(fal_dropped(req, caps))
+    if frames and (nv or ni or na) and not on_fal:
         bad("frames and references together: OpenRouter keeps the frames, silently drops the references, "
             "and bills plain image-to-video. Use one mode per shot")
     for kind, n in (("video", nv), ("image", ni), ("audio", na)):

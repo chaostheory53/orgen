@@ -515,3 +515,17 @@ def test_duration_is_sent_in_the_form_the_endpoint_lists(tmp_path, prop, want):
     req = VideoRequest(id="s", model=caps.id, prompt="walk", duration=5)
     body = build_fal_body(req, caps, root=tmp_path, res="480p", seed=None, video_urls=[], audio_urls=[])
     assert body["duration"] == want
+
+
+def test_preflight_warns_about_inputs_a_fal_endpoint_cannot_take(tmp_path):
+    from orgen.preflight.video import check_video
+    caps = find_video_caps([entry("openapi-seedance-2.5-image-to-video.json")], FAL_PREFIX + I2V)
+    assert "image_url" in caps.passthrough and "image_urls" not in caps.passthrough
+    a, b, c = (tiny_png(tmp_path, name=n) for n in ("a.png", "b.png", "c.png"))
+    req = VideoRequest(id="s", model=caps.id, prompt="turn", first_frame=a.name, images=[b.name, c.name],
+                       passthrough={"draft": True, "no_such_field": 1})
+    pf = check_video(req, caps, root=tmp_path, res="720p", takes=1, hosting=None, host_max_mb=None)
+    text = " | ".join(pf.warnings)
+    assert "2 image reference(s) not sent" in text and "no_such_field" in text, text
+    assert "draft" not in text
+    assert not [c for c in pf.checks if "OpenRouter" in c.text]  # that warning is about OpenRouter's API
