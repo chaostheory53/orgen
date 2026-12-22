@@ -19,7 +19,10 @@ approval:
    and the plan says so. Both wait for the shot list pick (`"after": ["shotlist"]`), so nothing is paid
    for before the person has read the shot list.
 6. **export**: the picked clips, the board, the music and the voice, with a manifest whose `sequence`
-   lists the clips in order with in/out points and where each starts in the film.
+   lists the clips in order with in/out points and where each starts in the film, and `film.mp4`: the
+   picked clips joined in order (each fitted into the first clip's frame), with the voice-over and the music
+   (ducked under the voice) mixed in. Made here with ffmpeg, free. The clips' own sound is not kept when
+   there is a voice or music.
 
 ## Inputs
 

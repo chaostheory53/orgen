@@ -2,6 +2,13 @@
 
 ## Since M8
 
+- Finished videos, made here with ffmpeg and free: an export step's `params.assemble` (`video`, `voice`,
+  `music` group names, `burn_captions`, `music_db`, `duck`, `film`) puts each clip together with its voice,
+  its captions burned in and a music bed that ducks under the voice, joined through the export's matrix; with
+  `film`, the picked clips are joined in order into one `film.mp4`. A voice longer than its clip holds the last
+  frame. product-ugc makes one ad per combination (and takes an optional `music` input), storyboard-film makes
+  the film, talking-head burns the captions into each avatar clip. The manifest lists them under `assembled`;
+  one that ffmpeg cannot make is a note, not a failure.
 - `suggest` no longer offers avatar models for a plain clip (they need a voice); a workflow rule orgen does not
   know is refused (a misspelt rule would be silently off); an avatar fed by a voice step with several takes is
   refused (every take would be sent).

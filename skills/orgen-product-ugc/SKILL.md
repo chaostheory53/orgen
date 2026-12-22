@@ -1,6 +1,6 @@
 ---
 name: orgen-product-ugc
-description: Use when the person wants a set of short product ads from a packshot through orgen's product-ugc workflow - scene stills and clips per format and aspect, a script and a voice-over per hook and language, SRT captions, and a manifest laid out as the matrix. Covers inputs, faceless formats, reading the stills and the scripts at their picks, the voice map, keeping the matrix small, and the export. Pair with the orgen skill for the rules.
+description: Use when the person wants a set of short product ads from a packshot through orgen's product-ugc workflow - scene stills and clips per format and aspect, a script and a voice-over per hook and language, SRT captions, a finished ad per combination (voice, optional music bed, burned-in captions) and a manifest laid out as the matrix. Covers inputs, faceless formats, reading the stills and the scripts at their picks, the voice map, keeping the matrix small, and the export. Pair with the orgen skill for the rules.
 ---
 
 # The product-ugc workflow
@@ -19,8 +19,12 @@ one approval. The pieces are made on a **matrix**: every combination of the list
 4. **voice** (hook × language): the picked script's voice-over, spoken by the voice for its language.
 5. **export**: the clips, the voices, an `.srt` of captions per voice (timed over the voice's real length,
    here and free), the picked stills, and a manifest whose `matrix` lists every combination of format,
-   aspect, hook and language with its clip, voice and captions files (also as `manifest-matrix.csv`). The
-   person joins them in their editor; orgen does not burn captions into the video.
+   aspect, hook and language with its clip, voice and captions files (also as `manifest-matrix.csv`).
+   It also makes **one finished ad per combination** (`ad-<n>-….mp4`, here with ffmpeg, free): the clip, its
+   voice, the captions burned in and, when the `music` input is given, a music bed that ducks under the
+   voice. A voice longer than the clip holds the clip's last frame. The manifest's `assembled` list says what
+   went into each. To edit by hand instead, the separate files are all there; set
+   `"assemble": {"burn_captions": false}` (or drop `params.assemble`) on the export step to change it.
 
 The first wave makes the scenes and the scripts; after the picks, `continue_plan` sends the clips and the
 voices under the same approval.

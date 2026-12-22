@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from .assemble import AssembleSpec
 from .catalog.audio import MusicCaps, SpeechCaps, SttCaps
 from .catalog.chat import ChatCaps
 from .catalog.image import ImageCaps, ImageEndpoint
@@ -62,6 +63,7 @@ class LocalRequest(BaseModel):
     origin: str | None = None  # provided: what the files are, e.g. "origin ai, made with agy"
     layout: str | None = None  # split: "ROWSxCOLS" of the grid
     count: int | None = None  # split: how many panels to keep, row by row
+    assemble: AssembleSpec | None = None  # export: finished videos made here (voice, music bed, captions)
 
     _id = field_validator("id")(classmethod(lambda cls, v: safe_id(v)))
 
@@ -203,7 +205,7 @@ def _request_dump(req) -> dict:
     before them keep their hashes."""
     d = req.model_dump(mode="json")
     if isinstance(req, LocalRequest):
-        for k in ("layout", "count"):
+        for k in ("layout", "count", "assemble"):
             if d.get(k) is None:
                 d.pop(k, None)
     if isinstance(req, VideoRequest) and d.get("consent") is None:  # added with avatars: old hashes hold

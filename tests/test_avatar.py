@@ -156,6 +156,10 @@ def test_e2e_a_picked_portrait_speaks_the_picked_script(p, tmp_path):  # noqa: F
     assert len(talk) == 1
     kinds = [r["type"] for r in talk[0]["input_references"]]
     assert kinds == ["image_url", "audio_url"] and "duration" not in talk[0]
+    import json
+    exp = p.dir / next(s for s in done.steps if s.id == "export").bound["exported"]
+    ad = json.loads(exp.read_text())["assembled"]
+    assert len(ad) == 1 and ad[0]["captions"] and ad[0]["voice_file"] is None  # the avatar's own voice is kept
 
 
 def test_e2e_a_voice_longer_than_approved_is_refused_before_the_avatar_is_sent(p, tmp_path):  # noqa: F811

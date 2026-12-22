@@ -106,6 +106,9 @@ def test_e2e_full_chain(p, tmp_path):  # noqa: F811
     assert [r["step"] for r in m["sequence"]] == [f"clips-{k}" for k in range(1, 7)]
     assert all("continuity" in r for r in m["sequence"][1:])
     assert {r["group"] for r in m["files"]} >= {"clips", "music", "voice", "board"}
+    film = m["assembled"]
+    assert len(film) == 1 and film[0]["file"] == "film.mp4" and len(film[0]["clips"]) == 6
+    assert film[0]["voice_file"] and film[0]["music_file"]
     # the ledger: one line per finished paid take, none for the split
     ledger = [e for e in p.ledger.entries() if e.get("plan") == plan.id and e.get("status") == "completed"]
     steps = sorted(e["step"] for e in ledger)

@@ -454,8 +454,11 @@ with agy)` and costs nothing for that step.
   camera words. A first frame whose shape is not the clip's aspect is warned about, never refused.
 - Captions are the script's lines timed over the voice's real length (free). The manifest's `matrix` joins
   the groups on their shared axes (500 rows at most) and is also written as `manifest-matrix.csv`.
-- Deferred: product-drift critique against the packshot, burned-in captions, a music bed per ad, captions
-  timed by transcription, per-cell redo.
+- Deferred: product-drift critique against the packshot, captions timed by transcription, per-cell redo.
+- **Since M8:** burned-in captions and a music bed per ad are built as the export's `assemble` (ffmpeg, local,
+  free): one finished ad per matrix combination, a film of the picked clips for storyboard-film, captions
+  burned into talking-head clips. A voice longer than its clip holds the last frame; the music loops, fades
+  out and ducks under the voice (sidechain compression).
 
 **T3 `storyboard-film`** (idea → one-take multi-shot film).
 - **Inputs:** brief or script, shot count (6–10), style/cast, aspect, seconds per shot, chain mode,

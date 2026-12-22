@@ -1,6 +1,6 @@
 {
  "name": "product-ugc",
- "description": "A packshot and a brief -> scene stills per format and aspect (picked) -> a clip from each picked still, rendered per aspect (not cropped) -> a script per hook and language (picked) -> a voice-over per script -> SRT captions and a manifest laid out as the matrix (format x aspect x hook x language). Faceless formats only: hands, first-person and product-only. Join the pieces in your editor.",
+ "description": "A packshot and a brief -> scene stills per format and aspect (picked) -> a clip from each picked still, rendered per aspect (not cropped) -> a script per hook and language (picked) -> a voice-over per script -> SRT captions, a finished ad per combination (clip + voice + optional music bed + burned-in captions, made here with ffmpeg, free) and a manifest laid out as the matrix (format x aspect x hook x language). Faceless formats only: hands, first-person and product-only.",
  "inputs": {
   "packshots": {"kind": "image", "many": true, "description": "photos of the product, any source"},
   "brief": {"kind": "text", "description": "what the product is, who it is for, what it does"},
@@ -10,7 +10,8 @@
   "languages": {"kind": "text", "many": true, "optional": true, "default": ["en"], "description": "language codes (en, es, fr, pt, it), one voice each"},
   "seconds": {"kind": "number", "optional": true, "default": 5, "description": "seconds per clip and per voice-over"},
   "scene_stills": {"kind": "image", "many": true, "optional": true, "description": "stills you already have, one per format x aspect, in matrix order: the scenes are skipped"},
-  "scripts": {"kind": "file", "many": true, "optional": true, "description": "script.json files you already have, one per hook x language, in matrix order: the scripts are skipped"}
+  "scripts": {"kind": "file", "many": true, "optional": true, "description": "script.json files you already have, one per hook x language, in matrix order: the scripts are skipped"},
+  "music": {"kind": "audio", "optional": true, "description": "a music bed under every ad (ducked under the voice): left out when empty"}
  },
  "defaults": {
   "image_model": "bytedance-seed/seedream-5-5",
@@ -37,6 +38,7 @@
               "voice": {"by": "language", "en": "af_heart", "es": "ef_dora", "fr": "ff_siwis", "pt": "pf_dora",
                         "it": "if_sara"}}},
   {"id": "export", "op": "export",
-   "in": {"clip": "clips.outputs", "voice": "voice.outputs", "scene": "scenes.picked"}}
+   "in": {"clip": "clips.outputs", "voice": "voice.outputs", "scene": "scenes.picked", "music": "inputs.music"},
+   "params": {"assemble": {"video": "clip", "voice": "voice", "music": "music"}}}
  ]
 }

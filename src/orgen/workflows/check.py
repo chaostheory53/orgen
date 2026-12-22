@@ -113,6 +113,8 @@ def _needs(wf: Workflow, st: WStep) -> list[Check]:
                             "it from a single step's pick (e.g. draft.picked.seed)"))
     elif st.op == "export" and not st.in_:
         out.append(_bad(f"step {st.id}: an export needs at least one input (e.g. final.outputs)"))
+    if st.op == "export" and "assemble" in st.params:
+        out += assemble_checks(st)
     texts = [st.params.get(k) for k in ("prompt", "text")]  # a speech step speaks params.text
     prompt = " ".join(t for t in texts if isinstance(t, str)) or None
     if isinstance(prompt, str):
@@ -219,6 +221,31 @@ def order(wf: Workflow) -> list[str]:
             raise ValueError(_cycle(wf)[0].text)
         done.append(nxt)
     return done
+
+
+def assemble_checks(st) -> list[Check]:
+    """An export's params.assemble: a valid spec whose group names are the export's own `in` keys."""
+    from pydantic import ValidationError
+
+    from ..assemble import AssembleSpec
+    raw = st.params.get("assemble")
+    if raw is True:
+        raw = {}
+    if not isinstance(raw, dict):
+        return [_bad(f"step {st.id}: params.assemble is true or an object (video, voice, music, burn_captions, "
+                     "music_db, duck, film)")]
+    try:
+        spec = AssembleSpec.model_validate(raw)
+    except ValidationError as e:
+        return [_bad(f"step {st.id}: params.assemble: {e.errors()[0]['msg']} "
+                     f"({'.'.join(str(x) for x in e.errors()[0]['loc']) or 'value'})")]
+    out = []
+    for role in ("video", "voice", "music"):
+        name = getattr(spec, role)
+        if name is not None and name not in st.in_:
+            out.append(_bad(f"step {st.id}: params.assemble.{role} names {name!r}, which is not one of the export's "
+                            f"groups ({', '.join(st.in_) or 'none'})"))
+    return out
 
 
 def check_workflow(wf: Workflow) -> list[Check]:

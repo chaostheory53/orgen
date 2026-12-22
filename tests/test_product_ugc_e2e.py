@@ -101,6 +101,13 @@ def test_e2e_full_matrix(p, tmp_path):  # noqa: F811
     assert {"format", "aspect", "hook", "language", "clip", "voice", "captions", "scene"} <= set(row)
     assert len([f for f in m["files"] if f["group"] == "captions"]) == 2
     assert len([f for f in m["files"] if f["group"] == "clip"]) == 4
+    # one finished ad per combination: its clip, its voice and its captions burned in, free
+    assert len(m["assembled"]) == 8 and not m.get("notes")
+    ad = m["assembled"][0]
+    assert ad["voice_file"] and ad["captions_file"] and ad["captions"] and ad["music_file"] is None
+    assert {"format", "aspect", "hook", "language"} <= set(ad) and ad["file"].startswith("ad-1-")
+    assert all((exp / a["file"]).is_file() for a in m["assembled"])
+    assert {f["cost_kind"] for f in m["files"] if f["group"] == "assembled"} == {"free"}
     ledger = [json.loads(x) for x in (p.dir / "ledger.jsonl").read_text().splitlines()]
     assert len([e for e in ledger if e["status"] == "completed"]) == 8 + 2 + 4 + 2
 

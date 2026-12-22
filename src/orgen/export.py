@@ -31,6 +31,7 @@ class ExportResult:
     sequence: list[dict] = field(default_factory=list)
     matrix: list[dict] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    assembled: list[dict] = field(default_factory=list)
     manifest: Path | None = None
     csv: Path | None = None
 
@@ -151,7 +152,8 @@ class _Exporter:
             "seed": None, "cost": 0.0, "cost_kind": "provided", "source": str(src.relative_to(root)), "prompt": "",
             "qa": "", "picked": True})
 
-    def write(self, items: list[_Item], sequence: list[_Item] = ()) -> ExportResult:
+    def write(self, items: list[_Item], sequence: list[_Item] = (), spec=None, step_id: str = "export"
+              ) -> ExportResult:
         wf = (self.plan.workflow or "plans").split("@", 1)[0]
         out = self.project.dir / "exports" / wf / self.plan.id
         out.mkdir(parents=True, exist_ok=True)
@@ -181,6 +183,15 @@ class _Exporter:
                                   f"(groups: {', '.join(groups)})")
             else:
                 doc["matrix"] = res.matrix
+        if spec is not None:
+            made = self.assemble(spec, items, placed, res, out, step_id)
+            for it, dest, info in made:
+                res.files.append(dest)
+                rows.append({c: {**it.row, "file": dest.name, "sha256": sha256_file(dest)}.get(c) for c in COLUMNS})
+                res.assembled.append({"file": dest.name, **info})
+            if res.assembled:
+                doc["assembled"] = res.assembled
+                doc["files"] = rows
         res.notes = list(self.notes)
         if res.notes:
             doc["notes"] = res.notes
@@ -202,6 +213,93 @@ class _Exporter:
                 w.writerows({c: r.get(c, "") for c in cols} for r in res.matrix)
             os.replace(tmp, out / "manifest-matrix.csv")
         return res
+
+
+    def assemble(self, spec, items: list[_Item], placed: dict, res: ExportResult, out: Path, step_id: str = "export"
+                 ) -> list[tuple[_Item, Path, dict]]:
+        """The finished videos of an export (R: free, ffmpeg): one per clip of the video group, joined to its voice,
+        music and captions through the matrix; or, with `film`, one film of the clips in order."""
+        from .assemble import join_clips, render
+        by: dict[str, list[tuple[_Item, Path]]] = {}
+        for it in items:
+            if id(it) in placed:
+                by.setdefault(it.row["group"], []).append((it, placed[id(it)]))
+        by_name = {d.name: (it, d) for pairs in by.values() for it, d in pairs}
+        videos = [(it, d) for it, d in by.get(spec.video, []) if d.suffix.lower() in (".mp4", ".mov", ".webm")]
+        voices = by.get(spec.voice, []) if spec.voice else []
+        musics = by.get(spec.music, []) if spec.music else []
+        caps = {it.row.get("gen_id"): d for it, d in by.get("captions", [])} if spec.burn_captions else {}
+        if not videos:
+            self.notes.append(f"assemble: no clip in group {spec.video!r}, so nothing was put together")
+            return []
+        jobs: list[tuple[list[Path], Path | None, Path | None, Path | None, dict]] = []
+
+        def first(cell_files: str | None) -> Path | None:
+            name = (cell_files or "").split(" ")[0]
+            return by_name[name][1] if name in by_name else None
+
+        def captions_for(voice: Path | None) -> Path | None:
+            if not spec.burn_captions:
+                return None
+            if voice is not None:
+                it = next((i for i, d in voices if d == voice), None)
+                return caps.get(it.row.get("gen_id")) if it else None
+            return next(iter(caps.values())) if len(caps) == 1 else None
+
+        one_music = musics[0][1] if len(musics) == 1 else None
+        if spec.film:
+            clips = [Path(out / r["file"]) for r in res.sequence] or [d for _, d in videos]
+            voice = voices[0][1] if voices else None
+            jobs.append((clips, voice, musics[0][1] if musics else None, captions_for(voice), {"clips": len(clips)}))
+        elif res.matrix and any(spec.video in r for r in res.matrix):
+            axes = [a for a in res.matrix[0] if a not in by and a != "captions"]
+            seen = set()
+            for r in res.matrix:
+                clip = first(r.get(spec.video))
+                if clip is None:
+                    continue
+                voice = first(r.get(spec.voice)) if spec.voice else None
+                music = first(r.get(spec.music)) if spec.music and r.get(spec.music) else one_music
+                srt = first(r.get("captions")) if spec.burn_captions and r.get("captions") else captions_for(voice)
+                key = (clip, voice, music, srt)
+                if key in seen:
+                    continue
+                seen.add(key)
+                jobs.append(([clip], voice, music, srt, {a: r.get(a, "") for a in axes}))
+        else:
+            voice = voices[0][1] if voices else None
+            for _, clip in videos:
+                jobs.append(([clip], voice, one_music, captions_for(voice), {}))
+        made = []
+        work = out / ".assemble"
+        work.mkdir(exist_ok=True)
+        for n, (clips, voice, music, srt, cell) in enumerate(jobs, 1):
+            label = "film" if spec.film else f"ad-{n}" + "".join(f"-{_slug(v)}" for v in cell.values() if v)[:48]
+            tmp = work / f"{secrets.token_hex(4)}.mp4"
+            try:
+                src = clips[0]
+                if len(clips) > 1:
+                    src = join_clips(clips, work / f"{secrets.token_hex(4)}-joined.mp4")
+                info = render(tmp, src, voice=voice, music=music, srt=srt, music_db=spec.music_db, duck=spec.duck)
+            except (RuntimeError, ValueError, OSError) as e:
+                self.notes.append(f"assemble: {label} not made ({e})")
+                continue
+            dest = _place(out, f"{label}.mp4", tmp)
+            tmp.unlink(missing_ok=True)
+            info = {**cell, "clips" if len(clips) > 1 else "clip": [c.name for c in clips] if len(clips) > 1
+                    else clips[0].name, "voice_file": voice.name if voice else None,
+                    "music_file": music.name if music else None, "captions_file": srt.name if srt else None, **info}
+            row = {"group": "assembled", "step": step_id, "take": None, "gen_id": None, "model": "ffmpeg",
+                   "provider": "local", "seed": None, "cost": 0.0, "cost_kind": "free", "source": "", "prompt": "",
+                   "qa": "", "picked": True}
+            made.append((_Item(src=dest, name=dest.name, row=row), dest, info))
+        shutil.rmtree(work, ignore_errors=True)
+        return made
+
+
+def _slug(v: str) -> str:
+    import re
+    return re.sub(r"[^a-z0-9]+", "-", str(v).lower()).strip("-")[:14].strip("-")
 
 
 def matrix_rows(groups: dict[str, list[tuple[dict, str]]], cap: int = MATRIX_MAX
@@ -319,4 +417,4 @@ def run_export_step(project: Project, plan: Plan, step: Step) -> ExportResult:
                     sequence += [it for it in got if it.src.suffix.lower() == ".mp4"][:1]
             else:
                 items.append(ex.provided(src, group))
-    return ex.write(items, sequence)
+    return ex.write(items, sequence, spec=step.request.assemble, step_id=step.id)

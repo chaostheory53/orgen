@@ -35,6 +35,7 @@
    "params": {"prompt": "Speaks to the camera with natural small head movements and a relaxed, friendly face.",
               "aspect_ratio": "inputs.aspect", "resolution": "720p", "duration": "inputs.seconds", "consent": "inputs.consent", "takes": 1}},
   {"id": "export", "op": "export",
-   "in": {"clip": "talk.outputs", "voice": "voice.outputs", "portrait": "portrait.picked"}}
+   "in": {"clip": "talk.outputs", "voice": "voice.outputs", "portrait": "portrait.picked"},
+   "params": {"assemble": {"video": "clip"}}}
  ]
 }

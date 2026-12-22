@@ -1,6 +1,6 @@
 {
  "name": "storyboard-film",
- "description": "A brief -> a shot list -> a storyboard grid -> one clip per shot, each starting where the last one ended -> music and a voice-over -> a sequence to cut. Reference mode (each clip from its own panel, no chain): on the clips step set \"chain\": false and \"in\": {\"images\": \"panels.outputs[each]\"}.",
+ "description": "A brief -> a shot list -> a storyboard grid -> one clip per shot, each starting where the last one ended -> music and a voice-over -> a sequence to cut, and one film of the picked clips with the music and voice mixed in (made here with ffmpeg, free). Reference mode (each clip from its own panel, no chain): on the clips step set \"chain\": false and \"in\": {\"images\": \"panels.outputs[each]\"}.",
  "inputs": {
   "brief": {"kind": "text", "description": "what happens, in a few sentences"},
   "shot_count": {"kind": "number", "optional": true, "default": 6, "description": "how many shots (6–10 works best)"},
@@ -38,6 +38,7 @@
   {"id": "voice", "op": "speech", "optional": true, "only_if": "inputs.voiceover", "after": ["shotlist"],
    "params": {"text": "{voiceover}", "voice": "af_heart"}},
   {"id": "export", "op": "export",
-   "in": {"clips": "clips.picked", "music": "music.outputs", "voice": "voice.outputs", "board": "board.picked"}}
+   "in": {"clips": "clips.picked", "music": "music.outputs", "voice": "voice.outputs", "board": "board.picked"},
+   "params": {"assemble": {"video": "clips", "voice": "voice", "music": "music", "film": true}}}
  ]
 }

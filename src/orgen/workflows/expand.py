@@ -24,6 +24,7 @@ from ..media import grid_layout
 from ..model import Check, ImageRequest, MusicRequest, Ref, SpeechRequest, TextRequest, TranscribeRequest, VideoRequest
 from ..ops.image import plan_image_step
 from ..ops.video import plan_video_step
+from ..assemble import AssembleSpec
 from ..plan import LAST, OUT, PICK, CritiqueRequest, LocalRequest, Plan, Step, Take, is_placeholder, new_plan_id, \
     ph_target, refresh_inputs_sha
 from ..preflight.video import aspect_value, frame_shape_line, is_url
@@ -696,10 +697,21 @@ class _Expander:
         for k, v in st.in_.items():
             val = self.value(v, item, st)
             groups[k] = [x for x in (val if isinstance(val, list) else [val]) if not _empty(x)]
-        req = LocalRequest(id=sid, op="export", inputs=groups)
+        spec = None
+        if "assemble" in st.params:
+            raw = st.params["assemble"]
+            spec = AssembleSpec.model_validate({} if raw is True else raw)
+        req = LocalRequest(id=sid, op="export", inputs=groups, assemble=spec)
         n = sum(len(v) for v in groups.values())
-        return Step(id=sid, kind="local", request=req, res=None, takes=[], refs=[],
-                    checks=[Check(status="ok", text=f"export {n} item(s) in {len(groups)} group(s) with a manifest")],
+        checks = [Check(status="ok", text=f"export {n} item(s) in {len(groups)} group(s) with a manifest")]
+        if spec is not None:
+            parts = [p for p, on in (("voice", spec.voice and groups.get(spec.voice)),
+                                     ("music bed", spec.music and groups.get(spec.music)),
+                                     ("burned-in captions", spec.burn_captions)) if on]
+            what = "one film of the clips in order" if spec.film else "a finished video per clip"
+            checks.append(Check(status="ok", text=f"assemble {what}{' with ' + ', '.join(parts) if parts else ''} "
+                                                  f"(ffmpeg, here, free)"))
+        return Step(id=sid, kind="local", request=req, res=None, takes=[], refs=[], checks=checks,
                     warnings=[], quote=_free_quote("runs here, free"), inputs_sha={})
 
     def provided_step(self, st: WStep, slot: str) -> Step:
