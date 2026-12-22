@@ -218,4 +218,29 @@ orgen board --serve --open           # on 127.0.0.1: pick and comment in the bro
 `board.html` is regenerated after every run. Picks and comments live in `picks.json` and
 `comments.json` in the project.
 
+## Hosting video and audio references
+
+Providers fetch video and audio references from a public URL. `holder/` is a small Cloudflare Worker that
+gives orgen short-lived ones: files sit in Workers KV under the project's name and expire on their own
+(6 hours by default), 25 MB at most each, optionally behind signed expiring links. Set it up once (see
+`holder/README.md`), then put `ORGEN_HOLDER_URL` and `ORGEN_HOLDER_TOKEN` in `.env`. R2 works too.
+
+```bash
+orgen holder stats            # objects and bytes held, by project
+```
+
+## Adopting an existing folder
+
+`orgen adopt` turns a folder you already have into an orgen project without touching what is in it: it
+writes `orgen.json` (with `root`, where the project's paths resolve, e.g. the repository above it), the
+folders orgen needs and the gitignore lines it lacks. With `--wrapper` it also writes a small script that
+maps an old script's `models | check | run | poll | sheet | lastframe | ledger` onto orgen (`--yes` is
+ignored: approval stays on your terminal). It is a dry run until you add `--write`, and it never
+overwrites a file.
+
+```bash
+orgen adopt tools/video --root ../.. --name myfilm --project-usd 20 --wrapper orgen.py          # shows what it would do
+orgen adopt tools/video --root ../.. --name myfilm --project-usd 20 --wrapper orgen.py --write
+```
+
 See `docs/design.md` for the design and `CHANGELOG.md` for what changed.

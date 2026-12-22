@@ -317,6 +317,12 @@ today's code plus a project prefix. The generalised Worker (milestone 7) adds:
 KV TTL already handles cleanup, so a cron is only needed for R2. Redeploying the Worker needs the
 user's yes.
 
+**As built in M7** (rulings R1–R7 of `docs/plans/2026-12-22-orgen-m7-holder-adopt.md`): the Worker in
+`holder/` is written fresh from the client's protocol (the pilot project's copy is not read), so replacing
+the deployed one is a redeploy under the same name, KV namespace and URL, on the user's yes. A PUT without a
+prefix goes under `shared`. `orgen adopt` does the orgen side of 6.13 for any folder; running it on the
+pilot project, and that project's README and `film.json`, wait for the user's yes.
+
 ### 6.7 Projects (plain files)
 
 ```

@@ -310,6 +310,19 @@ def cmd_continue(a, ctx: Ctx) -> int:
 
 # ---------- commands ----------
 
+def cmd_adopt(a, ctx: Ctx) -> int:
+    from .adopt import AdoptError, adopt
+    try:
+        lines = adopt(Path(a.dir), root=a.root, name=a.name, project_usd=a.project_usd, session_usd=a.session_usd,
+                      wrapper=a.wrapper, write=a.write)
+    except AdoptError as e:
+        ctx.say(f"✗ {e}")
+        return 1
+    ctx.say(*lines)
+    ctx.say("✓ adopted: try `orgen status`" if a.write else "dry run: nothing written; add --write to do it")
+    return 0
+
+
 def cmd_init(a, ctx: Ctx) -> int:
     d = Path(a.dir)
     usd = a.project_usd
@@ -814,6 +827,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--name")
     p.add_argument("--project-usd", type=float, dest="project_usd")
     p.set_defaults(f=cmd_init)
+    p = sub.add_parser("adopt", help="make an existing folder an orgen project (a dry run without --write)")
+    p.add_argument("dir")
+    p.add_argument("--root", default=".", help="where project paths resolve, from DIR (e.g. ../..)")
+    p.add_argument("--name")
+    p.add_argument("--project-usd", type=float, dest="project_usd")
+    p.add_argument("--session-usd", type=float, dest="session_usd")
+    p.add_argument("--wrapper", help="also write a script here (inside DIR) mapping old commands onto orgen")
+    p.add_argument("--write", action="store_true", help="write the files (never overwriting one)")
+    p.set_defaults(f=cmd_adopt)
     p = sub.add_parser("models", help="live models, capabilities and prices (free)")
     p.add_argument("--kind", default="video", choices=["video", "image", "speech", "stt", "music", "chat"])
     p.add_argument("--all", action="store_true", help="video: include models that take no video input")

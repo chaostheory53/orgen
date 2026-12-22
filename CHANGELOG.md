@@ -1,5 +1,17 @@
 # Changelog
 
+## M7: the holder Worker, orgen adopt
+
+- `holder/`: the hosting Worker, in this repo. Per-project prefixes (`/f/<project>/<key>/<name>`), a 25 MB
+  check before and after reading, expiry clamped to 60 s–7 days, `GET /stats` by prefix behind the token,
+  optional HMAC-signed expiring URLs (`SIGNING_KEY`), `Range` support. No dependencies; its tests run with
+  `node --test` (and from pytest). `wrangler.jsonc` ships placeholders only.
+- The client sends the project's name as the prefix, refuses a file over the holder's limit before
+  uploading, keeps a signed URL's query and strips it on delete. `orgen holder stats`.
+- `orgen adopt DIR`: an existing folder becomes a project (`orgen.json` with `root`, folders, gitignore
+  lines), with an optional wrapper mapping an old script's commands onto orgen. A dry run until `--write`;
+  never overwrites a file.
+
 ## M6: product-ugc, the matrix, SRT captions
 
 - Workflows: `matrix` copies a step once per combination of list inputs (row-major, at most 50), with
