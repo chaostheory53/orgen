@@ -132,7 +132,7 @@ def _step_text(step: Step) -> list[str]:
                    + (f"   ·   {_usd(q.total * n, q.confidence)} for {n} takes" if n > 1 else ""))
         if q.confidence == "estimate" and q.note:
             out.append(f"    {'':>8}  ≈ estimate: {q.note}")
-        alts = [f"{a.label} {money(a.usd)}" for a in q.alternatives if a.usd is not None]
+        alts = [f"{a.label} {money(a.usd, q.confidence)}" for a in q.alternatives if a.usd is not None]
         if alts:
             out.append(f"    {'':>8}  same take at {' · '.join(alts)}")
     return out

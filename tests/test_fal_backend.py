@@ -646,3 +646,17 @@ def test_cli_says_per_second_not_per_seconds(respx_mock, tmp_path, monkeypatch, 
     respx_mock.get(f"{FAL_API}/models/pricing").respond(200, json=load("pricing.json"))
     assert main(["models", "--source", "fal", "--id", KLING, "--refresh"]) == 0
     assert "price $0.28 per second (fal)" in capsys.readouterr().out
+
+
+def test_estimated_alternatives_keep_their_approximate_sign(tmp_path, video_catalog):
+    from orgen.render import render_plan_text
+    p = Project.init(tmp_path / "proj", "demo", 8.0)
+    a, b = tiny_png(p.root, name="a.png"), tiny_png(p.root, name="b.png")
+    e = entry("openapi-seedance-2.5-image-to-video.json")
+    e["pricing"] = next(x for x in PRICES if x["endpoint_id"] == I2V)
+    (p.shots_dir / "f.json").write_text(json.dumps({"prompt": "x", "model": "fal:" + I2V, "duration": 5,
+                                                     "resolution": "480p", "first_frame": a.name,
+                                                     "last_frame": b.name}))
+    text = render_plan_text(plan_shot(p, "f", models=video_catalog + [e]), None)
+    alt = next(line for line in text.splitlines() if "same take at" in line)
+    assert "720p ≈$" in alt and " $" not in alt.split("same take at")[1].replace("≈$", ""), alt
