@@ -2,6 +2,9 @@
 
 ## Since M8
 
+- The video pre-flight warns when a first or last frame, a reference image or a guide video is a different
+  shape from the clip (a 1.15:1 still for a 16:9 clip, say), and shows an ok line when it matches.
+- fal (live pricing, first runs, avatar on fal) is parked for V1.2; the backend code stays as built.
 - Review fixes for the features below:
   - a redo stands in for the original's steps only as a whole, once every step in it has its take;
   - redo waits until the cell's dependents have run in the original, so nothing is made twice;

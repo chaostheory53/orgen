@@ -194,3 +194,32 @@ def test_ready_shot_has_no_errors(tmp_path):
 def test_url_guide_counts_as_duration(tmp_path):
     pf = run(req(prompt="@Video1", videos=["https://x.example/g.mp4"], duration=6), tmp_path)
     assert pf.price_req.video_s == 6 and pf.refs[0].label == "@Video1"
+
+
+# ----- shapes against the clip's aspect -----
+
+def test_a_first_frame_of_another_shape_is_warned_about(tmp_path):
+    still = tiny_png(tmp_path, size=(230, 200), name="still.png")  # 1.15:1, like a square-ish render
+    ok, why = warned(run(req(first_frame=still.name, aspect_ratio="16:9"), tmp_path),
+                     "first frame still.png is 1.15:1, the clip is 16:9")
+    assert ok, why
+
+
+def test_a_first_frame_of_the_clip_s_shape_is_an_ok_line(tmp_path):
+    still = tiny_png(tmp_path, size=(320, 180), name="still.png")
+    pf = run(req(first_frame=still.name, aspect_ratio="16:9"), tmp_path)
+    assert has(pf, "ok", "first frame still.png matches the clip's 16:9")[0] and not pf.warnings
+
+
+def test_reference_images_and_a_guide_video_of_another_shape_are_warned_about(tmp_path):
+    a = tiny_png(tmp_path, size=(230, 200), name="look.png")
+    g = guide(tmp_path, size="180x320")  # portrait guide for a landscape clip
+    pf = run(req(images=[a.name], videos=[g], aspect_ratio="16:9"), tmp_path)
+    assert warned(pf, "reference image look.png is 1.15:1, the clip is 16:9")[0], pf.warnings
+    assert warned(pf, f"reference video {g} is 0.56:1, the clip is 16:9")[0], pf.warnings
+
+
+def test_an_unreadable_image_says_nothing_about_shape(tmp_path):
+    (tmp_path / "bad.png").write_bytes(b"nope")
+    pf = run(req(images=["bad.png"], aspect_ratio="16:9"), tmp_path)
+    assert not [w for w in pf.warnings if "the clip is" in w]

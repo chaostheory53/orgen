@@ -475,7 +475,7 @@ class _Expander:
                                                                  f"take's seed will not be sent"))
         for kind in VIDEO_FRAMES:
             src = getattr(req, kind)
-            line = frame_shape_line(self.shape(src), req.aspect_ratio) if src else None
+            line = frame_shape_line(self.shape(src), req.aspect_ratio) if src and is_placeholder(src) else None
             if line is not None:
                 ok, text = line
                 if ok:

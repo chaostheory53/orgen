@@ -77,6 +77,25 @@ def frame_shape_line(shape: float | None, aspect: str | None) -> tuple[bool, str
     return False, f"first frame is {shape:.2f}:1, the clip is {aspect}: the provider may crop or pad"
 
 
+def file_shape(path: Path) -> float | None:
+    """Width / height of an image or video file on disk; None when it can't be read."""
+    if path.suffix.lower() in VIDEO_EXT:
+        try:
+            d = probe(path)
+            return d.w / d.h if d.w and d.h else None
+        except Exception:  # noqa: BLE001 - an unreadable file says nothing about shape
+            return None
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            return im.width / im.height
+    except (OSError, ValueError):
+        return None
+
+
+VIDEO_EXT = (".mp4", ".mov", ".webm", ".mkv", ".m4v")
+
+
 def resolve(root: Path, path: str) -> Path:
     """Paths in requests are relative to the project root."""
     p = Path(path)
@@ -271,6 +290,23 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
     for m in re.findall(r"@Video\s?(\d+)", req.prompt):
         if int(m) > nv:
             bad(f"prompt names @Video{m} but {nv} video(s) are sent")
+    # shapes against the clip's aspect: a frame or reference of another shape is cropped, padded or ignored
+    if aspect_value(req.aspect_ratio) is not None:
+        named = [(k.replace("_", " "), getattr(req, k)) for k in frames]
+        named += [("reference image", f) for f in req.images] + [("reference video", v) for v in req.videos]
+        for label, src in named:
+            if not isinstance(src, str) or is_url(src) or placeholder_detail(src) or not resolve(root, src).exists():
+                continue
+            line = frame_shape_line(file_shape(resolve(root, src)), req.aspect_ratio)
+            if line is None:
+                continue
+            good, text = line
+            text = text.replace("first frame", f"{label} {Path(src).name}", 1)
+            if good:
+                ok(text)
+            else:
+                warns.append(text if label.endswith("frame") else
+                             text.replace("the provider may crop or pad", "the model may follow it less closely"))
     if nv and "@Video" not in req.prompt:
         warns.append("a guide video is sent but the prompt never names @Video1")
     if len(req.prompt) > 4000:

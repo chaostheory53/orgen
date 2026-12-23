@@ -655,6 +655,9 @@ pricing API with `FAL_KEY`: per second exact, per 1000 tokens `≈` (ByteDance's
 tier); other units, or no key, quote `?` and need a ceiling. Its queue tests use answers written from
 fal's docs, to be replaced by recordings after a first approved fal call.
 
+**V1.2:** fal: live pricing checks, the first live runs and recorded queue fixtures, and avatar on fal. The
+backend code stays as built; until then clips go through OpenRouter.
+
 ## 7. Left to the builder
 
 - CLI library, module boundaries inside each package, and internal names.

@@ -27,9 +27,9 @@ def test_file_first_frame_shape_checked(p):  # noqa: F811
                            "params": {"prompt": "go", "aspect_ratio": aspect, "duration": 5, "resolution": "480p"}}]
         return e
     tall = st(run(p, w=W(edit("9:16"))), "clip")
-    assert any("first frame is 1.78:1, the clip is 9:16" in w for w in tall.warnings)
+    assert any("first frame wide.png is 1.78:1, the clip is 9:16" in w for w in tall.warnings)
     wide = st(run(p, w=W(edit("16:9"))), "clip")
-    assert any(c.status == "ok" and "first frame matches" in c.text for c in wide.checks)
+    assert any(c.status == "ok" and "first frame wide.png matches" in c.text for c in wide.checks)
     assert not [w for w in wide.warnings if "first frame" in w]
 
 
