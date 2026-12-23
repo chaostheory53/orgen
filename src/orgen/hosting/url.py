@@ -1,6 +1,6 @@
 """Your own https URL: files you already serve (a web server, a synced folder, any public bucket).
 
-No upload and no setup in orgen: ORGEN_PUBLIC_BASE says where the project root is served, and a local
+No upload and no setup in orgen: ORGEN_PUBLIC_BASE says where the project folder (orgen.json's) is served, and a local
 reference maps to the same relative path under it. orgen only checks the file answers, and never deletes
 it: the files are yours. (Writing an https URL straight into a shot file needs no setting at all.)
 """
@@ -36,6 +36,9 @@ class UrlHost:
             return wait_reachable(self.client, url, self.sleep, tries=2)
         except HostError:
             raise HostError(f"{rel.as_posix()} does not answer at {url}: copy it there first") from None
+
+    def owns(self, url: str) -> bool:
+        return url.startswith(self.base + "/")
 
     def delete(self, url: str) -> None:
         return None  # your files: orgen never deletes them

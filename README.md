@@ -258,14 +258,16 @@ Providers fetch video and audio references from a public URL (images always trav
 a local reference only during an approved run, gives it a short-lived link where the host can, and deletes it
 when the run ends (`orgen resume` cleans up what a stopped run left). `orgen setup` asks which one you want and
 names the `.env` lines; `orgen doctor` says which one is in use. Pick one with `"hosting"` in `orgen.json` (or
-`ORGEN_HOST`); unset, orgen uses the first one configured, in this order:
+`ORGEN_HOST`); unset, orgen uses the first one configured of `holder`, `r2`, `s3` and `url` (fal storage only
+when chosen). Deletes go to the host that owns each file, so switching hosts mid-plan still cleans up, and
+presigned queries never reach plan files or provenance:
 
 | hosting | settings | notes |
 |---|---|---|
 | `holder` | `ORGEN_HOLDER_URL`, `ORGEN_HOLDER_TOKEN` | the Cloudflare Worker in `holder/` (see `holder/README.md`); files expire on their own (6 h), 25 MB each |
 | `r2` | `R2_BUCKET`, `R2_PUBLIC_BASE` | a public R2 bucket through the `cf` CLI |
-| `s3` | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_ENDPOINT`, `S3_REGION`, `S3_PUBLIC_BASE` | any S3-compatible bucket (AWS S3, Backblaze B2, MinIO, R2's S3 API): presigned PUT, GET (expiring with the run's TTL, at most 7 days) and DELETE; leave `S3_ENDPOINT` out for AWS. Use a key limited to that bucket, and a lifecycle rule as a backstop |
-| `url` | `ORGEN_PUBLIC_BASE` | **no setup**: files you already serve. A local reference maps to the same path under that base (relative to the project root); orgen uploads and deletes nothing, it only checks the file answers |
+| `s3` | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_ENDPOINT`, `S3_REGION`, `S3_PUBLIC_BASE` | any S3-compatible bucket (AWS S3, Backblaze B2, MinIO, R2's S3 API): presigned PUT, GET (expiring with the run's TTL, at most 7 days) and DELETE; leave `S3_ENDPOINT` out for AWS (dotted bucket names go path-style). Use a key limited to that bucket, and a lifecycle rule as a backstop |
+| `url` | `ORGEN_PUBLIC_BASE` | **no setup**: files you already serve. A local reference maps to the same path under that base (relative to the project root); orgen uploads and deletes nothing, it only checks the file answers. The base serves the project folder (where `orgen.json` is) |
 | `fal` | `FAL_KEY` | fal's own storage, nothing to deploy: uploaded with an expiry and deleted after the run, 90 MB each. Not yet tried against fal for real (built from fal's docs) |
 | `none` | | give references as https URLs in the shot file, which always works with no hosting |
 

@@ -12,6 +12,10 @@ from .conftest import tiny_video
 H = "https://holder.example"
 
 
+def _p(h):
+    return getattr(h, "primary", h)
+
+
 def test_holder_put_sends_token_ttl_and_waits_for_head(respx_mock, tmp_path):
     clip = tiny_video(tmp_path, name="g.mp4")
     put = respx_mock.put(f"{H}/u/g.mp4").respond(200, json={"url": f"{H}/f/abc/g.mp4"})
@@ -56,9 +60,9 @@ def test_holder_max_bytes():
 def test_pick_host_prefers_holder_then_r2():
     with httpx.Client() as c:
         assert pick_host(Settings(), c) is None
-        assert isinstance(pick_host(Settings(r2_bucket="b", r2_public_base="https://p"), c), R2Host)
+        assert isinstance(_p(pick_host(Settings(r2_bucket="b", r2_public_base="https://p"), c)), R2Host)
         both = Settings(holder_url=H, holder_token="t", r2_bucket="b", r2_public_base="https://p")
-        assert isinstance(pick_host(both, c), HolderHost)
+        assert isinstance(_p(pick_host(both, c)), HolderHost)
 
 
 def test_r2_put_uses_cf_cli(monkeypatch, tmp_path, respx_mock):

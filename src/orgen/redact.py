@@ -13,8 +13,12 @@ def _cut(m: re.Match) -> str:
     return s[:60] + f"…[{len(s)} chars]"
 
 
+_SIGNED = re.compile(r'\?[^"\s]*X-Amz-(?:Signature|Credential)=[^"\s]*')
+
+
 def redact_text(text: str) -> str:
-    return _DATA_URL.sub(_cut, text)
+    """Data URLs cut short; presigned queries (S3 SigV4) dropped, keeping the bare object URL."""
+    return _SIGNED.sub("?[signed]", _DATA_URL.sub(_cut, text))
 
 
 def redact_json(obj: Any) -> str:

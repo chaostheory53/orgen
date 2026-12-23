@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -24,7 +25,7 @@ class ProjectConfig(BaseModel):
     root: str = "."
     budget: Budget
     defaults: dict[str, str] = {}
-    hosting: str | None = None  # holder, r2, s3, url, fal or none; unset: the first one configured
+    hosting: Literal["holder", "r2", "s3", "url", "fal", "none"] | None = None  # holder, r2, s3, url, fal or none; unset: the first one configured
     providers: list[str] = []  # openrouter, fal: what `orgen setup` asked; informational
 
 

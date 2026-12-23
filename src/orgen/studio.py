@@ -95,7 +95,7 @@ class Studio:
 
     def host(self):
         """Where local references go: the project's `hosting` choice, else the first one configured."""
-        return pick_host(self.settings, self.client, self.project.config.hosting, root=self.project.root)
+        return pick_host(self.settings, self.client, self.project.config.hosting, root=self.project.dir)
 
     def key_budget(self) -> KeyBudget:
         if self.settings.openrouter_key is None:

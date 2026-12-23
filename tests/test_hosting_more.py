@@ -18,6 +18,10 @@ AK, SK = "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 T = datetime(2013, 5, 24, tzinfo=timezone.utc)
 
 
+def _p(h):
+    return getattr(h, "primary", h)
+
+
 def test_presign_matches_aws_published_vector():
     # AWS S3 docs, "Authenticating Requests: Using Query Parameters (AWS Signature Version 4)", GET /test.txt
     url = presign("GET", "examplebucket.s3.amazonaws.com", "/test.txt", region="us-east-1",
@@ -149,12 +153,11 @@ S3 = dict(s3_endpoint="https://s3.example", s3_bucket="b", s3_region="auto", s3_
 
 def test_pick_host_order_and_choice(tmp_path):
     with httpx.Client() as c:
-        assert isinstance(pick_host(Settings(**S3), c), S3Host)
-        assert isinstance(pick_host(Settings(public_base="https://f.example"), c, root=tmp_path), UrlHost)
-        assert isinstance(pick_host(Settings(fal_key="k" * 20), c), FalStorageHost)
+        assert isinstance(_p(pick_host(Settings(**S3), c)), S3Host)
+        assert isinstance(_p(pick_host(Settings(public_base="https://f.example"), c, root=tmp_path)), UrlHost)
         both = Settings(fal_key="k" * 20, **S3)
-        assert isinstance(pick_host(both, c), S3Host)
-        assert isinstance(pick_host(both, c, choice="fal"), FalStorageHost)
+        assert isinstance(_p(pick_host(both, c)), S3Host)
+        assert isinstance(_p(pick_host(both, c, choice="fal")), FalStorageHost)
         assert pick_host(both, c, choice="none") is None
         assert pick_host(Settings(fal_key="k" * 20), c, choice="s3") is None  # chosen but not configured
 
@@ -162,3 +165,59 @@ def test_pick_host_order_and_choice(tmp_path):
 def test_new_secrets_scrubbed():
     s = Settings(**S3)
     assert SK in s.secret_values() and AK in s.secret_values()
+
+
+# ---- review fixes ----
+
+def test_fal_storage_only_when_chosen():
+    with httpx.Client() as c:
+        assert pick_host(Settings(fal_key="k" * 20), c) is None
+
+
+def test_auto_skips_misconfigured_host(tmp_path):
+    bad = dict(S3, s3_endpoint="http://minio.local:9000")
+    with httpx.Client() as c:
+        assert isinstance(_p(pick_host(Settings(public_base="https://f.example", **bad), c, root=tmp_path)), UrlHost)
+        assert pick_host(Settings(**bad), c) is None
+        with pytest.raises(HostError, match="https"):
+            pick_host(Settings(**bad), c, choice="s3")  # a chosen host says why
+
+
+def test_unknown_choice_raises():
+    with httpx.Client() as c, pytest.raises(HostError, match="not one of"):
+        pick_host(Settings(), c, choice="ftp")
+    with httpx.Client() as c:
+        assert isinstance(_p(pick_host(Settings(**S3), c, choice="S3")), S3Host)
+
+
+def test_delete_routes_to_the_host_that_owns_the_url(respx_mock, tmp_path):
+    holder = dict(holder_url="https://holder.example", holder_token="t" * 20)
+    with httpx.Client() as c:
+        host = pick_host(Settings(fal_key="k" * 20, **S3, **holder), c, choice="s3")
+        d = respx_mock.delete("https://holder.example/f/x/g.mp4").respond(200)
+        host.delete("https://holder.example/f/x/g.mp4")  # uploaded before a switch to s3
+        assert d.called
+        f = respx_mock.post(f"{FAL}/storage/files/delete").respond(200)
+        host.delete("https://v3b.fal.media/files/b/x/g.mp4")
+        assert f.called
+        with pytest.raises(HostError, match="no configured host"):
+            host.delete("https://elsewhere.example/g.mp4")
+
+
+def test_fal_delete_refuses_foreign_url(respx_mock):
+    with httpx.Client() as c:
+        FalStorageHost("k" * 20, c).delete("https://s3.example/bkt/x.mp4")
+    assert not respx_mock.calls
+
+
+def test_signed_queries_redacted():
+    from orgen.redact import redact_text
+    url = presign("GET", "h.example", "/b/k.mp4", region="auto", access_key=AK, secret_key=SK, expires=60, now=T)
+    out = redact_text(json.dumps({"video": url}))
+    assert "X-Amz-Signature" not in out and "https://h.example/b/k.mp4" in out
+
+
+def test_s3_dotted_bucket_path_style():
+    with httpx.Client() as c:
+        h = S3Host(endpoint=None, bucket="my.bkt", region="us-east-1", access_key=AK, secret_key=SK, client=c)
+        assert h.base == "https://s3.us-east-1.amazonaws.com/my.bkt"

@@ -125,7 +125,11 @@ class Wizard:
         cfg_file = d / "orgen.json"
         old: ProjectConfig | None = None
         if cfg_file.exists():
-            old = Project.open(d).config
+            try:
+                old = Project.open(d).config
+            except (ValueError, TypeError) as e:
+                self.say(f"✗ cannot read {cfg_file}: {str(e).splitlines()[0]}. Fix or move it, then run setup again.")
+                return 1
             self.say(f"orgen.json exists in {d} (project {old.name!r}).")
             if not self.yes("Update it?", False):
                 self.say("nothing changed")
@@ -151,7 +155,7 @@ class Wizard:
             self.say("  keep it inside the project folder")
         subs = [s.strip().strip("/") for s in self.ask("Subfolders of assets/ to make (comma-separated, e.g. "
                                                         "guides, products)").split(",") if s.strip()]
-        subs = [s for s in subs if s and ".." not in Path(s).parts and not Path(s).is_absolute()]
+        subs = [s for s in subs if (d / "assets" / s).resolve().is_relative_to((d / "assets").resolve())]
         new = (old or ProjectConfig(name=name, budget=Budget())).model_copy(update={
             "name": name, "root": root, "hosting": hosting, "providers": providers,
             "budget": Budget(project_usd=project_usd, session_usd=session_usd if session_usd is not None else 3.0)})

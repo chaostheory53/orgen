@@ -55,6 +55,8 @@ class S3Host:
 
     def __init__(self, *, endpoint: str | None, bucket: str, region: str, access_key: str, secret_key: str,
                  client: httpx.Client, public_base: str | None = None, sleep: Callable[[float], None] = time.sleep):
+        if not endpoint and "." in bucket:  # a dotted name breaks the wildcard certificate: path-style
+            endpoint = f"https://s3.{region}.amazonaws.com"
         if endpoint:  # path-style, which every S3-compatible service accepts
             if not endpoint.startswith("https://"):
                 raise HostError("S3_ENDPOINT must be https:// (presigned URLs would travel in clear)")
@@ -109,6 +111,9 @@ class S3Host:
             self.client.delete(self._url("DELETE", key, 300), timeout=30, follow_redirects=False)
         except httpx.HTTPError:
             pass  # best effort; a bucket lifecycle rule is the backstop (see README)
+
+    def owns(self, url: str) -> bool:
+        return self._key_of(url) is not None
 
     def delete(self, url: str) -> None:
         key = self._key_of(url)

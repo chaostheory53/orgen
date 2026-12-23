@@ -113,3 +113,10 @@ def test_root_outside_dir_refused(tmp_path):
     code, out, d = setup(tmp_path, answers)
     assert "inside the project" in out
     assert json.loads((d / "orgen.json").read_text())["root"] == "src" and (d / "src").is_dir()
+
+
+def test_broken_config_stops(tmp_path):
+    (tmp_path / "proj").mkdir()
+    (tmp_path / "proj" / "orgen.json").write_text("{not json")
+    code, out, _ = setup(tmp_path, ["y"])
+    assert code == 1 and "cannot read" in out and (tmp_path / "proj" / "orgen.json").read_text() == "{not json"

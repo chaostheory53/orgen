@@ -131,7 +131,7 @@ def _host_all(project: Project, steps: list[Step], host: Host | None, uploaded: 
                 url = host.put(project.resolve(src), prefix=project.config.name)
             except HostError as e:
                 raise RunError(f"upload failed for {src}: {e}") from None
-            uploaded.append(url)
+            uploaded.append(url.split("?", 1)[0])  # never a signed query on disk
             urls[src] = url
     return urls
 
@@ -139,12 +139,14 @@ def _host_all(project: Project, steps: list[Step], host: Host | None, uploaded: 
 def _delete_hosted(plan: Plan, host: Host | None, urls: list[str]) -> None:
     if host is None:
         return
+    gone = []
     for url in list(urls):
         try:
             host.delete(url)
-        except Exception:  # noqa: BLE001 - cleanup is best effort; holder objects also expire
+            gone.append(url)
+        except Exception:  # noqa: BLE001 - best effort; a URL no configured host owns stays listed for later
             pass
-    plan.hosted = [u for u in plan.hosted if u not in urls]
+    plan.hosted = [u for u in plan.hosted if u not in gone]
 
 
 def _takes(plan: Plan) -> list[tuple[Step, Take]]:
@@ -760,7 +762,7 @@ def _host_sync(project: Project, step: Step, host: Host | None, uploaded: list[s
         url = host.put(path, prefix=project.config.name)
     except HostError as e:
         raise RunError(f"upload failed for {req.source}: {e}") from None
-    uploaded.append(url)
+    uploaded.append(url.split("?", 1)[0])  # never a signed query on disk
     return {step.request.source: url, req.source: url}
 
 

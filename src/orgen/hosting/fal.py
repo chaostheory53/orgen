@@ -9,6 +9,7 @@ import json
 import time
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -65,7 +66,13 @@ class FalStorageHost:
             self.delete(file_url)
             raise
 
+    def owns(self, url: str) -> bool:
+        host = urlsplit(url).netloc
+        return url.startswith("https://") and (host == "fal.media" or host.endswith(".fal.media"))
+
     def delete(self, url: str) -> None:
+        if not self.owns(url):
+            return  # never send the key's delete for a URL fal did not give
         try:
             self.client.post(f"{REST}/storage/files/delete", json={"file_url": url.split("?", 1)[0]},
                              headers=self._auth(), timeout=30, follow_redirects=False)

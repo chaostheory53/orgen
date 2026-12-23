@@ -25,6 +25,8 @@ class Host(Protocol):
 
     def delete(self, url: str) -> None: ...
 
+    def owns(self, url: str) -> bool: ...
+
 
 def content_type(path: Path) -> str:
     return mimetypes.guess_type(Path(path).name)[0] or "application/octet-stream"

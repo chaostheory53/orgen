@@ -58,6 +58,9 @@ class HolderHost:
         except httpx.HTTPError:
             pass  # the object expires on its own TTL anyway
 
+    def owns(self, url: str) -> bool:
+        return url.startswith(self.base + "/")
+
     def stats(self) -> dict:
         """Objects and bytes held, in all and by prefix (GET /stats, behind the token)."""
         try:

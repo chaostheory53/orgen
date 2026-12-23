@@ -37,6 +37,9 @@ class R2Host:
             self.delete(url)  # R2 has no TTL: an unreachable upload would stay public forever
             raise
 
+    def owns(self, url: str) -> bool:
+        return url.startswith(self.base + "/")
+
     def delete(self, url: str) -> None:
         if not url.startswith(self.base + "/"):
             return
