@@ -18,7 +18,23 @@ _KEYS = {
     "ORGEN_MCP_TOKEN": "mcp_token",
     "R2_BUCKET": "r2_bucket",
     "R2_PUBLIC_BASE": "r2_public_base",
+    "S3_ENDPOINT": "s3_endpoint",
+    "S3_BUCKET": "s3_bucket",
+    "S3_REGION": "s3_region",
+    "S3_ACCESS_KEY_ID": "s3_access_key_id",
+    "S3_SECRET_ACCESS_KEY": "s3_secret_access_key",
+    "S3_PUBLIC_BASE": "s3_public_base",
+    "ORGEN_PUBLIC_BASE": "public_base",
+    "ORGEN_HOST": "host",
 }
+
+PLACEHOLDERS = ("your", "changeme", "placeholder", "example", "xxx", "todo", "replace")
+
+
+def placeholder_value(v: str) -> bool:
+    """A value left from an example: angle brackets, spaces, a stock word, or far too short for a key."""
+    low = v.lower()
+    return len(v) < 12 or any(c in v for c in "<> ") or any(w in low for w in PLACEHOLDERS)
 
 
 class Settings(BaseModel):
@@ -29,10 +45,19 @@ class Settings(BaseModel):
     mcp_token: SecretStr | None = None
     r2_bucket: str | None = None
     r2_public_base: str | None = None
+    s3_endpoint: str | None = None
+    s3_bucket: str | None = None
+    s3_region: str | None = None
+    s3_access_key_id: SecretStr | None = None
+    s3_secret_access_key: SecretStr | None = None
+    s3_public_base: str | None = None
+    public_base: str | None = None
+    host: str | None = None
 
     def secret_values(self) -> list[str]:
         """Every key and token set, to scrub from anything printed or written."""
-        return [v.get_secret_value() for v in (self.openrouter_key, self.fal_key, self.holder_token, self.mcp_token)
+        return [v.get_secret_value() for v in (self.openrouter_key, self.fal_key, self.holder_token, self.mcp_token,
+                                                     self.s3_access_key_id, self.s3_secret_access_key)
                 if v is not None]
 
 

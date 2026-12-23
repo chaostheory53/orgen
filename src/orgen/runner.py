@@ -28,7 +28,7 @@ except ImportError:  # Windows
 from .approval import Approval, is_used, mark_used, verify
 from .backends.base import ImageBackend, Job, NotSubmitted, VideoBackend
 from .budget import Ledger, Room, check_budget, entry_spend
-from .hosting.base import Host, HostError
+from .hosting.base import SETUP_HINT, Host, HostError
 from .jobs import collect_images, collect_speech, collect_take, wait_for
 from .media import probe, sha256_file
 from .ops.image_body import build_image_body, ref_urls_for
@@ -126,8 +126,7 @@ def _host_all(project: Project, steps: list[Step], host: Host | None, uploaded: 
             if is_url(src) or src in urls:
                 continue
             if host is None:
-                raise RunError("local video/audio references need hosting: set ORGEN_HOLDER_URL + "
-                               "ORGEN_HOLDER_TOKEN (or R2) in .env, or give an https URL")
+                raise RunError(f"local video/audio references need hosting: {SETUP_HINT}")
             try:
                 url = host.put(project.resolve(src), prefix=project.config.name)
             except HostError as e:
@@ -755,7 +754,8 @@ def _host_sync(project: Project, step: Step, host: Host | None, uploaded: list[s
     if path.stat().st_size <= INLINE_MAX:
         return {}
     if host is None:
-        raise RunError(f"{req.source} is too big to send inline: set up the holder (ORGEN_HOLDER_URL)")
+        raise RunError(f"{req.source} is too big to send inline: set up the holder or another host "
+                           f"with `orgen setup`")
     try:
         url = host.put(path, prefix=project.config.name)
     except HostError as e:

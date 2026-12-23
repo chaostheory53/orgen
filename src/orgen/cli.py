@@ -35,6 +35,7 @@ from .picks import Picks
 from .presets import list_presets, load_camera_move, load_effect, load_format, load_style, load_task
 from .pricing.image import ImagePriceReq, price_image
 from .pricing.video import VideoPriceReq
+from .config import placeholder_value
 from .project import Project
 from .redact import scrub
 from .render import render_plan_text
@@ -44,16 +45,13 @@ from .suggest import SuggestResult, suggest_image, suggest_video
 from .pricing.quote import usd
 
 SETTING_NAMES = {"openrouter_key": "OPENROUTER_API_KEY", "fal_key": "FAL_KEY", "holder_url": "ORGEN_HOLDER_URL",
-                 "holder_token": "ORGEN_HOLDER_TOKEN", "mcp_token": "ORGEN_MCP_TOKEN", "r2_bucket": "R2_BUCKET", "r2_public_base": "R2_PUBLIC_BASE"}
+                 "holder_token": "ORGEN_HOLDER_TOKEN", "mcp_token": "ORGEN_MCP_TOKEN", "r2_bucket": "R2_BUCKET", "r2_public_base": "R2_PUBLIC_BASE",
+                 "s3_endpoint": "S3_ENDPOINT", "s3_bucket": "S3_BUCKET", "s3_region": "S3_REGION",
+                 "s3_access_key_id": "S3_ACCESS_KEY_ID", "s3_secret_access_key": "S3_SECRET_ACCESS_KEY",
+                 "s3_public_base": "S3_PUBLIC_BASE", "public_base": "ORGEN_PUBLIC_BASE", "host": "ORGEN_HOST"}
 LIMITS_STALE_DAYS = 60
-SECRET_FIELDS = ("openrouter_key", "fal_key", "holder_token", "mcp_token")
-PLACEHOLDERS = ("your", "changeme", "placeholder", "example", "xxx", "todo", "replace")
-
-
-def _placeholder(v: str) -> bool:
-    """A value left from an example: angle brackets, spaces, a stock word, or far too short for a key."""
-    low = v.lower()
-    return len(v) < 12 or any(c in v for c in "<> ") or any(w in low for w in PLACEHOLDERS)
+SECRET_FIELDS = ("openrouter_key", "fal_key", "holder_token", "mcp_token", "s3_access_key_id", "s3_secret_access_key")
+_placeholder = placeholder_value
 
 
 class Refused(Exception):
@@ -329,6 +327,14 @@ def cmd_adopt(a, ctx: Ctx) -> int:
     ctx.say(*lines)
     ctx.say("✓ adopted: try `orgen status`" if a.write else "dry run: nothing written; add --write to do it")
     return 0
+
+
+def cmd_setup(a, ctx: Ctx) -> int:
+    from .setup import Wizard, manual_steps
+    if not ctx.stdin.isatty():
+        ctx.say(manual_steps())
+        return 1
+    return Wizard(ctx.stdin, ctx.out, ctx.client).run(Path(a.dir))
 
 
 def cmd_init(a, ctx: Ctx) -> int:
@@ -824,6 +830,36 @@ def gen_lines(project: Project, gen_id: str) -> list[str]:
     return out
 
 
+def _doctor_hosting(ctx: Ctx) -> int:
+    """Which host local references would use; a choice that is not configured is a problem."""
+    from .hosting import HOST_CHOICES, pick_host
+    try:
+        project = Project.open(ctx._project_dir or Path.cwd())
+        choice, root = project.config.hosting, project.root
+    except (FileNotFoundError, ValueError):
+        choice, root = None, None
+    choice = choice or ctx.settings.host
+    if choice and choice not in HOST_CHOICES:
+        ctx.say(f"✗ hosting {choice!r} is not one of {', '.join(HOST_CHOICES)}")
+        return 1
+    try:
+        host = pick_host(ctx.settings, ctx.client, choice, root=root)
+    except HostError as e:
+        ctx.say(f"✗ hosting: {e}")
+        return 1
+    if host is not None:
+        ctx.say(f"✓ hosting: local references go to {host.name}" + ("" if choice else " (the first one configured)"))
+        return 0
+    if choice == "none":
+        ctx.say("· hosting off: give video and audio references as https URLs")
+        return 0
+    if choice:
+        ctx.say(f"✗ hosting is set to {choice!r} but its settings are missing (`orgen setup` lists them)")
+        return 1
+    ctx.say("· no hosting: local guide videos need it (`orgen setup`), or give https URLs")
+    return 0
+
+
 def cmd_doctor(a, ctx: Ctx) -> int:
     problems = 0
     for field, name in SETTING_NAMES.items():
@@ -837,6 +873,7 @@ def cmd_doctor(a, ctx: Ctx) -> int:
         ctx.say(f"{'✓' if present else '·'} {name} {'set' if present else 'not set'}")
     if ctx.settings.openrouter_key is None and ctx.settings.fal_key is None:  # at least one provider
         problems += 1
+    problems += _doctor_hosting(ctx)
     for tool in ("ffmpeg", "ffprobe"):
         found = shutil.which(tool)
         ctx.say(f"{'✓' if found else '✗'} {tool} {'found' if found else 'not found on PATH'}")
@@ -899,6 +936,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="orgen", description="orgen: AI generation passes with an honest pre-flight. "
                                  "Nothing is spent without a plan you approve on your own terminal.")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("setup", help="walk through providers, hosting, budget and folders (interactive)")
+    p.add_argument("--dir", default=".")
+    p.set_defaults(f=cmd_setup)
     p = sub.add_parser("init", help="make an orgen project here")
     p.add_argument("dir", nargs="?", default=".")
     p.add_argument("--name")

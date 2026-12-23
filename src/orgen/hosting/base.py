@@ -13,6 +13,10 @@ class HostError(Exception):
     pass
 
 
+SETUP_HINT = ("set up hosting with `orgen setup` (fal storage, an S3 bucket, the holder Worker, R2 or "
+              "your own URL), or give an https URL")
+
+
 class Host(Protocol):
     name: str
     max_bytes: int | None
@@ -27,11 +31,15 @@ def content_type(path: Path) -> str:
 
 
 def wait_reachable(client: httpx.Client, url: str, sleep: Callable[[float], None], tries: int = 10,
-                   every_s: float = 2) -> str:
-    """Wait until the public URL answers 200. Never sends credentials."""
+                   every_s: float = 2, probe: str = "head") -> str:
+    """Wait until the public URL answers. Never sends credentials. `range` probes a presigned GET URL
+    (signed for GET only, so a HEAD would be refused) with a one-byte read."""
     for i in range(tries):
         try:
-            if client.head(url, timeout=15, follow_redirects=True).status_code == 200:
+            if probe == "range":
+                if client.get(url, headers={"Range": "bytes=0-0"}, timeout=15).status_code in (200, 206):
+                    return url
+            elif client.head(url, timeout=15, follow_redirects=True).status_code == 200:
                 return url
         except httpx.HTTPError:
             pass

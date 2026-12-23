@@ -93,6 +93,10 @@ class Studio:
         key = self.settings.fal_key.get_secret_value() if self.settings.fal_key else None
         return fetch_catalog("video", client=self.client) + (fal_entries(self.client, ids, key=key) if ids else [])
 
+    def host(self):
+        """Where local references go: the project's `hosting` choice, else the first one configured."""
+        return pick_host(self.settings, self.client, self.project.config.hosting, root=self.project.root)
+
     def key_budget(self) -> KeyBudget:
         if self.settings.openrouter_key is None:
             return KeyBudget()
@@ -130,7 +134,7 @@ class Studio:
             if k in kinds:
                 models[f"{k}_listing"] = self._listing(f"{k}_listing")
         plan = expand(self.project, wf, coerce_inputs(wf, spec.inputs), skip=set(spec.skip), models=models,
-                      endpoints_for=self.endpoints_for(), host=pick_host(self.settings, self.client),
+                      endpoints_for=self.endpoints_for(), host=self.host(),
                       ceiling_usd=spec.max_usd)
         plan.save(self.project.plans_dir)
         return plan
@@ -146,7 +150,7 @@ class Studio:
         if "video" in kinds:
             models["video"] = self.video_models(*[s.request.model for s in plan.steps if s.kind == "video"])
         return plan_redo(self.project, plan, step_id, models=models, endpoints_for=self.endpoints_for(),
-                         host=pick_host(self.settings, self.client), takes=takes, ceiling_usd=max_usd)
+                         host=self.host(), takes=takes, ceiling_usd=max_usd)
 
     def _listing(self, kind) -> list[dict]:
         """R1: the free listing that carries audio prices. If it cannot be fetched the price shows `?`."""
@@ -182,7 +186,7 @@ class Studio:
         elif kind == "transcribe":
             req = TranscribeRequest.model_validate(data)
             caps = find_stt_caps(fetch_catalog("stt", client=self.client), self._listing("stt_listing"), req.model)
-            step = plan_transcribe(self.project, req, caps, host=pick_host(self.settings, self.client),
+            step = plan_transcribe(self.project, req, caps, host=self.host(),
                                    ceiling_usd=spec.max_usd or TRANSCRIBE_CEILING)
         else:
             raise ValueError("audio kind must be speech, music or transcribe")
@@ -209,7 +213,7 @@ class Studio:
         return plan_shot(self.project, spec.shot, models=self.video_models(shot.model, spec.model, spec.compare),
                          model=spec.model,
                          res=spec.res, takes=spec.takes, seed=spec.seed,
-                         host=pick_host(self.settings, self.client), ceiling_usd=spec.max_usd, compare=spec.compare)
+                         host=self.host(), ceiling_usd=spec.max_usd, compare=spec.compare)
 
     def load_plan(self, plan_id: str) -> Plan:
         try:
@@ -244,7 +248,7 @@ class Studio:
             raise RunError(f"plan {plan.id} is not approved: the person approves it first "
                            f"(`orgen approve {plan.id}` on their terminal, or the approve tool in a chat)")
         return run_plan(self.project, plan, approval, backend=self.backend(),
-                        host=pick_host(self.settings, self.client), key=load_or_create_key(),
+                        host=self.host(), key=load_or_create_key(),
                         room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=wait)
 
     def continue_(self, plan_id: str, *, on_status: OnStatus, wait: bool = False) -> Plan:
@@ -256,7 +260,7 @@ class Studio:
         if approval is None and plan.status == "paused_at_pick":
             raise RunError(f"plan {plan.id} has no approval: the person approves it first")
         return continue_plan(self.project, plan, approval, backend=self.backend(),
-                             host=pick_host(self.settings, self.client), key=load_or_create_key(),
+                             host=self.host(), key=load_or_create_key(),
                              room=self.room(exclude=plan.id), now=_now(), on_status=on_status, wait=wait)
 
     def finish(self, plan: Plan, *, on_status: OnStatus) -> Plan:
@@ -267,7 +271,7 @@ class Studio:
     def collect(self, plan_id: str, *, on_status: OnStatus) -> Plan:
         """Wait for every submitted take, download, write provenance and ledgers. Never resubmits."""
         plan = resume_plan(self.project, self.load_plan(plan_id), backend=self.backend(),
-                           host=pick_host(self.settings, self.client), on_status=on_status)
+                           host=self.host(), on_status=on_status)
         self._after_collect(on_status)
         return plan
 

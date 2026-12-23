@@ -100,8 +100,8 @@ def check_transcribe(req: TranscribeRequest, caps: SttCaps, *, root: Path,
         checks.append(_bad(f".{fmt} is not a format transcription takes ({', '.join(AUDIO_FORMATS)})"))
     if p.stat().st_size > INLINE_MAX:
         if hosting is None:
-            checks.append(_bad(f"{mb:.1f} MB is too big to send inline: set up the holder (ORGEN_HOLDER_URL) "
-                               f"so it goes as a URL"))
+            checks.append(_bad(f"{mb:.1f} MB is too big to send inline, so it goes as a URL: set up the holder "
+                               f"or another host with `orgen setup`"))
         else:
             checks.append(_ok(f"{mb:.1f} MB: sent as a URL via {hosting}"))
     if req.diarize and not caps.diarize:

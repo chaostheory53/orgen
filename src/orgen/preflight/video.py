@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from ..catalog.limits import ref_limits
+from ..hosting.base import SETUP_HINT
 from ..catalog.video import VideoCaps
 from ..media import probe
 from ..model import Check, VideoRequest
@@ -218,8 +219,7 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
             if hosting:
                 ok(f"local references hosted on {hosting}")
             else:
-                bad("local guide video needs hosting: set ORGEN_HOLDER_URL + ORGEN_HOLDER_TOKEN (or R2) in .env, "
-                    "or give an https URL")
+                bad(f"local guide video needs hosting: {SETUP_HINT}")
             big = [v for v in local if resolve(root, v).exists() and hosting and host_max_mb is not None
                    and _mb(resolve(root, v)) > host_max_mb]
             if big:
@@ -238,8 +238,8 @@ def check_video(req: VideoRequest, caps: VideoCaps, *, root: Path, res: str, tak
             bad(f"missing file {f}")
     later = [f for f in [*req.audios, *req.videos] if placeholder_detail(f)]  # local files once made
     if (local_audio or later) and not hosting:
-        bad(f"{'local audio' if local_audio else 'audio or video made by an earlier step'} needs hosting: set "
-            f"ORGEN_HOLDER_URL + ORGEN_HOLDER_TOKEN (or R2) in .env, or give an https URL")
+        bad(f"{'local audio' if local_audio else 'audio or video made by an earlier step'} needs hosting: "
+            f"{SETUP_HINT}")
     if audio_driven(caps):
         if not na:
             bad(f"{caps.id} speaks a given voice: give it audio (in.audios, or a speech step's output)")

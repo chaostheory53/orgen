@@ -24,6 +24,8 @@ class ProjectConfig(BaseModel):
     root: str = "."
     budget: Budget
     defaults: dict[str, str] = {}
+    hosting: str | None = None  # holder, r2, s3, url, fal or none; unset: the first one configured
+    providers: list[str] = []  # openrouter, fal: what `orgen setup` asked; informational
 
 
 class Project:
