@@ -33,7 +33,7 @@ under the same approval, and refuses if the rest would cost more than the person
 | input | what | |
 |---|---|---|
 | `structure_frames` | the frames that fix the camera and every line | one or more images |
-| `guide_video` | the camera move | optional video |
+| `guide_video` | the camera move | optional video; a local file needs hosting (`orgen setup`) or give an https URL |
 | `look_refs` | materials, light, mood | optional images |
 | `stills` | approved stills already in hand | optional images; skips the stills step |
 | `notes` | words every prompt adds | optional text |

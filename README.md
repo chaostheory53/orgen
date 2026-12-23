@@ -15,7 +15,8 @@ results back.
 git clone https://github.com/<you>/orgen && cd orgen
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev,mcp]'   # mcp: the MCP server (optional)
-cp .env.example .env   # then fill in OPENROUTER_API_KEY
+cp .env.example .env   # then fill in OPENROUTER_API_KEY (or FAL_KEY)
+.venv/bin/orgen setup  # optional: walks through providers, hosting, budget and folders
 .venv/bin/orgen --help
 ```
 
@@ -253,10 +254,22 @@ comment or a video is playing). Picks and comments live in `picks.json` and `com
 
 ## Hosting video and audio references
 
-Providers fetch video and audio references from a public URL. `holder/` is a small Cloudflare Worker that
-gives orgen short-lived ones: files sit in Workers KV under the project's name and expire on their own
-(6 hours by default), 25 MB at most each, optionally behind signed expiring links. Set it up once (see
-`holder/README.md`), then put `ORGEN_HOLDER_URL` and `ORGEN_HOLDER_TOKEN` in `.env`. R2 works too.
+Providers fetch video and audio references from a public URL (images always travel inline). orgen uploads
+a local reference only during an approved run, gives it a short-lived link where the host can, and deletes it
+when the run ends (`orgen resume` cleans up what a stopped run left). `orgen setup` asks which one you want and
+names the `.env` lines; `orgen doctor` says which one is in use. Pick one with `"hosting"` in `orgen.json` (or
+`ORGEN_HOST`); unset, orgen uses the first one configured, in this order:
+
+| hosting | settings | notes |
+|---|---|---|
+| `holder` | `ORGEN_HOLDER_URL`, `ORGEN_HOLDER_TOKEN` | the Cloudflare Worker in `holder/` (see `holder/README.md`); files expire on their own (6 h), 25 MB each |
+| `r2` | `R2_BUCKET`, `R2_PUBLIC_BASE` | a public R2 bucket through the `cf` CLI |
+| `s3` | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_ENDPOINT`, `S3_REGION`, `S3_PUBLIC_BASE` | any S3-compatible bucket (AWS S3, Backblaze B2, MinIO, R2's S3 API): presigned PUT, GET (expiring with the run's TTL, at most 7 days) and DELETE; leave `S3_ENDPOINT` out for AWS. Use a key limited to that bucket, and a lifecycle rule as a backstop |
+| `url` | `ORGEN_PUBLIC_BASE` | **no setup**: files you already serve. A local reference maps to the same path under that base (relative to the project root); orgen uploads and deletes nothing, it only checks the file answers |
+| `fal` | `FAL_KEY` | fal's own storage, nothing to deploy: uploaded with an expiry and deleted after the run, 90 MB each. Not yet tried against fal for real (built from fal's docs) |
+| `none` | | give references as https URLs in the shot file, which always works with no hosting |
+
+A local tunnel to your own machine is deliberately not offered: it would expose a port on your computer.
 
 ```bash
 orgen holder stats            # objects and bytes held, by project

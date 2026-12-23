@@ -111,4 +111,12 @@ workflows `orgen workflow new NAME --from guide-clip`, `orgen import FILES --ori
 `orgen plan --workflow NAME --in structure_frames=a.png,b.png`, `orgen continue PLAN`, `orgen qa GEN`,
 `orgen export PLAN`.
 
+## Setup and hosting
+
+`orgen setup` is the person's: it asks questions in their terminal (providers, hosting, budget, folders) and
+refuses without one. Never ask for a key or put one in a message; point the person to `.env` in their editor.
+A local guide video or audio file needs hosting (fal storage, an S3 bucket, the holder Worker, R2 or their own
+https URL); if the pre-flight says hosting is missing, suggest `orgen setup` or an https URL. `orgen doctor`
+says which host is in use. Uploads happen only in an approved run and are deleted after it.
+
 See `orgen-images` and `orgen-video` for prompt patterns.

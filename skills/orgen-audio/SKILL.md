@@ -32,7 +32,7 @@ a model until a first real call**: the plan says so. Say it to the person.
 
 `plan` with `audio: {kind: "transcribe", model, source: "talk.wav"}` (`language`, `diarize` when the
 model offers them). A video must have its sound extracted first: `orgen audio extract clip.mp4`
-(free, local). Files over 20 MB need the hosting holder set up. The SRT is timed by segment when the
+(free, local). Files over 20 MB need hosting (`orgen setup`: fal storage, S3, the holder, R2 or your own URL). The SRT is timed by segment when the
 model returns segments, else one cue for the whole file.
 
 ## Prices

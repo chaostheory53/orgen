@@ -2,6 +2,14 @@
 
 ## Since M8
 
+- Every way to host local references: fal storage (`FAL_KEY`, nothing to deploy), any S3-compatible bucket
+  through presigned URLs (a small SigV4 signer, checked against AWS's published vector), and your own https URL
+  (`ORGEN_PUBLIC_BASE`, no upload at all), beside the holder Worker and R2. `"hosting"` in `orgen.json` (or
+  `ORGEN_HOST`) picks one; `orgen doctor` says which is in use. New secrets are scrubbed like the others.
+- `orgen setup`: an interactive walk through providers, hosting, budget and the 24 h cap, and folders. It
+  writes `orgen.json`, never asks for or shows a key, names the `.env` lines to add in an editor, then checks
+  them (placeholders, and a free read-only call to OpenRouter, fal or the holder). Without a terminal it prints
+  the steps to do by hand.
 - Review fixes for the features below:
   - a redo stands in for the original's steps only as a whole, once every step in it has its take;
   - redo waits until the cell's dependents have run in the original, so nothing is made twice;
