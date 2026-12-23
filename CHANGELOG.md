@@ -2,6 +2,9 @@
 
 ## Since M8
 
+- A redone clip is drift-checked again: the critique of a redone subject comes along in the redo, one call
+  per new take, priced from today's catalogue.
+- `orgen redo --takes` on a text step is refused instead of ignored.
 - The video pre-flight warns when a first or last frame, a reference image or a guide video is a different
   shape from the clip (a 1.15:1 still for a 16:9 clip, say), and shows an ok line when it matches.
 - fal (live pricing, first runs, avatar on fal) is parked for V1.2; the backend code stays as built.

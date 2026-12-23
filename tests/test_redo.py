@@ -41,20 +41,20 @@ def run(p, tmp_path, r, script_):  # noqa: F811
 def test_a_clip_is_redone_alone_from_its_picked_scene(p, tmp_path):  # noqa: F811
     plan = finished(p, tmp_path)
     r = redo(p, plan, "clips-3", takes=2)
-    assert [s.id for s in r.steps] == ["clips-3"] and r.redo_of == plan.id
+    assert [s.id for s in r.steps] == ["clips-3", "drift-3"] and r.redo_of == plan.id
     st = r.steps[0]
     assert len(st.takes) == 2 and st.cell == next(s for s in plan.steps if s.id == "clips-3").cell
     scene = Picks(p).picks()  # the first frame is the file scenes-3's pick made, not a placeholder
     assert st.request.first_frame.startswith(".orgen/gens/") or "gens/" in st.request.first_frame
     assert scene and not [c for c in st.checks if c.status == "bad"]
-    assert st.quote.total is not None and r.max_usd == pytest.approx(st.quote.total * 2)
+    assert st.quote.total is not None and r.max_usd == pytest.approx(st.quote.total * 2 + r.steps[1].ceiling_usd)
     assert "redo of clips-3" in r.notes[0]
 
 
 def test_redoing_a_scene_also_redoes_the_clip_that_starts_on_it(p):  # noqa: F811
     from .test_product_ugc_e2e import plan_for
     plan, _ = plan_for(p, {"brief": "b", "hooks": ["h"], "aspects": ["9:16", "1:1"]})
-    assert [s.id for s in redo_set(plan, "scenes-2")] == ["scenes-2", "clips-2"]
+    assert [s.id for s in redo_set(plan, "scenes-2")] == ["scenes-2", "clips-2", "drift-2"]
     assert [s.id for s in redo_set(plan, "script-1")] == ["script-1", "voice-1"]
 
 
@@ -85,7 +85,7 @@ def test_the_original_export_takes_the_redone_clip(p, tmp_path):  # noqa: F811
 def test_a_redo_with_takes_to_pick_waits_for_its_pick_before_standing_in(p, tmp_path):  # noqa: F811
     plan = finished(p, tmp_path)
     r = redo(p, plan, "scenes-1")  # scenes are picked, and clips-1 waits for that pick
-    assert [s.id for s in r.steps] == ["scenes-1", "clips-1"]
+    assert [s.id for s in r.steps] == ["scenes-1", "clips-1", "drift-1"]
     from .test_staged_runner import img
     out, fb = run(p, tmp_path, r, [img(), img(), vid()])
     assert out.status == "paused_at_pick"
@@ -162,7 +162,7 @@ def test_a_redo_stands_in_only_once_every_step_in_it_has_its_take(p, tmp_path): 
 def test_redo_waits_until_what_depends_on_the_cell_has_run(p, tmp_path):  # noqa: F811
     plan, appr, fb, out = first_wave(p, tmp_path)
     assert out.status == "paused_at_pick"
-    with pytest.raises(RedoError, match=r"clips-1 has not run yet .*so nothing is made twice"):
+    with pytest.raises(RedoError, match=r"clips-1, drift-1 have not run yet .*so nothing is made twice"):
         redo(p, load(p, plan), "scenes-1")
 
 
@@ -218,3 +218,23 @@ def test_an_unreadable_clip_is_a_note_not_a_crash_and_a_second_export_keeps_the_
     assert any("not made" in n for n in res.notes) and exp.is_file()
     # the ad that could not be made this time is named, and its earlier file is left alone
     assert any(n.startswith("no longer part of this export") and "ad-1-" in n for n in res.notes)
+
+
+def test_takes_on_a_text_step_is_refused_not_ignored(p, tmp_path):  # noqa: F811
+    plan = finished(p, tmp_path)
+    with pytest.raises(RedoError, match=r"script-1 is a text step: it makes one take"):
+        redo(p, plan, "script-1", takes=3)
+
+
+def test_a_redone_clip_is_held_to_the_packshots_again(p, tmp_path):  # noqa: F811
+    plan = finished(p, tmp_path)
+    old = next(s for s in plan.steps if s.kind == "critique" and s.request.subject == "clips-3")
+    r = redo(p, plan, "clips-3", takes=2)
+    assert [s.id for s in r.steps] == ["clips-3", old.id]
+    drift = r.steps[1]
+    assert drift.request == old.request and len(drift.takes) == 2  # one critique per take of the new clip
+    assert drift.quote.lines and drift.ceiling_usd == pytest.approx(2 * old.ceiling_usd)
+    with pytest.raises(RedoError, match="only a generated step can be redone"):
+        redo(p, plan, old.id)
+    out, fb = run(p, tmp_path, r, [vid(), vid()])
+    assert out.status == "done" and len(fb.chats) == 2

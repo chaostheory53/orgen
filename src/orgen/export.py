@@ -77,7 +77,7 @@ class _Exporter:
         for rp in self.redos:
             usable = True
             for st in rp.steps:
-                if st.kind == "local" or st.id not in self.steps:
+                if st.kind in ("local", "critique") or st.id not in self.steps:
                     continue
                 done = [g for g in self.gens(st) if g.status == "completed" and g.plan_id == rp.id]
                 if not ([g for g in done if self.picks.get(g.id)] if st.pick else done):
@@ -86,7 +86,7 @@ class _Exporter:
                 self.notes.append(f"the redo {rp.id} is not used yet: not every step in it has its take")
                 continue
             for st in rp.steps:
-                if st.kind != "local" and st.id in self.steps:
+                if st.kind not in ("local", "critique") and st.id in self.steps:
                     out[st.id] = (rp, st)
         for sid, (rp, _) in out.items():
             self.notes.append(f"{sid}: from the redo {rp.id}")

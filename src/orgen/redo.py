@@ -13,7 +13,7 @@ from .catalog.image import ImageEndpoint, find_image_caps
 from .catalog.video import find_video_caps
 from .hosting import Host
 from .model import ImageRequest, TranscribeRequest, VideoRequest
-from .plan import LAST, PICK, LocalRequest, Plan, Step, is_placeholder, new_plan_id, ph_target, refresh_inputs_sha
+from .plan import LAST, PICK, LocalRequest, Plan, Step, Take, is_placeholder, new_plan_id, ph_target, refresh_inputs_sha
 from .project import Project
 
 NOT_REDONE = ("export", "critique")
@@ -25,8 +25,9 @@ class RedoError(ValueError):
 
 
 def redo_set(plan: Plan, target: str) -> list[Step]:
-    """The step and every step that depends on it, directly or not, in plan order. Exports and critiques are
-    left out: the original's export takes the redo in, and a critique is planned on its own."""
+    """The step and every step that depends on it, directly or not, in plan order. Exports are left out (the
+    original's export takes the redo in); a critique comes along when its subject is redone, so a new clip is
+    held to the packshots again."""
     ids = {s.id for s in plan.steps}
     if target not in ids:
         raise RedoError(f"plan {plan.id} has no step {target} (steps: {', '.join(s.id for s in plan.steps)})")
@@ -34,7 +35,11 @@ def redo_set(plan: Plan, target: str) -> list[Step]:
     for s in plan.steps:  # plan order is dependency order
         if s.id != target and (set(s.depends_on) & keep or {x for x in _refs(s)} & keep):
             keep.add(s.id)
-    out = [s for s in plan.steps if s.id in keep and s.op not in NOT_REDONE]
+    for s in plan.steps:
+        if s.kind == "critique" and s.request.subject in keep:
+            keep.add(s.id)
+    out = [s for s in plan.steps if s.id in keep and (s.op not in NOT_REDONE or s.kind == "critique" and s.id !=
+                                                       target)]
     first = next(s for s in plan.steps if s.id == target)
     if first.op in NOT_REDONE or first.kind == "local" and first.source == "provided":
         raise RedoError(f"{target} is {'provided' if first.source == 'provided' else 'a ' + first.op}: only a "
@@ -126,6 +131,8 @@ def plan_redo(project: Project, plan: Plan, target: str, *, models: dict, endpoi
     if takes is not None and not 1 <= takes <= 8:
         raise RedoError("takes must be 1–8")
     group = redo_set(plan, target)
+    if takes is not None and takes != 1 and group[0].kind == "text":
+        raise RedoError(f"{target} is a text step: it makes one take, so --takes does not apply")
     waiting = [s.id for s in group if not _finished(s)]
     if waiting:
         raise RedoError(f"{', '.join(waiting)} {'has' if len(waiting) == 1 else 'have'} not run yet in {plan.id}: "
@@ -135,6 +142,9 @@ def plan_redo(project: Project, plan: Plan, target: str, *, models: dict, endpoi
     notes: list[str] = []
     for old in group:
         try:
+            if old.kind == "critique":
+                steps.append(_redo_critique(old, next(s for s in steps if s.id == old.request.subject), models))
+                continue
             steps.append(_redo_step(project, plan, old, target, inside, takes, ceiling_usd, notes, models=models,
                                     endpoints_for=endpoints_for, host=host))
         except RunError as e:
@@ -149,6 +159,27 @@ def plan_redo(project: Project, plan: Plan, target: str, *, models: dict, endpoi
                         f"the old ones."])
     new.save(project.plans_dir)
     return new
+
+
+def _redo_critique(old: Step, subject: Step, models: dict) -> Step:
+    """The critique again, one call per take of the redone subject, priced from today's catalogue."""
+    from .catalog.chat import chat_caps
+    from .pricing.chat import critique_checks, price_critique
+    req = old.request
+    raw = next((m for m in models.get("chat", []) if m.get("id") == req.model), None)
+    if raw is None:
+        raise RedoError(f"{old.id}: {req.model} is no longer in the catalogue")
+    caps = chat_caps(raw)
+    per_call = (old.ceiling_usd or 0.01) / max(len(old.takes), 1)
+    calls = len(subject.takes)
+    quote = price_critique(caps, prompt_chars=sum(len(c) for c in req.checklist) + len(req.brief) + 400,
+                           images=1 + len(req.reference), max_tokens=req.max_tokens, ceiling_usd=per_call)
+    checks = critique_checks(caps) + [c for c in old.checks if c.text.startswith("held to ")]
+    step = old.model_copy(deep=True, update={
+        "takes": [Take(n=i + 1, seed=None) for i in range(calls)], "quote": quote, "checks": checks,
+        "warnings": [], "caps": caps, "bound": {}, "ceiling_usd": round(per_call * calls, 6),
+        "depends_on": [subject.id], "after_pick": [d for d in old.after_pick if d == subject.id]})
+    return step
 
 
 def _redo_step(project: Project, plan: Plan, old: Step, target: str, inside: set[str], takes: int | None,
@@ -246,7 +277,7 @@ def _replan(project: Project, old: Step, req, takes: int, *, seed, models: dict,
 
 
 def models_needed(group: list[Step]) -> set[str]:
-    need = {"image": ("image",), "video": ("video",), "text": ("chat",), "music": ("chat",),
+    need = {"image": ("image",), "video": ("video",), "text": ("chat",), "music": ("chat",), "critique": ("chat",),
             "speech": ("speech", "speech_listing"), "transcribe": ("stt", "stt_listing")}
     return {k for s in group for k in need.get(s.kind, ())}
 

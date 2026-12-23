@@ -83,8 +83,10 @@ them (swap a model, drop a step), and `save_workflow`. Then:
 6. `qa` scores a clip against its guide; `export` hands the picks on with a manifest.
 7. One cell came out wrong? `redo` with the plan and the step (`clips-3`, `voice-2`): a new small plan with
    that step and the steps that depend on it, their other inputs taken from the original's picks, quoted at
-   today's prices. It is approved and run like any plan; once its take is picked (or, for a step nobody picks
-   from, once it finishes), `export` of the original uses it in place of the old one.
+   today's prices. A drift critique of a redone clip comes along, one call per new take. The redo is
+   approved and run like any plan; once every step in it has its take (picked, where it is picked from),
+   `export` of the original uses them in place of the old ones. A redo waits until the steps that depend on
+   the cell have run in the original, and `takes` does not apply to a text step (it makes one).
 
 See `orgen-guide-clip` for the structure frames → stills → clip workflow, `orgen-storyboard-film` for
 a brief → shot list → storyboard → chained clips → music and voice workflow, and `orgen-product-ugc` for
