@@ -495,7 +495,9 @@ with agy)` and costs nothing for that step.
   else at run time from the picked file, sha-checked (R7).
 - `repeat` (1–50 copies), `chain` (copy n starts on `orgen-last:` copy n−1's pick), `[each]` (item n in
   copy n) and `only_if` (left out when an optional input is empty, noted on the plan) (R8). The board is
-  one grid laid out by `grid_layout(n)` and cut into panels here, free (R9); per-panel redo is deferred.
+  one grid laid out by `grid_layout(n)` and cut into panels here, free (R9). No per-panel redo: in a chained film only clip 1 starts on a panel (the
+  others start on the previous pick's last frame), so `orgen redo` of `clips-k`, or of `board` for a new grid,
+  covers it.
 - Continuity (R10): each chained clip's first frame is scored against the frame the previous pick ended
   on (edge-map SSIM, flagged under 0.5). The export manifest carries a `sequence` with in/out points.
 - `after: [step]` orders a step behind another and its pick without taking data from it: the template's
